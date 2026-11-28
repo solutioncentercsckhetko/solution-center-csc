@@ -171,6 +171,8 @@
         <div style="font-size:0.8rem; color:#dbeafe;">CSC ID: 174364420018 | Helpline: 8757633135</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn btn-light" target="_blank" href="https://solution-center-csc.onrender.com">🌐 Site Kholein</a>
+        <button class="btn btn-blue" onclick="copySiteLink()">🔗 Link Copy</button>
         <button class="btn btn-orange" onclick="openQrPoster()">🖼️ Shop QR Poster Print</button>
         <button class="btn btn-green" onclick="loadOrders()">🔄 Refresh</button>
         <button class="btn btn-light" onclick="logout()">Logout</button>
@@ -208,7 +210,7 @@
       <p style="font-size:0.9rem; font-weight:700; margin:8px 0;">📱 Ghar Baithe ya Shop par QR Scan Karein aur Print / CSC Seva Payein!</p>
       <div id="shopQrCode" style="display:inline-block; padding:12px; border:2px solid #cbd5e1; border-radius:10px; margin:10px 0;"></div>
       <div style="font-size:0.82rem; color:#334155; margin-top:6px;">
-        <strong>Site:</strong> <span id="siteUrlText"></span><br>
+        <strong>Site:</strong> <span id="siteUrlText">https://solution-center-csc.onrender.com</span><br>
         <strong>Helpline:</strong> 8757633135 | <strong>UPI:</strong> kmantu309@icici<br>
         <strong>CSC ID:</strong> 174364420018 | <strong>GST:</strong> 20DOLPK3921L1ZX<br>
         📍 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro
@@ -221,6 +223,7 @@
   </div>
 
   <script>
+    const LIVE_SITE_URL = 'https://solution-center-csc.onrender.com';
     let ADMIN_PIN = sessionStorage.getItem('csc_pin') || '';
     let allOrders = [];
     let currentFilter = 'all';
@@ -228,6 +231,14 @@
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function copySiteLink() {
+      navigator.clipboard.writeText(LIVE_SITE_URL).then(() => {
+        alert('Website link copy ho gaya!\n' + LIVE_SITE_URL);
+      }).catch(() => {
+        prompt('Ye link copy karein:', LIVE_SITE_URL);
+      });
     }
 
     function beepSound() {
@@ -312,7 +323,7 @@
       container.innerHTML = list.map(o => {
         const timeStr = new Date(o.createdAt).toLocaleString('en-IN');
         const waMsg = encodeURIComponent(
-          `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. Sampark: 8757633135`
+          `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. Site: ${LIVE_SITE_URL} | Sampark: 8757633135`
         );
         const filesHtml = (o.files || []).map(f => {
           const viewUrl = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
@@ -386,10 +397,9 @@
     function openQrPoster() {
       const box = document.getElementById('shopQrCode');
       box.innerHTML = '';
-      const url = window.location.origin;
-      document.getElementById('siteUrlText').textContent = url;
+      document.getElementById('siteUrlText').textContent = LIVE_SITE_URL;
       if (window.QRCode) {
-        new QRCode(box, { text: url, width: 180, height: 180 });
+        new QRCode(box, { text: LIVE_SITE_URL, width: 180, height: 180 });
       }
       document.getElementById('qrModal').classList.add('show');
     }
