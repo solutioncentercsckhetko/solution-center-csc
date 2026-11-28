@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solution Center - CSC Digital Seva Kendra & Online Print</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f3d7a;
+      --primary-dark: #092954;
+      --accent: #f97316;
+      --green: #16a34a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 18px 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .topbar-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .meta { font-size: 0.85rem; color: #dbeafe; margin-top: 4px; }
+    .contact-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-call, .btn-wa {
+      text-decoration: none;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-call { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); }
+    .btn-wa { background: var(--green); }
+
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 14px 40px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 12px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .card h2 { font-size: 1.25rem; color: var(--primary); margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 650px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .tabs { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 5px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .upload-box {
+      border: 2px dashed #94a3b8;
+      background: #f8fafc;
+      padding: 18px;
+      text-align: center;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .upload-box input { margin-top: 8px; border: none; background: transparent; }
+    .file-list { margin-top: 8px; font-size: 0.85rem; color: var(--primary); font-weight: 600; }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .service-item {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: 0.2s;
+      text-align: center;
+    }
+    .service-item:hover, .service-item.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 2px 6px rgba(15,61,122,0.12);
+    }
+    .service-item .icon { font-size: 1.5rem; margin-bottom: 4px; }
+    .service-item .sname { font-weight: 700; font-size: 0.88rem; color: var(--primary-dark); }
+    .service-item .sdesc { font-size: 0.75rem; color: var(--muted); }
+
+    .price-box {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 14px;
+      margin: 14px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .price-box .amt { font-size: 1.35rem; font-weight: 800; color: #c2410c; }
+
+    .upi-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .qr-wrap { background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
+
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), #1d4ed8);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .track-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-Ready, .status-Completed { background: #dcfce7; color: #166534; }
+    .status-Processing { background: #dbeafe; color: #1e40af; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      background: #fff;
+      max-width: 440px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+    }
+    .token-big {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 10px;
+      border-radius: 10px;
+      margin: 12px 0;
+      border: 2px dashed var(--primary);
+    }
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Solution Center <span class="badge">CSC Digital Seva Kendra</span></h1>
+        <div class="meta">
+          <strong>CSC ID:</strong> 174364420018 &nbsp;|&nbsp; <strong>GST:</strong> 20DOLPK3921L1ZX<br>
+          📍 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113
+        </div>
+      </div>
+      <div class="contact-actions">
+        <a class="btn-call" href="tel:8757633135">📞 8757633135</a>
+        <a class="btn-wa" target="_blank" href="https://wa.me/918757633135?text=Namaste%20Solution%20Center%2C%20mujhe%20CSC%20service%20ke%20baare%20mein%20baat%20karni%20hai.">💬 WhatsApp</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
+      <button class="tab-btn" onclick="switchTab('service', this)">🏛️ CSC Seva / Online Form</button>
+      <button class="tab-btn" onclick="switchTab('track', this)">🔍 Status Check & UPI Pay</button>
+    </div>
+
+    <section id="tab-print" class="tab-panel active">
+      <div class="card">
+        <h2>Ghar Baithe Print Bhejein (Bina Line/Intazar Ke)</h2>
+        <p class="sub">Apni PDF, Photo ya Document upload karein—hum print taiyar rakhenge ya WhatsApp/Delivery karenge.</p>
+
+        <form id="printForm">
+          <div class="field">
+            <label>1. Print karne ke liye File chunein (PDF, JPG, PNG, Word - Max 5 files) *</label>
+            <div class="upload-box">
+              <div>📄 Yahan click karke apni file select karein</div>
+              <input type="file" id="printFiles" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+              <div class="file-list" id="printFileList"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Print Type</label>
+              <select id="printColor" onchange="calcPrintPrice()">
+                <option value="Black & White (₹5/page)" data-rate="5">Black & White (₹5 / page)</option>
+                <option value="Color Print (₹10/page)" data-rate="10">Color Print (₹10 / page)</option>
+                <option value="Passport Size Photo Sheet (₹30)" data-rate="30">Passport Size Photo Sheet (₹30)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Paper Size</label>
+              <select id="paperSize">
+                <option value="A4">A4 (Normal Paper)</option>
+                <option value="Legal">Legal Paper</option>
+                <option value="4x6 Glossy Photo">4x6 Photo Paper</option>
+                <option value="A3">A3 Size</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Print Sides</label>
+              <select id="printSides">
+                <option value="Single Side">Single Side (Ek taraf)</option>
+                <option value="Both Sides">Both Sides (Dono taraf)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Delivery / Pickup Option</label>
+              <select id="printDelivery">
+                <option value="Shop Pickup (Zero Wait)">Shop se Pickup (Solution Center, Peterwar)</option>
+                <option value="Home Delivery (Local)">Home Delivery (Aas-paas ke area mein)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Total Pages (Andazan kitne page hain?)</label>
+              <input type="number" id="printPages" value="1" min="1" oninput="calcPrintPrice()" />
+            </div>
+            <div class="field">
+              <label>Copies (Kitni copy chahiye?)</label>
+              <input type="number" id="printCopies" value="1" min="1" oninput="calcPrintPrice()" />
+            </div>
+          </div>
+
+          <div class="price-box">
+            <div>
+              <strong>Anumanit Print Charge:</strong>
+              <div style="font-size:0.8rem; color:#7c2d12;">(Final bill page ginti ke hisaab se confirm hoga)</div>
+            </div>
+            <div class="amt" id="estAmtDisplay">₹5</div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Aapka Naam *</label>
+              <input type="text" id="printName" placeholder="Jaise: Rahul Kumar" required />
+            </div>
+            <div class="field">
+              <label>Mobile / WhatsApp Number *</label>
+              <input type="tel" id="printPhone" placeholder="10 digit mobile number" pattern="[0-9]{10}" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Koi Khas Jankari (Optional)</label>
+            <input type="text" id="printNotes" placeholder="Jaise: Sirf page 1 se 3 print karein / Spiral binding" />
+          </div>
+
+          <div class="upi-box">
+            <div class="qr-wrap" id="printUpiQr"></div>
+            <div style="flex:1; min-width:200px;">
+              <strong>Advance UPI Payment (Optional):</strong>
+              <div style="font-size:0.88rem; margin:4px 0;">UPI ID: <strong>kmantu309@icici</strong></div>
+              <input type="text" id="printUtr" placeholder="Agar UPI pay kiya hai toh UTR / Ref No. daalein (optional)" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-submit" id="printSubmitBtn">✅ Print Order Bhejein</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-service" class="tab-panel">
+      <div class="card">
+        <h2>CSC Digital Seva — Ghar Baithe Kaam Karwayein</h2>
+        <p class="sub">Apni seva chunein, documents upload karein. Aapka kaam hote hi aapko WhatsApp/Call par suchna mil jayegi.</p>
+
+        <div class="service-grid" id="serviceGrid">
+          <div class="service-item selected" onclick="selectService(this, 'Jati / Aay / Niwas Praman Patra')">
+            <div class="icon">📜</div><div class="sname">Jati / Aay / Niwas</div><div class="sdesc">Caste, Income, Residence</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'PAN Card (New / Correction)')">
+            <div class="icon">💳</div><div class="sname">PAN Card</div><div class="sdesc">Naya / Sudhar</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Ration / Voter / Ayushman Card')">
+            <div class="icon">🪪</div><div class="sname">Ration / Ayushman</div><div class="sdesc">Voter ID / E-Shram</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Online Exam / Job Form Fillup')">
+            <div class="icon">📝</div><div class="sname">Online Form</div><div class="sdesc">Exam, Scholarship, Job</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Ticket Booking (Train / Flight)')">
+            <div class="icon">🚆</div><div class="sname">Ticket Booking</div><div class="sdesc">Train / Bus / Flight</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Banking / PM Kisan / Bill Pay')">
+            <div class="icon">🏦</div><div class="sname">Banking / Bill</div><div class="sdesc">PM Kisan, Bijli, KYC</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Passport / Driving License')">
+            <div class="icon">🚗</div><div class="sname">DL / Passport</div><div class="sdesc">Apply & Appointment</div>
+          </div>
+          <div class="service-item" onclick="selectService(this, 'Anya CSC Seva (Other)')">
+            <div class="icon">⚡</div><div class="sname">Anya Kaam</div><div class="sdesc">Koi aur digital seva</div>
+          </div>
+        </div>
+
+        <form id="serviceForm">
+          <div class="field">
+            <label>Chuni Gayi Seva *</label>
+            <input type="text" id="selectedServiceName" value="Jati / Aay / Niwas Praman Patra" required />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Aapka Naam *</label>
+              <input type="text" id="svcName" placeholder="Poora naam likhein" required />
+            </div>
+            <div class="field">
+              <label>Mobile / WhatsApp Number *</label>
+              <input type="tel" id="svcPhone" placeholder="10 digit mobile number" pattern="[0-9]{10}" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Kaam ki Poori Jankari Likhein *</label>
+            <textarea id="svcNotes" rows="3" placeholder="Jaise: Aay praman patra banwana hai, PDF WhatsApp par bhej dijiyega..." required></textarea>
+          </div>
+
+          <div class="field">
+            <label>Zaroori Documents Upload Karein (Aadhaar, Photo, Form etc. - Optional)</label>
+            <div class="upload-box">
+              <div>📎 Documents yahan select karein (Max 5 files)</div>
+              <input type="file" id="svcFiles" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+              <div class="file-list" id="svcFileList"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Kaam Kaise Chahiye?</label>
+            <select id="svcDelivery">
+              <option value="WhatsApp PDF + Shop Print">WhatsApp par PDF + Shop se Print</option>
+              <option value="Sirf WhatsApp PDF (Online)">Sirf WhatsApp par PDF (All India)</option>
+              <option value="Shop Pickup">Shop par aakar lenge</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-submit" id="svcSubmitBtn">🚀 CSC Seva Request Bhejein</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-track" class="tab-panel">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Apne Kaam / Print ka Status Check Karein</h2>
+        <p class="sub">Apna <strong>Token Number</strong> (jaise SC-1001) ya <strong>Mobile Number</strong> daalein:</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya 10-digit Mobile" style="flex:1; min-width:200px;" />
+          <button class="btn-submit" style="width:auto; padding:10px 22px;" onclick="trackOrder()">Check Karein</button>
+        </div>
+        <div id="trackResults"></div>
+      </div>
+
+      <div class="card">
+        <h2>Direct UPI Payment (Solution Center)</h2>
+        <p class="sub">Kisi bhi UPI App (PhonePe, GPay, Paytm, BHIM) se scan karke payment karein:</p>
+        <div class="upi-box">
+          <div class="qr-wrap" id="mainUpiQr"></div>
+          <div>
+            <h3 style="color:var(--primary);">Solution Center</h3>
+            <p><strong>UPI ID:</strong> kmantu309@icici</p>
+            <p style="font-size:0.85rem; color:var(--muted);">Payment ke baad screenshot WhatsApp (8757633135) par bhej sakte hain.</p>
+            <a class="btn-wa" style="margin-top:8px;" href="upi://pay?pa=kmantu309@icici&pn=Solution%20Center&cu=INR">📱 UPI App se Pay Karein</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="successModal">
+    <div class="modal-card">
+      <div style="font-size:2.4rem;">✅</div>
+      <h2 style="color:var(--green);">Request Safaltapoorvak Bhej Di Gayi!</h2>
+      <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Solution Center par aapki file aur details pahunch gayi hain.</p>
+      <div class="token-big" id="modalToken">SC-1001</div>
+      <p style="font-size:0.85rem;">Is Token Number ko note kar lein ya screenshot le lein.</p>
+      <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+        <a id="modalWaLink" target="_blank" class="btn-wa" style="justify-content:center;">💬 WhatsApp par Confirmation Bhejein</a>
+        <button class="btn-submit" style="background:#334155;" onclick="document.getElementById('successModal').classList.remove('show')">Theek Hai (Band Karein)</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>Solution Center — CSC Digital Seva Kendra</strong> | CSC ID: 174364420018 | GST: 20DOLPK3921L1ZX<br>
+    293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113 | Helpline: 8757633135
+  </footer>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const upiUri = 'upi://pay?pa=kmantu309@icici&pn=Solution%20Center&cu=INR';
+      if (window.QRCode) {
+        new QRCode(document.getElementById('printUpiQr'), { text: upiUri, width: 100, height: 100 });
+        new QRCode(document.getElementById('mainUpiQr'), { text: upiUri, width: 140, height: 140 });
+      }
+      calcPrintPrice();
+    });
+
+    function showSelectedFiles(inputId, listId) {
+      const files = Array.from(document.getElementById(inputId).files || []);
+      document.getElementById(listId).textContent = files.length
+        ? `${files.length} file chuni gayi: ` + files.map(f => f.name).join(', ')
+        : '';
+    }
+    document.getElementById('printFiles').addEventListener('change', () => showSelectedFiles('printFiles', 'printFileList'));
+    document.getElementById('svcFiles').addEventListener('change', () => showSelectedFiles('svcFiles', 'svcFileList'));
+
+    function calcPrintPrice() {
+      const sel = document.getElementById('printColor');
+      const rate = Number(sel.options[sel.selectedIndex].dataset.rate || 5);
+      const pages = Math.max(1, Number(document.getElementById('printPages').value) || 1);
+      const copies = Math.max(1, Number(document.getElementById('printCopies').value) || 1);
+      const total = rate === 30 ? 30 * copies : rate * pages * copies;
+      document.getElementById('estAmtDisplay').textContent = '₹' + total;
+      return total;
+    }
+
+    function selectService(el, name) {
+      document.querySelectorAll('.service-item').forEach(i => i.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('selectedServiceName').value = name;
+    }
+
+    function showSuccess(order) {
+      document.getElementById('modalToken').textContent = order.tokenId;
+      const msg = encodeURIComponent(
+        `Namaste Solution Center, maine website se order bheja hai.\nToken: ${order.tokenId}\nNaam: ${order.customerName}\nKaam: ${order.serviceName}`
+      );
+      document.getElementById('modalWaLink').href = `https://wa.me/918757633135?text=${msg}`;
+      document.getElementById('successModal').classList.add('show');
+    }
+
+    document.getElementById('printForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('printSubmitBtn');
+      const files = document.getElementById('printFiles').files;
+      if (!files.length) return alert('Kripya kam se kam ek file chunein!');
+
+      btn.disabled = true;
+      btn.textContent = 'File Upload ho rahi hai... Wait karein';
+
+      const fd = new FormData();
+      for (const f of files) fd.append('files', f);
+      fd.append('orderType', 'print');
+      fd.append('serviceName', 'Online Document Print');
+      fd.append('printColor', document.getElementById('printColor').value);
+      fd.append('paperSize', document.getElementById('paperSize').value);
+      fd.append('printSides', document.getElementById('printSides').value);
+      fd.append('deliveryMode', document.getElementById('printDelivery').value);
+      fd.append('pages', document.getElementById('printPages').value);
+      fd.append('copies', document.getElementById('printCopies').value);
+      fd.append('estimatedAmount', calcPrintPrice());
+      fd.append('customerName', document.getElementById('printName').value);
+      fd.append('phone', document.getElementById('printPhone').value);
+      fd.append('notes', document.getElementById('printNotes').value);
+      fd.append('utr', document.getElementById('printUtr').value);
+
+      try {
+        const res = await fetch('/api/orders', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Upload fail');
+        e.target.reset();
+        document.getElementById('printFileList').textContent = '';
+        calcPrintPrice();
+        showSuccess(data.order);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ Print Order Bhejein';
+      }
+    });
+
+    document.getElementById('serviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('svcSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Request Bheji ja rahi hai...';
+
+      const fd = new FormData();
+      for (const f of document.getElementById('svcFiles').files) fd.append('files', f);
+      fd.append('orderType', 'service');
+      fd.append('serviceName', document.getElementById('selectedServiceName').value);
+      fd.append('customerName', document.getElementById('svcName').value);
+      fd.append('phone', document.getElementById('svcPhone').value);
+      fd.append('notes', document.getElementById('svcNotes').value);
+      fd.append('deliveryMode', document.getElementById('svcDelivery').value);
+
+      try {
+        const res = await fetch('/api/orders', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Request fail');
+        e.target.reset();
+        document.getElementById('svcFileList').textContent = '';
+        showSuccess(data.order);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 CSC Seva Request Bhejein';
+      }
+    });
+
+    async function trackOrder() {
+      const q = document.getElementById('trackInput').value.trim();
+      const box = document.getElementById('trackResults');
+      if (!q) return alert('Token Number ya Mobile Number daalein.');
+      box.innerHTML = '<p style="margin-top:10px;">Khoja ja raha hai...</p>';
+
+      try {
+        const res = await fetch('/api/orders/track?query=' + encodeURIComponent(q));
+        const data = await res.json();
+        if (!data.orders || !data.orders.length) {
+          box.innerHTML = '<p style="margin-top:12px; color:#dc2626;">Koi order nahi mila. Sahi Token No. ya Mobile daalein.</p>';
+          return;
+        }
+        box.innerHTML = data.orders.map(o => `
+          <div class="track-item">
+            <div>
+              <strong style="color:var(--primary);">${escapeHtml(o.tokenId)}</strong> — ${escapeHtml(o.serviceName)}<br>
+              <span style="font-size:0.85rem; color:var(--muted);">
+                Naam: ${escapeHtml(o.customerName)} | ${escapeHtml(o.deliveryMode)}
+                ${o.estimatedAmount ? ` | Charge: ₹${escapeHtml(o.estimatedAmount)}` : ''}
+              </span>
+            </div>
+            <span class="status-pill status-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        box.innerHTML = '<p style="color:red;">Server se connect nahi ho paya.</p>';
+      }
+    }
+  </script>
+</body>
+</html>
