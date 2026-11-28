@@ -31,24 +31,25 @@
 
     .btn {
       border: none;
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 8px;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       text-decoration: none;
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-orange { background: var(--accent); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-blue { background: #2563eb; color: #fff; }
+    .btn-purple { background: #7c3aed; color: #fff; }
     .btn-light { background: #e2e8f0; color: #1e293b; }
 
     .layout {
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 16px auto;
       padding: 0 14px 40px;
       display: grid;
@@ -56,7 +57,7 @@
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 920px) {
+    @media (max-width: 940px) {
       .layout { grid-template-columns: 1fr; }
     }
 
@@ -64,20 +65,20 @@
       background: #fff;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
       margin-bottom: 14px;
     }
-    .card-box h2 { font-size: 1.05rem; color: var(--primary); margin-bottom: 10px; }
+    .card-box h2 { font-size: 1.02rem; color: var(--primary); margin-bottom: 10px; }
 
-    .field { margin-bottom: 11px; }
-    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 0.81rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
     input[type="text"], input[type="number"], input[type="password"], select {
       width: 100%;
       padding: 8px 10px;
       border: 1.5px solid var(--border);
       border-radius: 7px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       background: #fff;
     }
     input[type="range"] { width: 100%; }
@@ -95,14 +96,32 @@
       text-align: center;
     }
 
+    /* Quick Toolbar above Crop Canvas */
+    .crop-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    .zoom-ctrl { display: flex; align-items: center; gap: 6px; min-width: 170px; }
+    .zoom-ctrl input { width: 100px; }
+    .chk-wrap { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; cursor: pointer; }
+
     /* Cropper Workspace */
     .stage-wrap {
       background: #1e293b;
       border-radius: 10px;
-      padding: 12px;
+      padding: 14px;
       text-align: center;
       overflow: auto;
-      min-height: 300px;
+      min-height: 320px;
+      max-height: 70vh;
       position: relative;
     }
     #cropStage {
@@ -113,14 +132,11 @@
     }
     #sourceCanvas {
       display: block;
-      max-width: 100%;
-      max-height: 68vh;
-      height: auto;
       background: #fff;
     }
     #cropBox {
       position: absolute;
-      border: 2.5px solid #22c55e;
+      border: 2px solid #22c55e;
       box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
       cursor: move;
       display: none;
@@ -132,17 +148,23 @@
       border: 1px dashed rgba(255,255,255,0.85);
       pointer-events: none;
     }
-    #cropHandle {
+
+    /* 8 Resize Handles */
+    .handle {
       position: absolute;
-      right: -8px;
-      bottom: -8px;
-      width: 20px;
-      height: 20px;
       background: #f97316;
       border: 2px solid #fff;
-      border-radius: 4px;
-      cursor: nwse-resize;
+      border-radius: 3px;
+      z-index: 5;
     }
+    .h-nw { width: 14px; height: 14px; top: -7px; left: -7px; cursor: nwse-resize; }
+    .h-ne { width: 14px; height: 14px; top: -7px; right: -7px; cursor: nesw-resize; }
+    .h-sw { width: 14px; height: 14px; bottom: -7px; left: -7px; cursor: nesw-resize; }
+    .h-se { width: 14px; height: 14px; bottom: -7px; right: -7px; cursor: nwse-resize; }
+    .h-n  { width: 26px; height: 10px; top: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+    .h-s  { width: 26px; height: 10px; bottom: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+    .h-w  { width: 10px; height: 26px; left: -6px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+    .h-e  { width: 10px; height: 26px; right: -6px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
 
     .captured-row {
       display: grid;
@@ -219,7 +241,7 @@
   <header class="topbar no-print">
     <div>
       <h1>🪪 Solution Center — All Card & 300 DPI Print Studio</h1>
-      <div class="sub">CSC ID: 174364420018 | Exact 3.5cm × 4.5cm (413×531 px) & Sabhi ID Cards at 300 DPI</div>
+      <div class="sub">CSC ID: 174364420018 | Ayushman, Aadhaar, PAN, Voter, E-Shram & 3.5×4.5 cm (300 DPI)</div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <a class="btn btn-light" href="/admin.html">⬅️ Admin Dashboard</a>
@@ -251,7 +273,7 @@
           </div>
           <div class="field">
             <label>Rotate</label>
-            <select id="rotateSelect" onchange="renderSourceCanvas()">
+            <select id="rotateSelect" onchange="renderSourceCanvas(true)">
               <option value="0">0° (Seedha)</option>
               <option value="90">90° Right</option>
               <option value="180">180° Ulta</option>
@@ -319,11 +341,14 @@
         </div>
 
         <div class="field">
-          <label>Crop Box Size Chhota / Bada Karein:</label>
-          <input type="range" id="cropSizeSlider" min="40" max="600" value="180" oninput="resizeCropBySlider(this.value)" />
+          <label>Output Fit Mode</label>
+          <select id="fitMode">
+            <option value="fill">Poora Card Bharein (Edge-to-Edge, Recommended)</option>
+            <option value="contain">Original Shape Rakhein (Bina Khinche)</option>
+          </select>
         </div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
           <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="captureSlot('front')">✂️ Crop Front / Card</button>
           <button class="btn btn-orange" style="flex:1; justify-content:center;" onclick="captureSlot('back')">✂️ Crop Back (Optional)</button>
         </div>
@@ -382,7 +407,7 @@
           <button class="btn btn-blue" style="flex:1; justify-content:center;" onclick="downloadSheetPng()">⬇️ Download Sheet (300 DPI)</button>
         </div>
         <p style="font-size:0.75rem; color:#64748b; margin-top:8px;">
-          💡 <strong>Print Tip:</strong> Print window mein <strong>Scale = 100% (Actual Size)</strong> aur <strong>Margins = Minimum/None</strong> rakhein taaki scale se naapne par bilkul exact size aaye.
+          💡 <strong>Print Tip:</strong> Print window mein <strong>Scale = 100% (Actual Size)</strong> aur <strong>Margins = Minimum/None</strong> rakhein.
         </p>
       </div>
     </div>
@@ -390,14 +415,37 @@
     <!-- RIGHT WORKSPACE -->
     <div>
       <div class="card-box no-print">
-        <h2>Step A: PDF / Photo par Hara (Green) Box Set Karein aur Crop Dabayein</h2>
+        <h2>Step A: Green Box ke Kinare Kheench Kar Set Karein (ya Auto-Trim Dabayein)</h2>
+
+        <div class="crop-toolbar">
+          <div class="zoom-ctrl">
+            <span>🔍 <strong>Zoom:</strong> <span id="zoomVal">100%</span></span>
+            <input type="range" id="zoomSlider" min="100" max="260" value="100" oninput="applyZoom(this.value)" />
+          </div>
+          <label class="chk-wrap">
+            <input type="checkbox" id="lockRatioChk" />
+            <span>🔒 Fixed Ratio Lock</span>
+          </label>
+          <button class="btn btn-purple" style="padding:6px 11px; font-size:0.8rem;" onclick="autoTrimWhite()">✨ Safed Kinara Hatayein (Auto-Fit)</button>
+          <button class="btn btn-light" style="padding:6px 10px; font-size:0.8rem;" onclick="initCropBox()">↺ Box Reset</button>
+        </div>
+
         <div class="stage-wrap">
           <div id="emptyMsg" style="color:#cbd5e1; padding:80px 10px;">
             📄 Shuru karne ke liye baayi taraf se koi bhi <strong>PDF ya Photo</strong> upload karein.
           </div>
           <div id="cropStage">
             <canvas id="sourceCanvas"></canvas>
-            <div id="cropBox"><div id="cropHandle"></div></div>
+            <div id="cropBox">
+              <div class="handle h-nw" data-dir="nw"></div>
+              <div class="handle h-ne" data-dir="ne"></div>
+              <div class="handle h-sw" data-dir="sw"></div>
+              <div class="handle h-se" data-dir="se"></div>
+              <div class="handle h-n" data-dir="n"></div>
+              <div class="handle h-s" data-dir="s"></div>
+              <div class="handle h-w" data-dir="w"></div>
+              <div class="handle h-e" data-dir="e"></div>
+            </div>
           </div>
         </div>
 
@@ -426,17 +474,17 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     const PRESETS = {
-      mini_35x45: { wCm: 3.5, hCm: 4.5, copies: 10 },
-      aadhaar:    { wCm: 8.56, hCm: 5.4, copies: 1 },
-      pan:        { wCm: 8.56, hCm: 5.4, copies: 1 },
-      ayushman:   { wCm: 8.56, hCm: 5.4, copies: 1 },
-      voter:      { wCm: 8.56, hCm: 5.4, copies: 1 },
-      eshram:     { wCm: 8.56, hCm: 5.4, copies: 1 },
-      dl_rc:      { wCm: 8.56, hCm: 5.4, copies: 1 },
-      ration:     { wCm: 8.56, hCm: 5.4, copies: 1 },
-      vertical_id:{ wCm: 5.4, hCm: 8.56, copies: 1 },
-      stamp:      { wCm: 2.0, hCm: 2.5, copies: 16 },
-      custom:     { wCm: 3.5, hCm: 4.5, copies: 6 }
+      mini_35x45: { wCm: 3.5, hCm: 4.5, copies: 10, lock: true },
+      aadhaar:    { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      pan:        { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      ayushman:   { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      voter:      { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      eshram:     { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      dl_rc:      { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      ration:     { wCm: 8.56, hCm: 5.4, copies: 1, lock: false },
+      vertical_id:{ wCm: 5.4, hCm: 8.56, copies: 1, lock: false },
+      stamp:      { wCm: 2.0, hCm: 2.5, copies: 16, lock: true },
+      custom:     { wCm: 3.5, hCm: 4.5, copies: 6, lock: false }
     };
 
     let currentWcm = 3.5, currentHcm = 4.5;
@@ -445,8 +493,9 @@
     let rawCanvas = document.createElement('canvas');
     let hasMedia = false;
 
+    let baseDisplayW = 0, baseDisplayH = 0;
     let crop = { x: 20, y: 20, w: 150, h: 193 };
-    let frontImg = null; // { dataUrl, blobUrl, wPx, hPx }
+    let frontImg = null;
     let backImg = null;
 
     function getTargetPx() {
@@ -469,6 +518,7 @@
       currentWcm = p.wCm;
       currentHcm = p.hCm;
       document.getElementById('copyCount').value = p.copies;
+      document.getElementById('lockRatioChk').checked = p.lock;
       if (val === 'custom') {
         currentWcm = parseFloat(document.getElementById('customW').value) || 3.5;
         currentHcm = parseFloat(document.getElementById('customH').value) || 4.5;
@@ -510,8 +560,8 @@
       const chunk = new Uint8Array(21);
       const dv = new DataView(chunk.buffer);
       dv.setUint32(0, 9);
-      chunk[4] = 112; chunk[5] = 72; chunk[6] = 89; chunk[7] = 115; // pHYs
-      dv.setUint32(8, 11811); // 300 DPI in px/meter
+      chunk[4] = 112; chunk[5] = 72; chunk[6] = 89; chunk[7] = 115;
+      dv.setUint32(8, 11811);
       dv.setUint32(12, 11811);
       chunk[16] = 1;
       dv.setUint32(17, crc32(chunk.subarray(4, 17)));
@@ -586,7 +636,9 @@
       if (!currentPdf) return;
       const pageNum = parseInt(document.getElementById('pdfPageSelect').value, 10) || 1;
       const page = await currentPdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale: 4.0 }); // High-res for crisp 300+ DPI crops
+      const baseVp = page.getViewport({ scale: 1.0 });
+      const highScale = Math.min(5.0, Math.max(3.5, 3200 / baseVp.width));
+      const viewport = page.getViewport({ scale: highScale });
       rawCanvas.width = viewport.width;
       rawCanvas.height = viewport.height;
       await page.render({ canvasContext: rawCanvas.getContext('2d'), viewport }).promise;
@@ -606,7 +658,7 @@
       if (hasMedia) renderSourceCanvas(false);
     }
 
-    function renderSourceCanvas(resetCrop) {
+    function renderSourceCanvas(resetView) {
       const sc = document.getElementById('sourceCanvas');
       const ctx = sc.getContext('2d');
       const deg = parseInt(document.getElementById('rotateSelect').value, 10) || 0;
@@ -628,32 +680,56 @@
       ctx.drawImage(rawCanvas, -rawCanvas.width / 2, -rawCanvas.height / 2);
       ctx.restore();
 
-      if (resetCrop) {
-        requestAnimationFrame(() => initCropBox());
+      if (resetView) {
+        sc.style.maxWidth = '100%';
+        sc.style.maxHeight = '64vh';
+        sc.style.width = 'auto';
+        sc.style.height = 'auto';
+        document.getElementById('zoomSlider').value = 100;
+        document.getElementById('zoomVal').textContent = '100%';
+        requestAnimationFrame(() => {
+          baseDisplayW = sc.clientWidth;
+          baseDisplayH = sc.clientHeight;
+          initCropBox();
+        });
       }
+    }
+
+    function applyZoom(val) {
+      if (!hasMedia || !baseDisplayW) return;
+      const sc = document.getElementById('sourceCanvas');
+      const oldW = sc.clientWidth;
+      const oldH = sc.clientHeight;
+      document.getElementById('zoomVal').textContent = val + '%';
+
+      const newW = Math.round(baseDisplayW * (val / 100));
+      const newH = Math.round(baseDisplayH * (val / 100));
+      sc.style.maxWidth = 'none';
+      sc.style.maxHeight = 'none';
+      sc.style.width = newW + 'px';
+      sc.style.height = newH + 'px';
+
+      const fx = newW / oldW;
+      const fy = newH / oldH;
+      crop.x *= fx; crop.y *= fy;
+      crop.w *= fx; crop.h *= fy;
+      updateCropBoxUI();
     }
 
     function initCropBox() {
       const sc = document.getElementById('sourceCanvas');
-      const dw = sc.clientWidth;
-      const dh = sc.clientHeight;
+      const dw = sc.clientWidth, dh = sc.clientHeight;
       if (!dw || !dh) return;
 
       const ratio = currentWcm / currentHcm;
-      let w = Math.min(dw * 0.55, dh * 0.55 * ratio);
+      let w = Math.min(dw * 0.48, dh * 0.65 * ratio);
       let h = w / ratio;
-      if (h > dh * 0.85) {
-        h = dh * 0.85;
-        w = h * ratio;
-      }
+      if (h > dh * 0.85) { h = dh * 0.85; w = h * ratio; }
       crop = {
         x: Math.max(0, (dw - w) / 2),
         y: Math.max(0, (dh - h) / 2),
         w, h
       };
-      const slider = document.getElementById('cropSizeSlider');
-      slider.max = Math.round(dw);
-      slider.value = Math.round(w);
       updateCropBoxUI();
     }
 
@@ -666,33 +742,67 @@
       box.style.height = crop.h + 'px';
     }
 
-    function resizeCropBySlider(newW) {
-      if (!hasMedia) return;
+    // Auto-Trim pure white border inside the current green box
+    function autoTrimWhite() {
+      if (!hasMedia) return alert('Pehle koi PDF ya Photo upload karein!');
       const sc = document.getElementById('sourceCanvas');
       const dw = sc.clientWidth, dh = sc.clientHeight;
-      const ratio = currentWcm / currentHcm;
-      let w = Math.max(30, Math.min(Number(newW), dw));
-      let h = w / ratio;
-      if (h > dh) { h = dh; w = h * ratio; }
-      crop.w = w;
-      crop.h = h;
-      if (crop.x + crop.w > dw) crop.x = Math.max(0, dw - crop.w);
-      if (crop.y + crop.h > dh) crop.y = Math.max(0, dh - crop.h);
+      const scaleX = sc.width / dw, scaleY = sc.height / dh;
+
+      const sx = Math.max(0, Math.floor(crop.x * scaleX));
+      const sy = Math.max(0, Math.floor(crop.y * scaleY));
+      const sw = Math.min(sc.width - sx, Math.floor(crop.w * scaleX));
+      const sh = Math.min(sc.height - sy, Math.floor(crop.h * scaleY));
+      if (sw < 10 || sh < 10) return;
+
+      const imgData = sc.getContext('2d').getImageData(sx, sy, sw, sh).data;
+      let minX = sw, minY = sh, maxX = 0, maxY = 0, found = false;
+
+      for (let y = 0; y < sh; y += 2) {
+        for (let x = 0; x < sw; x += 2) {
+          const idx = (y * sw + x) * 4;
+          const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2], a = imgData[idx + 3];
+          if (a > 20 && (r < 242 || g < 242 || b < 242)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+
+      if (!found || (maxX - minX) < 20 || (maxY - minY) < 20) {
+        return alert('Green box ke andar koi clear card border nahi mila. Haath se kinare adjust karein.');
+      }
+
+      const pad = 2;
+      const nx = Math.max(0, (sx + minX - pad) / scaleX);
+      const ny = Math.max(0, (sy + minY - pad) / scaleY);
+      const nw = Math.min(dw - nx, (maxX - minX + pad * 2) / scaleX);
+      const nh = Math.min(dh - ny, (maxY - minY + pad * 2) / scaleY);
+
+      crop = { x: nx, y: ny, w: nw, h: nh };
       updateCropBoxUI();
     }
 
-    // Drag & Resize Crop Box (Mouse + Touch)
-    let dragMode = null, startX = 0, startY = 0, startCrop = null;
-    const cropBox = document.getElementById('cropBox');
-    const cropHandle = document.getElementById('cropHandle');
+    // 8-Handle Drag & Resize (Mouse + Touch)
+    let dragMode = null, dragDir = '', startX = 0, startY = 0, startCrop = null;
+    const cropBoxEl = document.getElementById('cropBox');
 
     function getPt(e) {
       const t = e.touches ? e.touches[0] : e;
       return { x: t.clientX, y: t.clientY };
     }
-    cropBox.addEventListener('pointerdown', (e) => {
+
+    cropBoxEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      dragMode = (e.target === cropHandle) ? 'resize' : 'move';
+      if (e.target.dataset && e.target.dataset.dir) {
+        dragMode = 'resize';
+        dragDir = e.target.dataset.dir;
+      } else {
+        dragMode = 'move';
+      }
       const pt = getPt(e);
       startX = pt.x; startY = pt.y;
       startCrop = { ...crop };
@@ -706,20 +816,43 @@
       const dw = sc.clientWidth, dh = sc.clientHeight;
       const pt = getPt(e);
       const dx = pt.x - startX, dy = pt.y - startY;
+      const MIN = 25;
 
       if (dragMode === 'move') {
         crop.x = Math.max(0, Math.min(dw - crop.w, startCrop.x + dx));
         crop.y = Math.max(0, Math.min(dh - crop.h, startCrop.y + dy));
-      } else if (dragMode === 'resize') {
+      } else {
+        const lock = document.getElementById('lockRatioChk').checked;
         const ratio = currentWcm / currentHcm;
-        let w = Math.max(30, Math.min(dw - startCrop.x, startCrop.w + dx));
-        let h = w / ratio;
-        if (startCrop.y + h > dh) {
-          h = dh - startCrop.y;
-          w = h * ratio;
+        let x = startCrop.x, y = startCrop.y, w = startCrop.w, h = startCrop.h;
+        const right = startCrop.x + startCrop.w;
+        const bottom = startCrop.y + startCrop.h;
+
+        if (dragDir.includes('e')) {
+          w = Math.max(MIN, Math.min(dw - startCrop.x, startCrop.w + dx));
         }
-        crop.w = w; crop.h = h;
-        document.getElementById('cropSizeSlider').value = Math.round(w);
+        if (dragDir.includes('s')) {
+          h = Math.max(MIN, Math.min(dh - startCrop.y, startCrop.h + dy));
+        }
+        if (dragDir.includes('w')) {
+          x = Math.max(0, Math.min(right - MIN, startCrop.x + dx));
+          w = right - x;
+        }
+        if (dragDir.includes('n')) {
+          y = Math.max(0, Math.min(bottom - MIN, startCrop.y + dy));
+          h = bottom - y;
+        }
+
+        if (lock) {
+          if (dragDir === 'n' || dragDir === 's') {
+            w = h * ratio;
+            if (x + w > dw) { w = dw - x; h = w / ratio; }
+          } else {
+            h = w / ratio;
+            if (y + h > dh) { h = dh - y; w = h * ratio; }
+          }
+        }
+        crop = { x, y, w, h };
       }
       updateCropBoxUI();
     }
@@ -738,6 +871,7 @@
       const scaleY = sc.height / sc.clientHeight;
 
       const { wPx, hPx } = getTargetPx();
+      const fitMode = document.getElementById('fitMode').value;
       const out = document.createElement('canvas');
       out.width = wPx;
       out.height = hPx;
@@ -747,11 +881,26 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      ctx.drawImage(
-        sc,
-        crop.x * scaleX, crop.y * scaleY, crop.w * scaleX, crop.h * scaleY,
-        0, 0, wPx, hPx
-      );
+      const sx = crop.x * scaleX;
+      const sy = crop.y * scaleY;
+      const sw = crop.w * scaleX;
+      const sh = crop.h * scaleY;
+
+      if (fitMode === 'contain') {
+        const sRatio = sw / sh;
+        const tRatio = wPx / hPx;
+        let dw = wPx, dh = hPx, dx = 0, dy = 0;
+        if (sRatio > tRatio) {
+          dh = wPx / sRatio;
+          dy = (hPx - dh) / 2;
+        } else {
+          dw = hPx * sRatio;
+          dx = (wPx - dw) / 2;
+        }
+        ctx.drawImage(sc, sx, sy, sw, sh, dx, dy, dw, dh);
+      } else {
+        ctx.drawImage(sc, sx, sy, sw, sh, 0, 0, wPx, hPx);
+      }
 
       const png = export300DpiPng(out);
       const info = { ...png, wPx, hPx, wCm: currentWcm, hCm: currentHcm, canvas: out };
@@ -776,7 +925,7 @@
       renderPrintSheet();
     }
 
-    // Build Print Sheet (Exact cm dimensions)
+    // Build Print Sheet
     function renderPrintSheet() {
       const sheet = document.getElementById('printSheet');
       const paper = document.getElementById('paperType').value;
@@ -830,7 +979,7 @@
       const fbMode = document.getElementById('fbMode').value;
       const border = document.getElementById('borderStyle').value;
       const gapPx = Math.round(((parseInt(document.getElementById('gapMm').value, 10) || 0) / 25.4) * 300);
-      const padPx = Math.round((5 / 25.4) * 300); // 5mm margin
+      const padPx = Math.round((5 / 25.4) * 300);
 
       const sheetWpx = paper === '4x6' ? 1200 : 2480;
       const sheetHpx = paper === '4x6' ? 1800 : 3508;
