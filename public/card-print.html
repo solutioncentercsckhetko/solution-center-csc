@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solution Center - 300 DPI Card & Photo Print Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f3d7a;
+      --accent: #f97316;
+      --green: #16a34a;
+      --bg: #f1f5f9;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: #1e293b; }
+
+    .topbar {
+      background: linear-gradient(135deg, #092954, var(--primary));
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 1.25rem; }
+    .topbar .sub { font-size: 0.8rem; color: #dbeafe; }
+
+    .btn {
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-orange { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+
+    .layout {
+      max-width: 1320px;
+      margin: 16px auto;
+      padding: 0 14px 40px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+    }
+    .card-box h2 { font-size: 1.05rem; color: var(--primary); margin-bottom: 10px; }
+
+    .field { margin-bottom: 11px; }
+    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    input[type="text"], input[type="number"], input[type="password"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input[type="range"] { width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .spec-badge {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* Cropper Workspace */
+    .stage-wrap {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      overflow: auto;
+      min-height: 300px;
+      position: relative;
+    }
+    #cropStage {
+      position: relative;
+      display: inline-block;
+      user-select: none;
+      touch-action: none;
+    }
+    #sourceCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 68vh;
+      height: auto;
+      background: #fff;
+    }
+    #cropBox {
+      position: absolute;
+      border: 2.5px solid #22c55e;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      cursor: move;
+      display: none;
+    }
+    #cropBox::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px dashed rgba(255,255,255,0.85);
+      pointer-events: none;
+    }
+    #cropHandle {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      width: 20px;
+      height: 20px;
+      background: #f97316;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      cursor: nwse-resize;
+    }
+
+    .captured-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .slot-card {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .slot-card img {
+      max-width: 100%;
+      max-height: 180px;
+      border: 1px solid #cbd5e1;
+      margin: 6px 0;
+      background: #fff;
+    }
+
+    /* Print Sheet Preview */
+    .sheet-scroll {
+      overflow: auto;
+      background: #cbd5e1;
+      padding: 16px;
+      border-radius: 10px;
+      max-height: 75vh;
+    }
+    #printSheet {
+      background: #fff;
+      margin: 0 auto;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      box-sizing: border-box;
+    }
+    .print-tile {
+      display: block;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .print-tile img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: fill;
+    }
+
+    .pass-box {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .layout { display: block !important; margin: 0 !important; padding: 0 !important; }
+      .print-only-wrap { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+      .sheet-scroll { background: #fff !important; padding: 0 !important; overflow: visible !important; max-height: none !important; }
+      #printSheet { box-shadow: none !important; margin: 0 !important; }
+    }
+  </style>
+  <style id="dynamicPageStyle"></style>
+</head>
+<body>
+
+  <header class="topbar no-print">
+    <div>
+      <h1>🪪 Solution Center — All Card & 300 DPI Print Studio</h1>
+      <div class="sub">CSC ID: 174364420018 | Exact 3.5cm × 4.5cm (413×531 px) & Sabhi ID Cards at 300 DPI</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-light" href="/admin.html">⬅️ Admin Dashboard</a>
+      <button class="btn btn-green" onclick="printNow()">🖨️ Direct Print</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT CONTROLS -->
+    <div class="no-print">
+      <div class="card-box">
+        <h2>1. PDF ya Photo Upload Karein</h2>
+        <div class="field">
+          <input type="file" id="fileInput" accept=".pdf,image/*" />
+        </div>
+
+        <div class="pass-box" id="passBox">
+          <label>🔒 PDF Password Maang Raha Hai:</label>
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="pdfPassword" placeholder="Password daalein (jaise RAHU1995)" />
+            <button class="btn btn-primary" onclick="unlockPdf()">Khulega</button>
+          </div>
+        </div>
+
+        <div class="grid-2" id="pageControls" style="display:none;">
+          <div class="field">
+            <label>PDF Page Chunein</label>
+            <select id="pdfPageSelect" onchange="renderPdfPage()"></select>
+          </div>
+          <div class="field">
+            <label>Rotate</label>
+            <select id="rotateSelect" onchange="renderSourceCanvas()">
+              <option value="0">0° (Seedha)</option>
+              <option value="90">90° Right</option>
+              <option value="180">180° Ulta</option>
+              <option value="270">270° Left</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" id="imgRotateControl" style="display:none;">
+          <div class="field">
+            <label>Rotate</label>
+            <select id="imgRotateSelect" onchange="syncRotate(this.value)">
+              <option value="0">0° (Seedha)</option>
+              <option value="90">90° Right</option>
+              <option value="180">180° Ulta</option>
+              <option value="270">270° Left</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Brightness: <span id="brVal">100%</span></label>
+            <input type="range" id="brRange" min="60" max="150" value="100" oninput="updateFilters()" />
+          </div>
+          <div class="field">
+            <label>Contrast: <span id="ctVal">100%</span></label>
+            <input type="range" id="ctRange" min="60" max="160" value="100" oninput="updateFilters()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h2>2. Card Type & 300 DPI Size Chunein</h2>
+        <div class="field">
+          <label>Sabhi Card Options</label>
+          <select id="cardPreset" onchange="applyPreset()">
+            <option value="mini_35x45">Passport / Mini Card (3.5cm × 4.5cm | 413×531 px)</option>
+            <option value="aadhaar">Aadhaar Card (8.56cm × 5.4cm | 1011×638 px)</option>
+            <option value="pan">PAN Card / e-PAN (8.56cm × 5.4cm | 1011×638 px)</option>
+            <option value="ayushman">Ayushman Bharat Card (8.56cm × 5.4cm | 1011×638 px)</option>
+            <option value="voter">Voter ID / e-EPIC (8.56cm × 5.4cm | 1011×638 px)</option>
+            <option value="eshram">E-Shram Card (8.56cm × 5.4cm | 1011×638 px)</option>
+            <option value="dl_rc">Driving License / Vehicle RC (8.56cm × 5.4cm)</option>
+            <option value="ration">Ration Card / APAAR / Labour Card (8.56cm × 5.4cm)</option>
+            <option value="vertical_id">Vertical ID Card (5.4cm × 8.56cm | 638×1011 px)</option>
+            <option value="stamp">Stamp Photo (2.0cm × 2.5cm | 236×295 px)</option>
+            <option value="custom">Custom Size (cm mein khud set karein)</option>
+          </select>
+        </div>
+
+        <div class="grid-2" id="customSizeBox" style="display:none;">
+          <div class="field">
+            <label>Width (cm)</label>
+            <input type="number" id="customW" step="0.1" value="3.5" oninput="updateCustomSize()" />
+          </div>
+          <div class="field">
+            <label>Height (cm)</label>
+            <input type="number" id="customH" step="0.1" value="4.5" oninput="updateCustomSize()" />
+          </div>
+        </div>
+
+        <div class="spec-badge" id="specBadge">
+          3.5cm × 4.5cm &nbsp;|&nbsp; 413 × 531 px @ 300 DPI
+        </div>
+
+        <div class="field">
+          <label>Crop Box Size Chhota / Bada Karein:</label>
+          <input type="range" id="cropSizeSlider" min="40" max="600" value="180" oninput="resizeCropBySlider(this.value)" />
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="captureSlot('front')">✂️ Crop Front / Card</button>
+          <button class="btn btn-orange" style="flex:1; justify-content:center;" onclick="captureSlot('back')">✂️ Crop Back (Optional)</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h2>3. Print Page Setup</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label>Paper Size</label>
+            <select id="paperType" onchange="renderPrintSheet()">
+              <option value="A4">A4 Sheet (21 × 29.7 cm)</option>
+              <option value="4x6">4×6 Photo Paper</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Kitni Copy Print Karein?</label>
+            <input type="number" id="copyCount" min="1" max="40" value="10" oninput="renderPrintSheet()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Front + Back Mode</label>
+            <select id="fbMode" onchange="renderPrintSheet()">
+              <option value="both_pair">Front + Back Saath (Ek ke baad Ek)</option>
+              <option value="front_only">Sirf Front Copies</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Cutting Border</label>
+            <select id="borderStyle" onchange="renderPrintSheet()">
+              <option value="1px solid #64748b">Thin Cut Border</option>
+              <option value="1px dashed #64748b">Dashed Cut Line</option>
+              <option value="none">Bina Border</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Cards ke beech Gap (mm)</label>
+            <input type="number" id="gapMm" min="0" max="15" value="3" oninput="renderPrintSheet()" />
+          </div>
+          <div class="field">
+            <label>Corner Style</label>
+            <select id="cornerRadius" onchange="renderPrintSheet()">
+              <option value="0mm">Seedha Corner (Photo / 3.5×4.5)</option>
+              <option value="3mm">Gol Corner (PVC / Smart Card)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn btn-green" style="flex:1; justify-content:center;" onclick="printNow()">🖨️ Print Karein</button>
+          <button class="btn btn-blue" style="flex:1; justify-content:center;" onclick="downloadSheetPng()">⬇️ Download Sheet (300 DPI)</button>
+        </div>
+        <p style="font-size:0.75rem; color:#64748b; margin-top:8px;">
+          💡 <strong>Print Tip:</strong> Print window mein <strong>Scale = 100% (Actual Size)</strong> aur <strong>Margins = Minimum/None</strong> rakhein taaki scale se naapne par bilkul exact size aaye.
+        </p>
+      </div>
+    </div>
+
+    <!-- RIGHT WORKSPACE -->
+    <div>
+      <div class="card-box no-print">
+        <h2>Step A: PDF / Photo par Hara (Green) Box Set Karein aur Crop Dabayein</h2>
+        <div class="stage-wrap">
+          <div id="emptyMsg" style="color:#cbd5e1; padding:80px 10px;">
+            📄 Shuru karne ke liye baayi taraf se koi bhi <strong>PDF ya Photo</strong> upload karein.
+          </div>
+          <div id="cropStage">
+            <canvas id="sourceCanvas"></canvas>
+            <div id="cropBox"><div id="cropHandle"></div></div>
+          </div>
+        </div>
+
+        <div class="captured-row">
+          <div class="slot-card">
+            <strong>Front / Main Card (300 DPI)</strong>
+            <div id="frontPreviewBox" style="color:#64748b; font-size:0.82rem; padding:16px 0;">Abhi crop nahi hua</div>
+          </div>
+          <div class="slot-card">
+            <strong>Back Side (Optional)</strong>
+            <div id="backPreviewBox" style="color:#64748b; font-size:0.82rem; padding:16px 0;">2-side card ke liye crop karein</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box print-only-wrap">
+        <h2 class="no-print">Step B: Print Preview (Exact Size & 300 DPI)</h2>
+        <div class="sheet-scroll">
+          <div id="printSheet"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const PRESETS = {
+      mini_35x45: { wCm: 3.5, hCm: 4.5, copies: 10 },
+      aadhaar:    { wCm: 8.56, hCm: 5.4, copies: 1 },
+      pan:        { wCm: 8.56, hCm: 5.4, copies: 1 },
+      ayushman:   { wCm: 8.56, hCm: 5.4, copies: 1 },
+      voter:      { wCm: 8.56, hCm: 5.4, copies: 1 },
+      eshram:     { wCm: 8.56, hCm: 5.4, copies: 1 },
+      dl_rc:      { wCm: 8.56, hCm: 5.4, copies: 1 },
+      ration:     { wCm: 8.56, hCm: 5.4, copies: 1 },
+      vertical_id:{ wCm: 5.4, hCm: 8.56, copies: 1 },
+      stamp:      { wCm: 2.0, hCm: 2.5, copies: 16 },
+      custom:     { wCm: 3.5, hCm: 4.5, copies: 6 }
+    };
+
+    let currentWcm = 3.5, currentHcm = 4.5;
+    let currentPdf = null;
+    let pdfArrayBuffer = null;
+    let rawCanvas = document.createElement('canvas');
+    let hasMedia = false;
+
+    let crop = { x: 20, y: 20, w: 150, h: 193 };
+    let frontImg = null; // { dataUrl, blobUrl, wPx, hPx }
+    let backImg = null;
+
+    function getTargetPx() {
+      return {
+        wPx: Math.round((currentWcm / 2.54) * 300),
+        hPx: Math.round((currentHcm / 2.54) * 300)
+      };
+    }
+
+    function updateSpecBadge() {
+      const { wPx, hPx } = getTargetPx();
+      document.getElementById('specBadge').textContent =
+        `${currentWcm}cm × ${currentHcm}cm  |  ${wPx} × ${hPx} px @ 300 DPI`;
+    }
+
+    function applyPreset() {
+      const val = document.getElementById('cardPreset').value;
+      document.getElementById('customSizeBox').style.display = val === 'custom' ? 'grid' : 'none';
+      const p = PRESETS[val];
+      currentWcm = p.wCm;
+      currentHcm = p.hCm;
+      document.getElementById('copyCount').value = p.copies;
+      if (val === 'custom') {
+        currentWcm = parseFloat(document.getElementById('customW').value) || 3.5;
+        currentHcm = parseFloat(document.getElementById('customH').value) || 4.5;
+      }
+      updateSpecBadge();
+      if (hasMedia) initCropBox();
+      renderPrintSheet();
+    }
+
+    function updateCustomSize() {
+      currentWcm = Math.max(1, parseFloat(document.getElementById('customW').value) || 3.5);
+      currentHcm = Math.max(1, parseFloat(document.getElementById('customH').value) || 4.5);
+      updateSpecBadge();
+      if (hasMedia) initCropBox();
+      renderPrintSheet();
+    }
+
+    // PNG 300 DPI pHYs chunk injector
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    function export300DpiPng(canvas) {
+      const dataUrl = canvas.toDataURL('image/png');
+      const binStr = atob(dataUrl.split(',')[1]);
+      const orig = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) orig[i] = binStr.charCodeAt(i);
+
+      const chunk = new Uint8Array(21);
+      const dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk[4] = 112; chunk[5] = 72; chunk[6] = 89; chunk[7] = 115; // pHYs
+      dv.setUint32(8, 11811); // 300 DPI in px/meter
+      dv.setUint32(12, 11811);
+      chunk[16] = 1;
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+
+      const out = new Uint8Array(orig.length + 21);
+      out.set(orig.subarray(0, 33), 0);
+      out.set(chunk, 33);
+      out.set(orig.subarray(33), 54);
+      const blobUrl = URL.createObjectURL(new Blob([out], { type: 'image/png' }));
+      return { dataUrl, blobUrl };
+    }
+
+    // File Upload Handling
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('passBox').style.display = 'none';
+
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        pdfArrayBuffer = await file.arrayBuffer();
+        await loadPdfDocument('');
+      } else {
+        currentPdf = null;
+        document.getElementById('pageControls').style.display = 'none';
+        document.getElementById('imgRotateControl').style.display = 'grid';
+        const img = new Image();
+        img.onload = () => {
+          rawCanvas.width = img.naturalWidth;
+          rawCanvas.height = img.naturalHeight;
+          rawCanvas.getContext('2d').drawImage(img, 0, 0);
+          hasMedia = true;
+          document.getElementById('emptyMsg').style.display = 'none';
+          renderSourceCanvas(true);
+        };
+        img.src = URL.createObjectURL(file);
+      }
+    });
+
+    async function loadPdfDocument(password) {
+      try {
+        const loadingTask = pdfjsLib.getDocument({ data: pdfArrayBuffer.slice(0), password });
+        currentPdf = await loadingTask.promise;
+        document.getElementById('passBox').style.display = 'none';
+        document.getElementById('imgRotateControl').style.display = 'none';
+        document.getElementById('pageControls').style.display = 'grid';
+
+        const sel = document.getElementById('pdfPageSelect');
+        sel.innerHTML = '';
+        for (let i = 1; i <= currentPdf.numPages; i++) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `Page ${i} / ${currentPdf.numPages}`;
+          sel.appendChild(opt);
+        }
+        await renderPdfPage();
+      } catch (err) {
+        if (err.name === 'PasswordException') {
+          document.getElementById('passBox').style.display = 'block';
+          if (password) alert('Galat password! Dobara koshish karein.');
+        } else {
+          alert('PDF kholne mein error: ' + err.message);
+        }
+      }
+    }
+
+    function unlockPdf() {
+      const pass = document.getElementById('pdfPassword').value;
+      loadPdfDocument(pass);
+    }
+
+    async function renderPdfPage() {
+      if (!currentPdf) return;
+      const pageNum = parseInt(document.getElementById('pdfPageSelect').value, 10) || 1;
+      const page = await currentPdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 4.0 }); // High-res for crisp 300+ DPI crops
+      rawCanvas.width = viewport.width;
+      rawCanvas.height = viewport.height;
+      await page.render({ canvasContext: rawCanvas.getContext('2d'), viewport }).promise;
+      hasMedia = true;
+      document.getElementById('emptyMsg').style.display = 'none';
+      renderSourceCanvas(true);
+    }
+
+    function syncRotate(val) {
+      document.getElementById('rotateSelect').value = val;
+      renderSourceCanvas(true);
+    }
+
+    function updateFilters() {
+      document.getElementById('brVal').textContent = document.getElementById('brRange').value + '%';
+      document.getElementById('ctVal').textContent = document.getElementById('ctRange').value + '%';
+      if (hasMedia) renderSourceCanvas(false);
+    }
+
+    function renderSourceCanvas(resetCrop) {
+      const sc = document.getElementById('sourceCanvas');
+      const ctx = sc.getContext('2d');
+      const deg = parseInt(document.getElementById('rotateSelect').value, 10) || 0;
+      const br = document.getElementById('brRange').value;
+      const ct = document.getElementById('ctRange').value;
+
+      if (deg === 90 || deg === 270) {
+        sc.width = rawCanvas.height;
+        sc.height = rawCanvas.width;
+      } else {
+        sc.width = rawCanvas.width;
+        sc.height = rawCanvas.height;
+      }
+
+      ctx.save();
+      ctx.filter = `brightness(${br}%) contrast(${ct}%)`;
+      ctx.translate(sc.width / 2, sc.height / 2);
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.drawImage(rawCanvas, -rawCanvas.width / 2, -rawCanvas.height / 2);
+      ctx.restore();
+
+      if (resetCrop) {
+        requestAnimationFrame(() => initCropBox());
+      }
+    }
+
+    function initCropBox() {
+      const sc = document.getElementById('sourceCanvas');
+      const dw = sc.clientWidth;
+      const dh = sc.clientHeight;
+      if (!dw || !dh) return;
+
+      const ratio = currentWcm / currentHcm;
+      let w = Math.min(dw * 0.55, dh * 0.55 * ratio);
+      let h = w / ratio;
+      if (h > dh * 0.85) {
+        h = dh * 0.85;
+        w = h * ratio;
+      }
+      crop = {
+        x: Math.max(0, (dw - w) / 2),
+        y: Math.max(0, (dh - h) / 2),
+        w, h
+      };
+      const slider = document.getElementById('cropSizeSlider');
+      slider.max = Math.round(dw);
+      slider.value = Math.round(w);
+      updateCropBoxUI();
+    }
+
+    function updateCropBoxUI() {
+      const box = document.getElementById('cropBox');
+      box.style.display = 'block';
+      box.style.left = crop.x + 'px';
+      box.style.top = crop.y + 'px';
+      box.style.width = crop.w + 'px';
+      box.style.height = crop.h + 'px';
+    }
+
+    function resizeCropBySlider(newW) {
+      if (!hasMedia) return;
+      const sc = document.getElementById('sourceCanvas');
+      const dw = sc.clientWidth, dh = sc.clientHeight;
+      const ratio = currentWcm / currentHcm;
+      let w = Math.max(30, Math.min(Number(newW), dw));
+      let h = w / ratio;
+      if (h > dh) { h = dh; w = h * ratio; }
+      crop.w = w;
+      crop.h = h;
+      if (crop.x + crop.w > dw) crop.x = Math.max(0, dw - crop.w);
+      if (crop.y + crop.h > dh) crop.y = Math.max(0, dh - crop.h);
+      updateCropBoxUI();
+    }
+
+    // Drag & Resize Crop Box (Mouse + Touch)
+    let dragMode = null, startX = 0, startY = 0, startCrop = null;
+    const cropBox = document.getElementById('cropBox');
+    const cropHandle = document.getElementById('cropHandle');
+
+    function getPt(e) {
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX, y: t.clientY };
+    }
+    cropBox.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragMode = (e.target === cropHandle) ? 'resize' : 'move';
+      const pt = getPt(e);
+      startX = pt.x; startY = pt.y;
+      startCrop = { ...crop };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    });
+
+    function onPointerMove(e) {
+      if (!dragMode) return;
+      const sc = document.getElementById('sourceCanvas');
+      const dw = sc.clientWidth, dh = sc.clientHeight;
+      const pt = getPt(e);
+      const dx = pt.x - startX, dy = pt.y - startY;
+
+      if (dragMode === 'move') {
+        crop.x = Math.max(0, Math.min(dw - crop.w, startCrop.x + dx));
+        crop.y = Math.max(0, Math.min(dh - crop.h, startCrop.y + dy));
+      } else if (dragMode === 'resize') {
+        const ratio = currentWcm / currentHcm;
+        let w = Math.max(30, Math.min(dw - startCrop.x, startCrop.w + dx));
+        let h = w / ratio;
+        if (startCrop.y + h > dh) {
+          h = dh - startCrop.y;
+          w = h * ratio;
+        }
+        crop.w = w; crop.h = h;
+        document.getElementById('cropSizeSlider').value = Math.round(w);
+      }
+      updateCropBoxUI();
+    }
+
+    function onPointerUp() {
+      dragMode = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    }
+
+    // Capture Front or Back at Exact 300 DPI
+    function captureSlot(slot) {
+      if (!hasMedia) return alert('Pehle koi PDF ya Photo upload karein!');
+      const sc = document.getElementById('sourceCanvas');
+      const scaleX = sc.width / sc.clientWidth;
+      const scaleY = sc.height / sc.clientHeight;
+
+      const { wPx, hPx } = getTargetPx();
+      const out = document.createElement('canvas');
+      out.width = wPx;
+      out.height = hPx;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, wPx, hPx);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      ctx.drawImage(
+        sc,
+        crop.x * scaleX, crop.y * scaleY, crop.w * scaleX, crop.h * scaleY,
+        0, 0, wPx, hPx
+      );
+
+      const png = export300DpiPng(out);
+      const info = { ...png, wPx, hPx, wCm: currentWcm, hCm: currentHcm, canvas: out };
+      const boxId = slot === 'front' ? 'frontPreviewBox' : 'backPreviewBox';
+      if (slot === 'front') frontImg = info;
+      else backImg = info;
+
+      document.getElementById(boxId).innerHTML = `
+        <img src="${info.dataUrl}" alt="${slot}" />
+        <div style="font-size:0.78rem; color:#1e3a8a; font-weight:700;">${wPx} × ${hPx} px (300 DPI)</div>
+        <div style="margin-top:6px; display:flex; gap:6px; justify-content:center;">
+          <a class="btn btn-blue" style="padding:5px 10px; font-size:0.78rem;" href="${info.blobUrl}" download="solution-center-${slot}-${wPx}x${hPx}-300dpi.png">⬇️ Download PNG</a>
+          ${slot === 'back' ? `<button class="btn btn-light" style="padding:5px 10px; font-size:0.78rem;" onclick="clearBack()">❌ Hatayein</button>` : ''}
+        </div>
+      `;
+      renderPrintSheet();
+    }
+
+    function clearBack() {
+      backImg = null;
+      document.getElementById('backPreviewBox').innerHTML = '2-side card ke liye crop karein';
+      renderPrintSheet();
+    }
+
+    // Build Print Sheet (Exact cm dimensions)
+    function renderPrintSheet() {
+      const sheet = document.getElementById('printSheet');
+      const paper = document.getElementById('paperType').value;
+      const copies = Math.max(1, Math.min(40, parseInt(document.getElementById('copyCount').value, 10) || 1));
+      const fbMode = document.getElementById('fbMode').value;
+      const border = document.getElementById('borderStyle').value;
+      const gapMm = Math.max(0, parseInt(document.getElementById('gapMm').value, 10) || 0);
+      const radius = document.getElementById('cornerRadius').value;
+
+      const sheetW = paper === '4x6' ? '10.16cm' : '21cm';
+      const sheetMinH = paper === '4x6' ? '15.24cm' : '29.7cm';
+      sheet.style.width = sheetW;
+      sheet.style.minHeight = sheetMinH;
+      sheet.style.padding = '5mm';
+      sheet.style.gap = gapMm + 'mm';
+
+      document.getElementById('dynamicPageStyle').textContent =
+        paper === '4x6'
+          ? `@page { size: 101.6mm 152.4mm; margin: 0; }`
+          : `@page { size: A4 portrait; margin: 0; }`;
+
+      if (!frontImg && !backImg) {
+        sheet.innerHTML = `<div style="width:100%; text-align:center; padding:60px 10px; color:#64748b;">
+          Print sheet dekhne ke liye kam se kam <strong>Front / Card</strong> crop karein.
+        </div>`;
+        return;
+      }
+
+      const tiles = [];
+      for (let i = 0; i < copies; i++) {
+        if (frontImg) tiles.push(frontImg);
+        if (fbMode === 'both_pair' && backImg) tiles.push(backImg);
+      }
+
+      sheet.innerHTML = tiles.map(t => `
+        <div class="print-tile" style="width:${t.wCm}cm; height:${t.hCm}cm; border:${border}; border-radius:${radius};">
+          <img src="${t.dataUrl}" />
+        </div>
+      `).join('');
+    }
+
+    function printNow() {
+      if (!frontImg && !backImg) return alert('Pehle kam se kam Front / Card crop karein!');
+      window.print();
+    }
+
+    function downloadSheetPng() {
+      if (!frontImg && !backImg) return alert('Pehle kam se kam Front / Card crop karein!');
+      const paper = document.getElementById('paperType').value;
+      const copies = Math.max(1, Math.min(40, parseInt(document.getElementById('copyCount').value, 10) || 1));
+      const fbMode = document.getElementById('fbMode').value;
+      const border = document.getElementById('borderStyle').value;
+      const gapPx = Math.round(((parseInt(document.getElementById('gapMm').value, 10) || 0) / 25.4) * 300);
+      const padPx = Math.round((5 / 25.4) * 300); // 5mm margin
+
+      const sheetWpx = paper === '4x6' ? 1200 : 2480;
+      const sheetHpx = paper === '4x6' ? 1800 : 3508;
+
+      const out = document.createElement('canvas');
+      out.width = sheetWpx;
+      out.height = sheetHpx;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sheetWpx, sheetHpx);
+
+      const tiles = [];
+      for (let i = 0; i < copies; i++) {
+        if (frontImg) tiles.push(frontImg);
+        if (fbMode === 'both_pair' && backImg) tiles.push(backImg);
+      }
+
+      let x = padPx, y = padPx, rowH = 0;
+      for (const t of tiles) {
+        if (x + t.wPx > sheetWpx - padPx) {
+          x = padPx;
+          y += rowH + gapPx;
+          rowH = 0;
+        }
+        if (y + t.hPx > sheetHpx - padPx) break;
+        ctx.drawImage(t.canvas, x, y, t.wPx, t.hPx);
+        if (border !== 'none') {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          if (border.includes('dashed')) ctx.setLineDash([8, 6]);
+          else ctx.setLineDash([]);
+          ctx.strokeRect(x, y, t.wPx, t.hPx);
+        }
+        x += t.wPx + gapPx;
+        rowH = Math.max(rowH, t.hPx);
+      }
+
+      const png = export300DpiPng(out);
+      const a = document.createElement('a');
+      a.href = png.blobUrl;
+      a.download = `solution-center-sheet-${paper}-300dpi.png`;
+      a.click();
+    }
+
+    applyPreset();
+  </script>
+</body>
+</html>
