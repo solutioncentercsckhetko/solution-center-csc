@@ -5,8 +5,8 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_PIN = process.env.ADMIN_PIN || 'Kirti309@'; // Owner / Admin PIN
-const STAFF_PIN = process.env.STAFF_PIN || '2180'; // Staff ka PIN (Ise badal sakte hain)
+const ADMIN_PIN = process.env.ADMIN_PIN || '4567'; // Owner / Admin PIN
+const STAFF_PIN = process.env.STAFF_PIN || '8910'; // Staff ka PIN (Ise badal sakte hain)
 
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
