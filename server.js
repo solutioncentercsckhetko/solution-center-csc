@@ -5,7 +5,8 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_PIN = process.env.ADMIN_PIN || '8757'; // Apna secret PIN yahan badal sakte hain
+const ADMIN_PIN = process.env.ADMIN_PIN || 'Kirti309@'; // Owner / Admin PIN
+const STAFF_PIN = process.env.STAFF_PIN || '2180'; // Staff ka PIN (Ise badal sakte hain)
 
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
@@ -17,7 +18,7 @@ if (!fs.existsSync(ORDERS_FILE)) {
   fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // File upload setup (Max 20MB per file, up to 5 files)
@@ -191,11 +192,103 @@ app.get('/api/admin/files/:filename', requireAdmin, (req, res) => {
   res.sendFile(filePath);
 });
 
+// ======================================================
+// 7. SAFE STAFF CHAT BOX API (Documents Safe Sharing)
+// ======================================================
+let staffChatStore = [];
+
+// Har 1 minute me expired files auto-delete karein
+setInterval(() => {
+  const now = Date.now();
+  staffChatStore = staffChatStore.filter(m => m.expiresAt > now);
+}, 60000);
+
+function getChatRole(pin) {
+  if (pin === ADMIN_PIN) return 'admin';
+  if (pin === STAFF_PIN) return 'staff';
+  return null;
+}
+
+app.post('/api/staff-chat/login', (req, res) => {
+  const role = getChatRole(String((req.body && req.body.pin) || '').trim());
+  if (!role) return res.status(401).json({ ok: false, error: 'Galat PIN!' });
+  res.json({ ok: true, role });
+});
+
+app.get('/api/staff-chat/list', (req, res) => {
+  const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
+  if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const now = Date.now();
+  staffChatStore = staffChatStore.filter(m => m.expiresAt > now);
+  const metaList = staffChatStore.map(({ fileData, ...rest }) => rest);
+  res.json({ ok: true, role, messages: metaList });
+});
+
+app.post('/api/staff-chat/send', (req, res) => {
+  const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
+  if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+
+  const { sender, customerName, text, fileName, fileType, fileData, expireMins, viewOnly } = req.body || {};
+  if (!text && !fileData) return res.status(400).json({ ok: false, error: 'Message ya file zaroori hai' });
+
+  const mins = Math.min(1440, Math.max(5, parseInt(expireMins, 10) || 60));
+  const msg = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    sender: String(sender || (role === 'admin' ? 'Owner' : 'Staff')).slice(0, 40),
+    role,
+    customerName: String(customerName || '').slice(0, 60),
+    text: String(text || '').slice(0, 1000),
+    fileName: fileName ? String(fileName).slice(0, 100) : null,
+    fileType: fileType ? String(fileType).slice(0, 80) : null,
+    fileData: fileData || null,
+    hasFile: !!fileData,
+    fileSizeKB: fileData ? Math.round((fileData.length * 0.75) / 1024) : 0,
+    viewOnly: role === 'admin' ? !!viewOnly : false,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + mins * 60000,
+    logs: []
+  };
+  staffChatStore.push(msg);
+  if (staffChatStore.length > 60) staffChatStore.shift();
+  res.json({ ok: true, id: msg.id });
+});
+
+app.get('/api/staff-chat/file/:id', (req, res) => {
+  const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
+  if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const msg = staffChatStore.find(m => m.id === req.params.id);
+  if (!msg || msg.expiresAt <= Date.now()) {
+    return res.status(404).json({ ok: false, error: 'File expire ya delete ho chuki hai' });
+  }
+
+  const viewer = String(req.headers['x-viewer-name'] || role).slice(0, 40);
+  const action = req.query.action === 'print' ? 'Printed' : 'Viewed';
+  const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  msg.logs.push(`${action} by ${viewer} (${timeStr})`);
+  if (msg.logs.length > 15) msg.logs.shift();
+
+  res.json({ ok: true, fileName: msg.fileName, fileType: msg.fileType, fileData: msg.fileData, viewOnly: msg.viewOnly });
+});
+
+app.delete('/api/staff-chat/delete/:id', (req, res) => {
+  const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
+  if (role !== 'admin') return res.status(403).json({ ok: false, error: 'Sirf Admin delete kar sakta hai' });
+  staffChatStore = staffChatStore.filter(m => m.id !== req.params.id);
+  res.json({ ok: true });
+});
+
+app.delete('/api/staff-chat/clear', (req, res) => {
+  const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
+  if (role !== 'admin') return res.status(403).json({ ok: false, error: 'Sirf Admin clear kar sakta hai' });
+  staffChatStore = [];
+  res.json({ ok: true });
+});
+
 app.listen(PORT, () => {
   console.log(`\n================================================`);
   console.log(` Solution Center CSC Portal chal raha hai!`);
   console.log(` Customer Site : http://localhost:${PORT}`);
   console.log(` Owner Admin   : http://localhost:${PORT}/admin.html`);
-  console.log(` Admin PIN     : ${ADMIN_PIN}`);
+  console.log(` Staff Chat    : http://localhost:${PORT}/staff-chat.html`);
   console.log(`================================================\n`);
 });
