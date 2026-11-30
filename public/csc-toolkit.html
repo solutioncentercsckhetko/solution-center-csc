@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solution Center — CSC Daily Toolkit</title>
+  <style>
+    :root {
+      --primary: #1d4ed8; --dark: #0f172a; --bg: #f1f5f9;
+      --card: #ffffff; --border: #cbd5e1; --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--dark); }
+
+    /* Top Header */
+    .topbar {
+      background: #0f2957; color: #fff; padding: 12px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar h1 { margin: 0; font-size: 19px; }
+    .topbar small { display: block; color: #cbd5e1; font-size: 12px; margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .top-link {
+      background: rgba(255,255,255,0.14); color: #fff; text-decoration: none;
+      padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    }
+    .top-link:hover { background: rgba(255,255,255,0.25); }
+
+    /* Main Tabs */
+    .nav-tabs {
+      background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    }
+    .nav-btn {
+      border: 1px solid var(--border); background: #f8fafc; color: #334155;
+      padding: 9px 15px; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .container { max-width: 1180px; margin: 18px auto; padding: 0 14px 40px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 850px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 17px; color: #1e293b; }
+
+    label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; background: #fff; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .fg { margin-bottom: 11px; }
+
+    .btn {
+      border: none; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+      font-weight: 700; cursor: pointer; color: #fff; display: inline-flex;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-blue { background: #2563eb; }
+    .btn-green { background: #059669; }
+    .btn-red { background: #dc2626; }
+    .btn-amber { background: #d97706; }
+    .btn-purple { background: #7c3aed; }
+    .btn-dark { background: #0f172a; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      background: #e0e7ff; color: #1e40af; border: none; padding: 6px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill:hover { background: #c7d2fe; }
+
+    /* Photo & PDF Preview */
+    .preview-box {
+      border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px;
+      text-align: center; background: #f8fafc; min-height: 150px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .preview-box img { max-width: 100%; max-height: 220px; border-radius: 6px; border: 1px solid #cbd5e1; }
+    .badge-info {
+      display: inline-block; margin-top: 8px; padding: 5px 10px; border-radius: 6px;
+      background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700;
+    }
+    .pdf-page-list { list-style: none; padding: 0; margin: 10px 0; max-height: 220px; overflow-y: auto; }
+    .pdf-page-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    /* Receipt Preview */
+    #receipt-print-area {
+      background: #fff; border: 1px solid #94a3b8; border-radius: 8px;
+      padding: 16px; font-size: 13px; color: #000; max-width: 420px; margin: 0 auto;
+    }
+    .rc-head { text-align: center; border-bottom: 2px dashed #94a3b8; padding-bottom: 8px; margin-bottom: 8px; }
+    .rc-head h3 { margin: 0; font-size: 18px; }
+    .rc-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+    .rc-table th, .rc-table td { border-bottom: 1px solid #e2e8f0; padding: 5px 4px; text-align: left; }
+    .rc-table th:last-child, .rc-table td:last-child { text-align: right; }
+    .rc-totals { border-top: 2px dashed #94a3b8; padding-top: 8px; margin-top: 6px; }
+    .rc-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+
+    /* Quick Links */
+    .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .portal-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .portal-card h4 { margin: 0; font-size: 15px; color: #0f172a; }
+    .portal-card p { margin: 0; font-size: 12px; color: #64748b; }
+
+    /* Hisab Summary & Table */
+    .stat-card {
+      background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0;
+      border-left: 5px solid var(--primary);
+    }
+    .stat-card h3 { margin: 0; font-size: 22px; }
+    .stat-card span { font-size: 12px; color: #64748b; font-weight: 600; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table.hisab { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    table.hisab th, table.hisab td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    table.hisab th { background: #f8fafc; color: #334155; }
+    .udhaar-tag { background: #fee2e2; color: #b91c1c; padding: 2px 7px; border-radius: 6px; font-weight: 700; }
+    .paid-tag { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 6px; font-weight: 700; }
+
+    /* Print Only Container */
+    #print-only-container { display: none; }
+    @media print {
+      body > *:not(#print-only-container) { display: none !important; }
+      #print-only-container { display: block !important; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🧰 Solution Center — CSC Daily Toolkit</h1>
+    <small>CSC ID: 174364420018 | Helpline: 8757633135</small>
+  </div>
+  <div class="top-actions">
+    <a class="top-link" href="admin.html">⬅️ Live Dashboard</a>
+    <a class="top-link" href="qr-maker.html" target="_blank">📱 QR Maker</a>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-btn active" onclick="switchTab('photo', this)">📸 Photo / Sign & PDF</button>
+  <button class="nav-btn" onclick="switchTab('bill', this)">🧾 Bill / Receipt & WhatsApp</button>
+  <button class="nav-btn" onclick="switchTab('links', this)">🔗 CSC Quick Portals</button>
+  <button class="nav-btn" onclick="switchTab('hisab', this)">📒 Daily Hisab & Udhaar</button>
+</div>
+
+<div class="container">
+
+  <!-- ==================== TAB 1: PHOTO, SIGN & PDF ==================== -->
+  <div class="panel active" id="tab-photo">
+    <div class="grid-2">
+      <!-- Photo/Sign Resizer -->
+      <div class="card">
+        <h2>📸 Photo & Signature Resizer (KB + Size सेट करें)</h2>
+        <div class="fg">
+          <label>Photo या Signature अपलोड करें</label>
+          <input type="file" id="ph-file" accept="image/*" />
+        </div>
+        <label>तैयार Presets (1 क्लिक में सेट करें):</label>
+        <div class="pill-row">
+          <button type="button" class="pill" onclick="applyPreset(200,230,50)">Passport (&lt;50KB)</button>
+          <button type="button" class="pill" onclick="applyPreset(300,120,20)">Signature (&lt;20KB)</button>
+          <button type="button" class="pill" onclick="applyPreset(213,213,30)">PAN Photo (&lt;30KB)</button>
+          <button type="button" class="pill" onclick="applyPreset(400,200,60)">PAN Sign (&lt;60KB)</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="fg"><label>Width (px)</label><input type="number" id="ph-w" value="200" /></div>
+          <div class="fg"><label>Height (px)</label><input type="number" id="ph-h" value="230" /></div>
+          <div class="fg"><label>Max Size (KB)</label><input type="number" id="ph-kb" value="50" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="fg">
+            <label>Format</label>
+            <select id="ph-fmt">
+              <option value="image/jpeg">JPG (सबसे ज़्यादा चलता है)</option>
+              <option value="image/png">PNG</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Fit Mode</label>
+            <select id="ph-fit">
+              <option value="contain">White Border के साथ Fit</option>
+              <option value="stretch">Exact Size (Stretch)</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-blue" style="width:100%;" onclick="processPhoto()">⚡ Resize करें</button>
+
+        <div class="preview-box" style="margin-top:14px;">
+          <span id="ph-placeholder" style="color:#64748b; font-size:13px;">यहाँ नई फोटो का Preview दिखेगा</span>
+          <img id="ph-preview" style="display:none;" />
+          <div id="ph-stats" class="badge-info" style="display:none;"></div>
+        </div>
+        <button type="button" id="ph-dl-btn" class="btn btn-green" style="width:100%; margin-top:10px; display:none;" onclick="downloadResizedPhoto()">⬇️ Download Photo / Sign</button>
+      </div>
+
+      <!-- Images to Single Compressed PDF -->
+      <div class="card">
+        <h2>📄 Images → Single PDF (आधार Front+Back / डॉक्यूमेंट)</h2>
+        <p style="font-size:12px; color:#64748b; margin-top:0;">कई फोटो एक साथ चुनें — यह टूल उन्हें 1 ही A4 PDF में जोड़ देगा (100% ब्राउज़र के अंदर, कोई डेटा बाहर नहीं जाता)।</p>
+        <div class="fg">
+          <label>1 या ज़्यादा Photos चुनें (Aadhaar Front, Back, Form आदि)</label>
+          <input type="file" id="pdf-files" accept="image/*" multiple />
+        </div>
+        <div class="fg">
+          <label>PDF Quality / Size</label>
+          <select id="pdf-quality">
+            <option value="0.82|1600">High Quality (Clear Print)</option>
+            <option value="0.58|1200" selected>Medium (Balanced - Form Upload)</option>
+            <option value="0.35|900">Small Size (कम KB के लिए)</option>
+          </select>
+        </div>
+
+        <ul class="pdf-page-list" id="pdf-page-list"></ul>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-red" style="flex:1;" onclick="generateMultiPDF()">📄 PDF बनाएं और Download करें</button>
+          <button type="button" class="btn btn-dark" onclick="clearPDFPages()">साफ करें</button>
+        </div>
+        <div id="pdf-result-msg" class="badge-info" style="display:none; width:100%; text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: BILL, RECEIPT & WHATSAPP ==================== -->
+  <div class="panel" id="tab-bill">
+    <div class="grid-2">
+      <!-- Bill Input -->
+      <div class="card">
+        <h2>🧾 रसीद (Receipt) बनाएं</h2>
+        <div class="grid-2">
+          <div class="fg"><label>Shop Name</label><input type="text" id="shop-name" value="Solution Center" /></div>
+          <div class="fg"><label>Tagline / CSC ID / Helpline</label><input type="text" id="shop-sub" value="CSC ID: 174364420018 | Helpline: 8757633135" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="fg"><label>UPI ID (रसीद पर QR के लिए)</label><input type="text" id="shop-upi" placeholder="yourname@upi" /></div>
+          <div class="fg"><label>Receipt No</label><input type="text" id="rc-no" value="SC-1001" /></div>
+          <div class="fg"><label>Date</label><input type="date" id="rc-date" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="fg"><label>ग्राहक का नाम</label><input type="text" id="rc-cust" placeholder="Ramesh Kumar" /></div>
+          <div class="fg"><label>WhatsApp Mobile No (10 अंक)</label><input type="tel" id="rc-phone" placeholder="9876543210" /></div>
+        </div>
+
+        <label>तेज़ी से सेवा जोड़ें:</label>
+        <div class="pill-row">
+          <button type="button" class="pill" onclick="addBillItem('PAN Card Apply', 150)">PAN ₹150</button>
+          <button type="button" class="pill" onclick="addBillItem('Aadhaar Print / PVC', 50)">Aadhaar Print ₹50</button>
+          <button type="button" class="pill" onclick="addBillItem('आय / जाति / निवास', 80)">Certificate ₹80</button>
+          <button type="button" class="pill" onclick="addBillItem('Ayushman Card', 50)">Ayushman ₹50</button>
+          <button type="button" class="pill" onclick="addBillItem('Online Form Filling', 100)">Online Form ₹100</button>
+          <button type="button" class="pill" onclick="addBillItem('Print / Scan', 20)">Print ₹20</button>
+        </div>
+
+        <div id="bill-items-wrap"></div>
+        <button type="button" class="btn btn-dark btn-sm" onclick="addBillItem('', 0)" style="margin-bottom:10px;">➕ नई लाइन जोड़ें</button>
+
+        <div class="grid-2">
+          <div class="fg"><label>जमा राशि (Paid ₹)</label><input type="number" id="rc-paid" value="0" /></div>
+          <div class="fg">
+            <label>Payment Mode</label>
+            <select id="rc-mode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Udhaar">Udhaar (बाकी)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">
+          <button type="button" class="btn btn-blue" onclick="printReceipt()">🖨️ Print Receipt</button>
+          <button type="button" class="btn btn-green" onclick="sendReceiptWhatsApp()">💬 WhatsApp Bill</button>
+          <button type="button" class="btn btn-purple" onclick="saveReceiptToHisab()">📒 Hisab Book में Save करें</button>
+        </div>
+      </div>
+
+      <!-- Receipt Live Preview + Doc Checklist -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h2>👁️ Receipt Preview</h2>
+          <div id="receipt-print-area">
+            <div class="rc-head">
+              <h3 id="pv-shop-name">Solution Center</h3>
+              <div id="pv-shop-sub" style="font-size:11px; color:#334155;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px;">
+              <span><b>No:</b> <span id="pv-rc-no"></span></span>
+              <span><b>Date:</b> <span id="pv-rc-date"></span></span>
+            </div>
+            <div style="font-size:12px; margin-top:3px;">
+              <b>Customer:</b> <span id="pv-rc-cust">-</span> (<span id="pv-rc-phone">-</span>)
+            </div>
+            <table class="rc-table">
+              <thead><tr><th>Service / विवरण</th><th>₹</th></tr></thead>
+              <tbody id="pv-items"></tbody>
+            </table>
+            <div class="rc-totals">
+              <div class="rc-row"><b>Total Amount:</b><b id="pv-total">₹0</b></div>
+              <div class="rc-row"><span>Paid (<span id="pv-mode">Cash</span>):</span><span id="pv-paid">₹0</span></div>
+              <div class="rc-row" style="color:#b91c1c;"><b>Balance / Due:</b><b id="pv-due">₹0</b></div>
+            </div>
+            <div id="pv-qr-wrap" style="text-align:center; margin-top:8px; display:none;">
+              <canvas id="rc-qr-canvas" width="110" height="110"></canvas>
+              <div style="font-size:10px; color:#475569;">Scan & Pay via UPI</div>
+            </div>
+            <div style="text-align:center; font-size:11px; margin-top:8px; color:#475569;">
+              धन्यवाद! फिर पधारें — Solution Center
+            </div>
+          </div>
+        </div>
+
+        <!-- WhatsApp Document Checklist -->
+        <div class="card">
+          <h2>📋 Documents List (1-Click WhatsApp पर भेजें)</h2>
+          <div class="fg">
+            <label>सेवा चुनें:</label>
+            <select id="doc-service" onchange="loadDocChecklist()"></select>
+          </div>
+          <div class="fg">
+            <label>मैसेज (आप इसे बदल भी सकते हैं):</label>
+            <textarea id="doc-msg" style="min-height:110px;"></textarea>
+          </div>
+          <button type="button" class="btn btn-green" style="width:100%;" onclick="sendChecklistWhatsApp()">📲 ग्राहक के WhatsApp पर List भेजें</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: CSC QUICK PORTALS ==================== -->
+  <div class="panel" id="tab-links">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="grid-2" style="align-items:end;">
+        <div class="fg" style="margin:0;">
+          <label>🔍 Portal खोजें (Search)</label>
+          <input type="text" id="portal-search" placeholder="जैसे: PAN, Aadhaar, Ayushman, Ration..." oninput="renderPortals()" />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="custom-p-name" placeholder="नया Portal नाम (जैसे e-District)" style="flex:1; min-width:140px;" />
+          <input type="url" id="custom-p-url" placeholder="https://..." style="flex:1; min-width:160px;" />
+          <button type="button" class="btn btn-blue" onclick="addCustomPortal()">➕ जोड़ें</button>
+        </div>
+      </div>
+    </div>
+    <div class="portal-grid" id="portal-grid"></div>
+  </div>
+
+  <!-- ==================== TAB 4: DAILY HISAB & UDHAAR ==================== -->
+  <div class="panel" id="tab-hisab">
+    <div class="grid-4" style="margin-bottom:14px;">
+      <div class="stat-card" style="border-left-color:#2563eb;">
+        <h3 id="st-today-total">₹0</h3><span>आज की कुल कमाई (Paid)</span>
+      </div>
+      <div class="stat-card" style="border-left-color:#059669;">
+        <h3 id="st-today-cash">₹0</h3><span>आज का Cash</span>
+      </div>
+      <div class="stat-card" style="border-left-color:#7c3aed;">
+        <h3 id="st-today-upi">₹0</h3><span>आज का UPI</span>
+      </div>
+      <div class="stat-card" style="border-left-color:#dc2626;">
+        <h3 id="st-total-udhaar" style="color:#dc2626;">₹0</h3><span>कुल बकाया / उधार (All)</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>➕ नया हिसाब / उधार जोड़ें</h2>
+      <div class="grid-3">
+        <div class="fg"><label>Date</label><input type="date" id="h-date" /></div>
+        <div class="fg"><label>ग्राहक का नाम *</label><input type="text" id="h-name" placeholder="Suresh Yadav" /></div>
+        <div class="fg"><label>Mobile No</label><input type="tel" id="h-phone" placeholder="9876543210" /></div>
+      </div>
+      <div class="grid-4">
+        <div class="fg"><label>काम / सेवा *</label><input type="text" id="h-work" placeholder="PAN Card / Print" /></div>
+        <div class="fg"><label>Total ₹ *</label><input type="number" id="h-total" placeholder="150" /></div>
+        <div class="fg"><label>जमा (Paid ₹)</label><input type="number" id="h-paid" placeholder="100" /></div>
+        <div class="fg">
+          <label>Mode</label>
+          <select id="h-mode">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Udhaar">Udhaar</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-blue" onclick="addHisabEntry()">💾 Save Entry</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">📒 हिसाब रजिस्टर</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <input type="text" id="h-search" placeholder="नाम/फोन खोजें..." style="width:180px;" oninput="renderHisab()" />
+          <select id="h-filter" style="width:160px;" onchange="renderHisab()">
+            <option value="all">सभी एंट्री (All)</option>
+            <option value="today">सिर्फ आज की</option>
+            <option value="udhaar">सिर्फ बकाया (Udhaar)</option>
+          </select>
+          <button type="button" class="btn btn-green btn-sm" onclick="exportHisabCSV()">📊 Excel (CSV) Download</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="hisab">
+          <thead>
+            <tr>
+              <th>Date</th><th>ग्राहक</th><th>काम / सेवा</th><th>Total</th><th>Paid</th><th>उधार</th><th>Mode</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="hisab-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="print-only-container"></div>
+
+<script>
+  // ==================== UTILITY & NAVIGATION ====================
+  const todayISO = new Date().toISOString().split('T')[0];
+  document.getElementById('rc-date').value = todayISO;
+  document.getElementById('h-date').value = todayISO;
+
+  function escHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Optional QR Engine (3-CDN fallback for UPI QR on Receipt)
+  const QR_CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.5.2/qrcode.min.js',
+    'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+    'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'
+  ];
+  function loadQR(i) {
+    if (typeof window.qrcode === 'function') { renderReceiptPreview(); return; }
+    if (i >= QR_CDNS.length) return;
+    const s = document.createElement('script');
+    s.src = QR_CDNS[i];
+    s.onload = () => { if (typeof window.qrcode === 'function') renderReceiptPreview(); else loadQR(i+1); };
+    s.onerror = () => loadQR(i+1);
+    document.head.appendChild(s);
+  }
+  loadQR(0);
+
+  // ==================== TAB 1A: PHOTO & SIGN RESIZER ====================
+  let loadedImg = null;
+  let resizedBlob = null;
+  let resizedExt = 'jpg';
+
+  document.getElementById('ph-file').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img;
+        processPhoto();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function applyPreset(w, h, kb) {
+    document.getElementById('ph-w').value = w;
+    document.getElementById('ph-h').value = h;
+    document.getElementById('ph-kb').value = kb;
+    document.getElementById('ph-fmt').value = 'image/jpeg';
+    if (loadedImg) processPhoto();
+  }
+
+  function canvasToBlobSync(canvas, type, q) {
+    const dataUrl = canvas.toDataURL(type, q);
+    const arr = dataUrl.split(',');
+    const bstr = atob(arr[1]);
+    const u8 = new Uint8Array(bstr.length);
+    for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new Blob([u8], { type });
+  }
+
+  function processPhoto() {
+    if (!loadedImg) return alert('कृपया पहले कोई फोटो या सिग्नेचर अपलोड करें!');
+    let tw = Math.max(20, parseInt(document.getElementById('ph-w').value, 10) || 200);
+    let th = Math.max(20, parseInt(document.getElementById('ph-h').value, 10) || 230);
+    const maxKB = Math.max(2, parseInt(document.getElementById('ph-kb').value, 10) || 50);
+    const fmt = document.getElementById('ph-fmt').value;
+    const fit = document.getElementById('ph-fit').value;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawAt(w, h) {
+      canvas.width = w;
+      canvas.height = h;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      if (fit === 'contain') {
+        const scale = Math.min(w / loadedImg.width, h / loadedImg.height);
+        const dw = loadedImg.width * scale, dh = loadedImg.height * scale;
+        ctx.drawImage(loadedImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        ctx.drawImage(loadedImg, 0, 0, w, h);
+      }
+    }
+
+    drawAt(tw, th);
+    let blob = null;
+    const maxBytes = maxKB * 1024;
+
+    if (fmt === 'image/jpeg') {
+      let lo = 0.08, hi = 0.96, best = null;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) / 2;
+        const b = canvasToBlobSync(canvas, fmt, mid);
+        if (b.size <= maxBytes) { best = b; lo = mid; }
+        else { hi = mid; }
+      }
+      blob = best || canvasToBlobSync(canvas, fmt, 0.08);
+      let tries = 0;
+      while (blob.size > maxBytes && tries < 5) {
+        tw = Math.max(20, Math.round(tw * 0.85));
+        th = Math.max(20, Math.round(th * 0.85));
+        drawAt(tw, th);
+        blob = canvasToBlobSync(canvas, fmt, 0.45);
+        tries++;
+      }
+    } else {
+      blob = canvasToBlobSync(canvas, fmt, 1);
+      let tries = 0;
+      while (blob.size > maxBytes && tries < 6) {
+        tw = Math.max(20, Math.round(tw * 0.8));
+        th = Math.max(20, Math.round(th * 0.8));
+        drawAt(tw, th);
+        blob = canvasToBlobSync(canvas, fmt, 1);
+        tries++;
+      }
+    }
+
+    resizedBlob = blob;
+    resizedExt = fmt === 'image/png' ? 'png' : 'jpg';
+    const url = URL.createObjectURL(blob);
+    const imgEl = document.getElementById('ph-preview');
+    imgEl.src = url;
+    imgEl.style.display = 'block';
+    document.getElementById('ph-placeholder').style.display = 'none';
+    const stats = document.getElementById('ph-stats');
+    stats.textContent = `✅ तैयार: ${canvas.width}×${canvas.height} px | ${(blob.size / 1024).toFixed(1)} KB`;
+    stats.style.display = 'inline-block';
+    document.getElementById('ph-dl-btn').style.display = 'flex';
+  }
+
+  function downloadResizedPhoto() {
+    if (!resizedBlob) return;
+    const url = URL.createObjectURL(resizedBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `resized-${Date.now()}.${resizedExt}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  // ==================== TAB 1B: MULTI-IMAGE TO PDF ====================
+  let pdfImages = [];
+
+  document.getElementById('pdf-files').addEventListener('change', e => {
+    const files = Array.from(e.target.files);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          pdfImages.push({ name: file.name, img });
+          renderPDFList();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  });
+
+  function renderPDFList() {
+    const ul = document.getElementById('pdf-page-list');
+    ul.innerHTML = pdfImages.map((item, idx) => `
+      <li class="pdf-page-item">
+        <span>📄 Page ${idx + 1}: ${escHtml(item.name)}</span>
+        <span style="display:flex; gap:4px;">
+          <button type="button" class="btn btn-dark btn-sm" onclick="movePDFPage(${idx}, -1)">⬆️</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="movePDFPage(${idx}, 1)">⬇️</button>
+          <button type="button" class="btn btn-red btn-sm" onclick="removePDFPage(${idx})">✖</button>
+        </span>
+      </li>
+    `).join('');
+  }
+
+  function movePDFPage(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= pdfImages.length) return;
+    const tmp = pdfImages[idx];
+    pdfImages[idx] = pdfImages[target];
+    pdfImages[target] = tmp;
+    renderPDFList();
+  }
+  function removePDFPage(idx) { pdfImages.splice(idx, 1); renderPDFList(); }
+  function clearPDFPages() { pdfImages = []; renderPDFList(); document.getElementById('pdf-result-msg').style.display = 'none'; }
+
+  function generateMultiPDF() {
+    if (!pdfImages.length) return alert('कृपया कम से कम 1 फोटो चुनें!');
+    const [qStr, maxDimStr] = document.getElementById('pdf-quality').value.split('|');
+    const quality = parseFloat(qStr);
+    const maxDim = parseInt(maxDimStr, 10);
+
+    const encodedPages = pdfImages.map(item => {
+      const img = item.img;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const s = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * s);
+        h = Math.round(h * s);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const bin = atob(c.toDataURL('image/jpeg', quality).split(',')[1]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { bytes, w, h };
+    });
+
+    const N = encodedPages.length;
+    const pageW = 595, pageH = 842, margin = 20;
+    const enc = new TextEncoder();
+    const parts = [];
+    const offsets = [0];
+    let byteLen = 0;
+
+    function pushStr(s) { const b = enc.encode(s); parts.push(b); byteLen += b.length; }
+    function pushBytes(b) { parts.push(b); byteLen += b.length; }
+
+    pushStr('%PDF-1.4\n');
+    offsets[1] = byteLen;
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    const kids = encodedPages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+    offsets[2] = byteLen;
+    pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${N} >>\nendobj\n`);
+
+    encodedPages.forEach((pg, i) => {
+      const pObj = 3 + i * 3;
+      const imObj = 4 + i * 3;
+      const cObj = 5 + i * 3;
+
+      const availW = pageW - margin * 2, availH = pageH - margin * 2;
+      const scale = Math.min(availW / pg.w, availH / pg.h);
+      const drawW = +(pg.w * scale).toFixed(2);
+      const drawH = +(pg.h * scale).toFixed(2);
+      const drawX = +((pageW - drawW) / 2).toFixed(2);
+      const drawY = +((pageH - drawH) / 2).toFixed(2);
+
+      offsets[pObj] = byteLen;
+      pushStr(`${pObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imObj} 0 R >> >> /Contents ${cObj} 0 R >>\nendobj\n`);
+
+      offsets[imObj] = byteLen;
+      pushStr(`${imObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`);
+      pushBytes(pg.bytes);
+      pushStr('\nendstream\nendobj\n');
+
+      const stream = `q\n${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm\n/Im0 Do\nQ\n`;
+      offsets[cObj] = byteLen;
+      pushStr(`${cObj} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}endstream\nendobj\n`);
+    });
+
+    const totalObjs = 3 + N * 3;
+    const xrefStart = byteLen;
+    pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+    for (let k = 1; k < totalObjs; k++) {
+      pushStr(String(offsets[k]).padStart(10, '0') + ' 00000 n \n');
+    }
+    pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+    const pdfBlob = new Blob(parts, { type: 'application/pdf' });
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CSC-Documents-${Date.now()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+    const msg = document.getElementById('pdf-result-msg');
+    msg.textContent = `✅ PDF तैयार और डाउनलोड हो गई! (${N} Pages | ${(pdfBlob.size / 1024).toFixed(1)} KB)`;
+    msg.style.display = 'block';
+  }
+
+  // ==================== TAB 2: BILL / RECEIPT & WHATSAPP ====================
+  let billItems = [{ name: 'Online Service', price: 100 }];
+
+  // Load saved shop settings
+  const savedShop = JSON.parse(localStorage.getItem('sc_shop_cfg') || '{}');
+  if (savedShop.name) document.getElementById('shop-name').value = savedShop.name;
+  if (savedShop.sub) document.getElementById('shop-sub').value = savedShop.sub;
+  if (savedShop.upi) document.getElementById('shop-upi').value = savedShop.upi;
+  if (savedShop.lastRc) document.getElementById('rc-no').value = 'SC-' + savedShop.lastRc;
+
+  function saveShopCfg() {
+    localStorage.setItem('sc_shop_cfg', JSON.stringify({
+      name: document.getElementById('shop-name').value,
+      sub: document.getElementById('shop-sub').value,
+      upi: document.getElementById('shop-upi').value,
+      lastRc: (savedShop.lastRc || 1001)
+    }));
+  }
+
+  function renderBillInputs() {
+    const wrap = document.getElementById('bill-items-wrap');
+    wrap.innerHTML = billItems.map((it, idx) => `
+      <div style="display:flex; gap:6px; margin-bottom:7px;">
+        <input type="text" value="${escHtml(it.name)}" placeholder="सेवा का नाम" oninput="billItems[${idx}].name=this.value; renderReceiptPreview();" style="flex:2;" />
+        <input type="number" value="${it.price}" placeholder="₹" oninput="billItems[${idx}].price=Number(this.value)||0; renderReceiptPreview();" style="flex:1;" />
+        <button type="button" class="btn btn-red btn-sm" onclick="billItems.splice(${idx},1); renderBillInputs(); renderReceiptPreview();">✖</button>
+      </div>
+    `).join('');
+  }
+
+  function addBillItem(name, price) {
+    if (billItems.length === 1 && billItems[0].name === 'Online Service' && billItems[0].price === 100 && name) {
+      billItems = [{ name, price }];
+    } else {
+      billItems.push({ name, price });
+    }
+    const total = billItems.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    document.getElementById('rc-paid').value = total;
+    renderBillInputs();
+    renderReceiptPreview();
+  }
+
+  function renderReceiptPreview() {
+    saveShopCfg();
+    document.getElementById('pv-shop-name').textContent = document.getElementById('shop-name').value || 'Solution Center';
+    document.getElementById('pv-shop-sub').textContent = document.getElementById('shop-sub').value;
+    document.getElementById('pv-rc-no').textContent = document.getElementById('rc-no').value;
+    document.getElementById('pv-rc-date').textContent = document.getElementById('rc-date').value;
+    document.getElementById('pv-rc-cust').textContent = document.getElementById('rc-cust').value || 'Customer';
+    document.getElementById('pv-rc-phone').textContent = document.getElementById('rc-phone').value || '-';
+
+    let total = 0;
+    document.getElementById('pv-items').innerHTML = billItems.map(it => {
+      const p = Number(it.price) || 0;
+      total += p;
+      return `<tr><td>${escHtml(it.name || 'Service')}</td><td>₹${p}</td></tr>`;
+    }).join('');
+
+    const paid = Number(document.getElementById('rc-paid').value) || 0;
+    const due = Math.max(0, total - paid);
+    document.getElementById('pv-total').textContent = '₹' + total;
+    document.getElementById('pv-paid').textContent = '₹' + paid;
+    document.getElementById('pv-due').textContent = '₹' + due;
+    document.getElementById('pv-mode').textContent = document.getElementById('rc-mode').value;
+
+    // UPI QR on Receipt
+    const upiId = document.getElementById('shop-upi').value.trim();
+    const qrWrap = document.getElementById('pv-qr-wrap');
+    if (upiId && typeof window.qrcode === 'function') {
+      const payAmt = due > 0 ? due : total;
+      let upiStr = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(document.getElementById('shop-name').value || 'Solution Center')}&cu=INR`;
+      if (payAmt > 0) upiStr += `&am=${payAmt}`;
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(upiStr);
+        qr.make();
+        const cnt = qr.getModuleCount();
+        const c = document.getElementById('rc-qr-canvas');
+        const cell = Math.max(2, Math.floor(110 / (cnt + 4)));
+        c.width = cell * (cnt + 4);
+        c.height = cell * (cnt + 4);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#000';
+        for (let r = 0; r < cnt; r++) {
+          for (let col = 0; col < cnt; col++) {
+            if (qr.isDark(r, col)) ctx.fillRect((col + 2) * cell, (r + 2) * cell, cell, cell);
+          }
+        }
+        qrWrap.style.display = 'block';
+      } catch (e) { qrWrap.style.display = 'none'; }
+    } else {
+      qrWrap.style.display = 'none';
+    }
+  }
+
+  ['shop-name','shop-sub','shop-upi','rc-no','rc-date','rc-cust','rc-phone','rc-paid','rc-mode'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderReceiptPreview);
+  });
+
+  function printReceipt() {
+    const printBox = document.getElementById('print-only-container');
+    printBox.innerHTML = '';
+    const clone = document.getElementById('receipt-print-area').cloneNode(true);
+    // Copy QR canvas image if visible
+    const origCanvas = document.getElementById('rc-qr-canvas');
+    const cloneCanvas = clone.querySelector('#rc-qr-canvas');
+    if (origCanvas && cloneCanvas) {
+      const img = document.createElement('img');
+      img.src = origCanvas.toDataURL();
+      img.style.width = '110px';
+      cloneCanvas.replaceWith(img);
+    }
+    printBox.appendChild(clone);
+    window.print();
+  }
+
+  function sendReceiptWhatsApp() {
+    const phone = document.getElementById('rc-phone').value.replace(/\D/g, '');
+    const shop = document.getElementById('shop-name').value || 'Solution Center';
+    const cust = document.getElementById('rc-cust').value || 'ग्राहक';
+    const rcNo = document.getElementById('rc-no').value;
+    const total = billItems.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    const paid = Number(document.getElementById('rc-paid').value) || 0;
+    const due = Math.max(0, total - paid);
+    const listText = billItems.map(x => `• ${x.name}: ₹${x.price}`).join('\n');
+    const msg = `*${shop} — रसीद (${rcNo})*\nनमस्ते *${cust}*,\nआपकी सेवा का विवरण:\n${listText}\n\n*कुल राशि:* ₹${total}\n*जमा:* ₹${paid}\n*बकाया:* ₹${due}\n\nधन्यवाद!`;
+    const target = phone.length >= 10 ? `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(target, '_blank');
+  }
+
+  function saveReceiptToHisab() {
+    const total = billItems.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    const paid = Number(document.getElementById('rc-paid').value) || 0;
+    const work = billItems.map(x => x.name).filter(Boolean).join(', ') || 'CSC Service';
+    const name = document.getElementById('rc-cust').value.trim() || 'Walk-in Customer';
+    const phone = document.getElementById('rc-phone').value.trim();
+    const date = document.getElementById('rc-date').value || todayISO;
+    const mode = document.getElementById('rc-mode').value;
+
+    hisabData.unshift({ id: Date.now(), date, name, phone, work, total, paid, mode });
+    saveHisab();
+    renderHisab();
+    alert('✅ यह रसीद सफलतापूर्वक "Daily Hisab Book" में सेव हो गई!');
+  }
+
+  // Document Checklist Sender
+  const DOC_TEMPLATES = {
+    'नया पैन कार्ड (New PAN)': 'नमस्ते! *नया पैन कार्ड* बनवाने के लिए यह कागज़ात लाएं:\n1. आधार कार्ड (मोबाइल नंबर लिंक हो तो तुरंत बनेगा)\n2. 2 पासपोर्ट साइज़ फोटो\n3. सादा कागज़ पर सिग्नेचर\n\n📍 Solution Center',
+    'पैन कार्ड सुधार (PAN Correction)': 'नमस्ते! *पैन कार्ड सुधार* के लिए:\n1. पुराना पैन कार्ड कॉपी\n2. आधार कार्ड\n3. 2 फोटो + सिग्नेचर\n4. नाम/जन्मतिथि प्रूफ (10th मार्कशीट या जन्म प्रमाण पत्र)\n\n📍 Solution Center',
+    'आय / जाति / निवास प्रमाण पत्र': 'नमस्ते! *आय / जाति / निवास* प्रमाण पत्र के लिए:\n1. आधार कार्ड\n2. पासपोर्ट साइज़ फोटो\n3. राशन कार्ड / बिजली बिल (निवास के लिए)\n4. स्व-घोषणा पत्र (यहीं मिल जाएगा)\n\n📍 Solution Center',
+    'आयुष्मान भारत कार्ड': 'नमस्ते! *आयुष्मान कार्ड* के लिए:\n1. आधार कार्ड\n2. राशन कार्ड / PMJAY लिस्ट में नाम\n3. आधार से लिंक मोबाइल नंबर (या फिंगरप्रिंट के लिए खुद आएं)\n\n📍 Solution Center',
+    'नया पासपोर्ट (Passport)': 'नमस्ते! *पासपोर्ट आवेदन* के लिए:\n1. आधार कार्ड\n2. पैन कार्ड\n3. 10वीं की मार्कशीट (ECNR के लिए)\n4. बैंक पासबुक / जन्म प्रमाण पत्र\n\n📍 Solution Center',
+    'राशन कार्ड (Ration Card)': 'नमस्ते! *राशन कार्ड* के लिए:\n1. परिवार के सभी सदस्यों का आधार कार्ड\n2. मुखिया (महिला) का बैंक पासबुक\n3. मुखिया की 2 फोटो\n4. आय प्रमाण पत्र\n\n📍 Solution Center',
+    'ड्राइविंग लाइसेंस (DL)': 'नमस्ते! *ड्राइविंग लाइसेंस* के लिए:\n1. आधार कार्ड\n2. पैन कार्ड / 10वीं मार्कशीट\n3. ब्लड ग्रुप जानकारी\n4. पासपोर्ट फोटो + सिग्नेचर\n\n📍 Solution Center',
+    'पीएम किसान (PM-KISAN)': 'नमस्ते! *पीएम किसान* के लिए:\n1. आधार कार्ड\n2. ज़मीन की खतौनी / रसीद\n3. बैंक पासबुक (DBT/NPCI लिंक)\n4. मोबाइल नंबर\n\n📍 Solution Center',
+    'वोटर आईडी कार्ड (Voter ID)': 'नमस्ते! *नया वोटर आईडी* बनवाने के लिए:\n1. आधार कार्ड\n2. पासपोर्ट फोटो\n3. जन्मतिथि प्रमाण (10th मार्कशीट / जन्म प्रमाण पत्र)\n4. परिवार के किसी सदस्य का वोटर नंबर\n\n📍 Solution Center'
+  };
+  const docSel = document.getElementById('doc-service');
+  Object.keys(DOC_TEMPLATES).forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = k;
+    docSel.appendChild(opt);
+  });
+  function loadDocChecklist() {
+    document.getElementById('doc-msg').value = DOC_TEMPLATES[docSel.value] || '';
+  }
+  loadDocChecklist();
+
+  function sendChecklistWhatsApp() {
+    const phone = document.getElementById('rc-phone').value.replace(/\D/g, '');
+    const msg = document.getElementById('doc-msg').value;
+    const target = phone.length >= 10 ? `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(target, '_blank');
+  }
+
+  renderBillInputs();
+  renderReceiptPreview();
+
+  // ==================== TAB 3: CSC QUICK PORTALS ====================
+  const DEFAULT_PORTALS = [
+    { name: 'Digital Seva (CSC)', desc: 'CSC VLE Login & Services', url: 'https://digitalseva.csc.gov.in/', custom: false },
+    { name: 'MyAadhaar (UIDAI)', desc: 'Aadhaar Download, Status & PVC', url: 'https://myaadhaar.uidai.gov.in/', custom: false },
+    { name: 'Protean (NSDL) PAN', desc: 'New PAN & Correction', url: 'https://onlineservices.proteantech.in/paam/endUserRegisterContact.html', custom: false },
+    { name: 'UTIITSL PAN Portal', desc: 'PAN Apply, Reprint & e-PAN', url: 'https://www.pan.utiitsl.com/', custom: false },
+    { name: 'Income Tax e-Filing', desc: 'Instant e-PAN & PAN-Aadhaar Link', url: 'https://www.incometax.gov.in/iec/foportal/', custom: false },
+    { name: 'Voters Portal (ECI)', desc: 'New Voter ID, Form 6/8 & e-EPIC', url: 'https://voters.eci.gov.in/', custom: false },
+    { name: 'Ayushman Bharat (PMJAY)', desc: 'Beneficiary Search & Card Download', url: 'https://beneficiary.nha.gov.in/', custom: false },
+    { name: 'PM-KISAN Portal', desc: 'eKYC, Registration & Status', url: 'https://pmkisan.gov.in/', custom: false },
+    { name: 'Parivahan Sewa', desc: 'Driving Licence (Sarathi) & RC', url: 'https://parivahan.gov.in/', custom: false },
+    { name: 'Passport Seva', desc: 'Fresh/Re-issue Passport', url: 'https://www.passportindia.gov.in/', custom: false },
+    { name: 'DigiLocker', desc: 'Marksheet, DL, RC Digital Docs', url: 'https://www.digilocker.gov.in/', custom: false },
+    { name: 'PFMS Portal', desc: 'DBT & Scholarship Payment Status', url: 'https://pfms.nic.in/', custom: false }
+  ];
+
+  let customPortals = JSON.parse(localStorage.getItem('sc_custom_portals') || '[]');
+
+  function renderPortals() {
+    const q = document.getElementById('portal-search').value.toLowerCase().trim();
+    const all = [...customPortals.map((p, i) => ({ ...p, idx: i, custom: true })), ...DEFAULT_PORTALS];
+    const filtered = all.filter(p => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q));
+    document.getElementById('portal-grid').innerHTML = filtered.map(p => `
+      <div class="portal-card">
+        <div>
+          <h4>${escHtml(p.name)}</h4>
+          <p>${escHtml(p.desc || 'Custom Portal')}</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <a href="${escHtml(p.url)}" target="_blank" class="btn btn-blue btn-sm" style="flex:1; text-decoration:none;">खोलें ↗</a>
+          ${p.custom ? `<button type="button" class="btn btn-red btn-sm" onclick="deleteCustomPortal(${p.idx})">🗑️</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addCustomPortal() {
+    const name = document.getElementById('custom-p-name').value.trim();
+    let url = document.getElementById('custom-p-url').value.trim();
+    if (!name || !url) return alert('Portal का नाम और लिंक दोनों लिखें!');
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    customPortals.push({ name, desc: 'My Saved Portal', url });
+    localStorage.setItem('sc_custom_portals', JSON.stringify(customPortals));
+    document.getElementById('custom-p-name').value = '';
+    document.getElementById('custom-p-url').value = '';
+    renderPortals();
+  }
+
+  function deleteCustomPortal(idx) {
+    customPortals.splice(idx, 1);
+    localStorage.setItem('sc_custom_portals', JSON.stringify(customPortals));
+    renderPortals();
+  }
+  renderPortals();
+
+  // ==================== TAB 4: DAILY HISAB & UDHAAR ====================
+  let hisabData = JSON.parse(localStorage.getItem('sc_hisab_data') || '[]');
+
+  function saveHisab() {
+    localStorage.setItem('sc_hisab_data', JSON.stringify(hisabData));
+  }
+
+  function addHisabEntry() {
+    const date = document.getElementById('h-date').value || todayISO;
+    const name = document.getElementById('h-name').value.trim();
+    const phone = document.getElementById('h-phone').value.trim();
+    const work = document.getElementById('h-work').value.trim();
+    const total = Number(document.getElementById('h-total').value) || 0;
+    const paidInput = document.getElementById('h-paid').value;
+    const paid = paidInput === '' ? total : (Number(paidInput) || 0);
+    const mode = document.getElementById('h-mode').value;
+
+    if (!name || !work || total <= 0) return alert('कृपया ग्राहक का नाम, काम और Total ₹ भरें!');
+    hisabData.unshift({ id: Date.now(), date, name, phone, work, total, paid, mode });
+    saveHisab();
+    document.getElementById('h-name').value = '';
+    document.getElementById('h-phone').value = '';
+    document.getElementById('h-work').value = '';
+    document.getElementById('h-total').value = '';
+    document.getElementById('h-paid').value = '';
+    renderHisab();
+  }
+
+  function markHisabPaid(id) {
+    const row = hisabData.find(x => x.id === id);
+    if (!row) return;
+    row.paid = row.total;
+    if (row.mode === 'Udhaar') row.mode = 'Cash';
+    saveHisab();
+    renderHisab();
+  }
+
+  function deleteHisab(id) {
+    if (!confirm('क्या आप यह एंट्री हटाना चाहते हैं?')) return;
+    hisabData = hisabData.filter(x => x.id !== id);
+    saveHisab();
+    renderHisab();
+  }
+
+  function sendUdhaarReminder(id) {
+    const row = hisabData.find(x => x.id === id);
+    if (!row) return;
+    const due = Math.max(0, row.total - row.paid);
+    const shop = document.getElementById('shop-name').value || 'Solution Center';
+    const msg = `नमस्ते *${row.name}*,\n*${shop}* से विनम्र निवेदन है कि आपके काम (*${row.work}*, दिनाँक: ${row.date}) के *₹${due}* बकाया हैं। कृपया सुविधा अनुसार भुगतान कर दें। धन्यवाद!`;
+    const p = (row.phone || '').replace(/\D/g, '');
+    const url = p.length >= 10 ? `https://wa.me/${p.length === 10 ? '91' + p : p}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+  }
+
+  function renderHisab() {
+    let todayPaid = 0, todayCash = 0, todayUPI = 0, totalUdhaar = 0;
+    hisabData.forEach(r => {
+      const due = Math.max(0, r.total - r.paid);
+      totalUdhaar += due;
+      if (r.date === todayISO) {
+        todayPaid += r.paid;
+        if (r.mode === 'Cash') todayCash += r.paid;
+        else if (r.mode === 'UPI') todayUPI += r.paid;
+      }
+    });
+    document.getElementById('st-today-total').textContent = '₹' + todayPaid;
+    document.getElementById('st-today-cash').textContent = '₹' + todayCash;
+    document.getElementById('st-today-upi').textContent = '₹' + todayUPI;
+    document.getElementById('st-total-udhaar').textContent = '₹' + totalUdhaar;
+
+    const q = document.getElementById('h-search').value.toLowerCase().trim();
+    const filter = document.getElementById('h-filter').value;
+
+    const list = hisabData.filter(r => {
+      const due = Math.max(0, r.total - r.paid);
+      if (filter === 'today' && r.date !== todayISO) return false;
+      if (filter === 'udhaar' && due <= 0) return false;
+      if (q && !(r.name.toLowerCase().includes(q) || (r.phone || '').includes(q) || r.work.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('hisab-tbody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b; padding:18px;">अभी कोई रिकॉर्ड नहीं है।</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(r => {
+      const due = Math.max(0, r.total - r.paid);
+      return `
+        <tr>
+          <td>${escHtml(r.date)}</td>
+          <td><b>${escHtml(r.name)}</b><br><small style="color:#64748b;">${escHtml(r.phone || '-')}</small></td>
+          <td>${escHtml(r.work)}</td>
+          <td>₹${r.total}</td>
+          <td>₹${r.paid}</td>
+          <td>${due > 0 ? `<span class="udhaar-tag">₹${due}</span>` : `<span class="paid-tag">Clear</span>`}</td>
+          <td>${escHtml(r.mode)}</td>
+          <td style="display:flex; gap:4px; flex-wrap:wrap;">
+            ${due > 0 ? `<button type="button" class="btn btn-green btn-sm" onclick="markHisabPaid(${r.id})">✅ Paid</button>` : ''}
+            ${due > 0 ? `<button type="button" class="btn btn-amber btn-sm" onclick="sendUdhaarReminder(${r.id})">💬 Reminder</button>` : ''}
+            <button type="button" class="btn btn-red btn-sm" onclick="deleteHisab(${r.id})">🗑️</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportHisabCSV() {
+    if (!hisabData.length) return alert('डाउनलोड करने के लिए कोई डेटा नहीं है!');
+    const rows = [['Date','Customer','Phone','Work','Total','Paid','Udhaar','Mode']];
+    hisabData.forEach(r => {
+      const due = Math.max(0, r.total - r.paid);
+      rows.push([r.date, r.name, r.phone || '', r.work, r.total, r.paid, due, r.mode].map(v => `"${String(v).replace(/"/g, '""')}"`));
+    });
+    const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Solution-Center-Hisab-${todayISO}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  renderHisab();
+</script>
+</body>
+</html>
