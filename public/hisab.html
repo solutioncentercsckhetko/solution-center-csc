@@ -1,0 +1,3179 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Solution Center">
+    <meta name="csc-google-client-id" id="metaGoogleClientId" content="978495812998-oeldjj2kjcajifcurh6sk2v4sriirjap.apps.googleusercontent.com">
+    <title>Solution Center - CSC Cloud Live Hisab</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f0f2f5; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Full-Screen Gmail-Only Login Page */
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f172a, #1a73e8, #0284c7);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 99999; padding: 18px; overflow-y: auto;
+        }
+        .login-box {
+            background: #ffffff; padding: 32px 24px; border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+            max-width: 400px; width: 100%; border-top: 5px solid #1a73e8;
+        }
+        .login-brand { text-align: center; margin-bottom: 22px; }
+        .login-badge {
+            display: inline-block; background: #e8f0fe; color: #1a73e8;
+            font-size: 11px; font-weight: 800; padding: 5px 12px;
+            border-radius: 50px; margin-bottom: 8px; letter-spacing: 0.5px;
+        }
+        .login-brand h2 { color: #0f172a; font-size: 25px; font-weight: 800; margin-bottom: 4px; }
+        .login-brand p { color: #64748b; font-size: 13px; }
+
+        .btn-google-login {
+            width: 100%; background: #ffffff; color: #1f2937;
+            border: 2px solid #1a73e8; padding: 13px 14px; font-size: 15px;
+            font-weight: 800; border-radius: 10px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            box-shadow: 0 4px 12px rgba(26,115,232,0.18); transition: 0.2s;
+        }
+        .btn-google-login:hover { background: #f0f7ff; transform: translateY(-1px); }
+        .gmail-sync-hint {
+            font-size: 11.5px; color: #15803d; background: #f0fdf4;
+            border: 1px solid #bbf7d0; padding: 9px 11px; border-radius: 8px;
+            margin-top: 14px; text-align: center; font-weight: 600; line-height: 1.45;
+        }
+
+        .error-msg {
+            color: #c62828; background: #ffebee; padding: 8px 10px; border-radius: 6px;
+            font-size: 12.5px; margin-top: 12px; display: none; font-weight: 600; text-align: center;
+        }
+        .pin-visitor-tag {
+            margin-top: 18px; padding-top: 12px; border-top: 1px dashed #e2e8f0;
+            font-size: 12px; color: #555; font-weight: 600; text-align: center;
+        }
+
+        /* Main Container */
+        #mainSoftware { display: none; flex: 1; flex-direction: column; }
+
+        /* Top Bar */
+        .main-wrapper {
+            display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+            gap: 8px; padding: 8px 12px; background-color: #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 100;
+        }
+        .inline-card {
+            background: #f8f9fa; padding: 5px 12px; border-radius: 15px;
+            border-left: 3px solid #1a73e8; font-size: 12px; color: #444;
+            display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        .nav-btn {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #ffffff;
+            padding: 5px 11px; text-decoration: none; font-size: 11.5px; font-weight: 600;
+            border-radius: 15px; display: inline-flex; align-items: center; gap: 4px;
+            box-shadow: 0 1px 3px rgba(0, 123, 255, 0.2); white-space: nowrap; transition: 0.15s ease;
+        }
+        .nav-btn:hover { transform: translateY(-1px); }
+        .highlight { font-weight: bold; color: #1a73e8; }
+
+        /* Header */
+        .header { background: #1a73e8; color: white; padding: 14px 15px; text-align: center; position: relative; }
+        .header h1 { font-size: 21px; font-weight: 700; margin-bottom: 3px; }
+        .header p { font-size: 12px; opacity: 0.95; }
+        .header .phone-tag { font-size: 12px; font-weight: bold; color: #fff8e1; margin-top: 3px; }
+        .header .address-tag { font-size: 11px; opacity: 0.9; margin-top: 3px; }
+        
+        .header-badges { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+        .header-badge-btn { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.4); color: white; background: rgba(255,255,255,0.25); text-decoration: none; }
+        .sync-badge { background: #28a745; border: none; }
+        .sync-badge.syncing { background: #fd7e14; }
+        .download-badge { background: #6f42c1; border: none; }
+        .logout-badge { background: #dc3545; border: none; }
+
+        .container { max-width: 680px; width: 100%; margin: auto; padding: 12px; flex: 1; }
+
+        .live-status-bar { background: #e8f5e9; border: 1px solid #c8e6c9; padding: 9px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .live-status-bar.offline { background: #ffebee; border-color: #ffcdd2; color: #c62828; }
+
+        .gmail-user-bar {
+            background: #ffffff; border: 1.5px solid #c7d2fe; border-radius: 10px;
+            padding: 9px 12px; margin-bottom: 10px; display: flex;
+            justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+            box-shadow: 0 2px 5px rgba(26,115,232,0.08);
+        }
+        .gmail-user-info { display: flex; align-items: center; gap: 9px; font-size: 12.5px; }
+        .gmail-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1.5px solid #1a73e8; display: none; }
+        .gmail-connect-mini {
+            background: #1a73e8; color: #fff; border: none; padding: 6px 11px;
+            border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+        }
+
+        .renewal-alert-banner {
+            display: none; background: #fff3cd; border: 1.5px solid #ffca28;
+            color: #7c2d12; padding: 9px 12px; border-radius: 8px;
+            margin-bottom: 10px; font-size: 12.5px; font-weight: 700;
+            justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+        }
+
+        /* Tabs */
+        .tabs-wrapper { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; position: relative; }
+        .tab-scroll-btn { background: #ffffff; border: 1px solid #ccd0d5; border-radius: 6px; width: 28px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: #555; font-weight: bold; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); user-select: none; }
+        .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; cursor: grab; user-select: none; flex-grow: 1; }
+        .tabs::-webkit-scrollbar { display: none; }
+        
+        .tab-btn { flex: 0 0 auto; padding: 9px 13px; background: #e4e6eb; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: #555; font-size: 12.5px; transition: 0.2s; position: relative; }
+        .tab-btn.active { background: #1a73e8; color: white; }
+        .tab-badge { background: #dc3545; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 10px; margin-left: 4px; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Boxes & Cards */
+        .cash-wallet-box { background: #ffffff; border: 2px solid #e3f2fd; border-radius: 10px; padding: 12px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .cash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
+        .cash-header h3 { font-size: 13px; color: #0d47a1; text-transform: uppercase; font-weight: bold; }
+        .btn-set-cash { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .btn-note-calc { background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
+
+        .cash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .cash-item { background: #f8fafd; border-radius: 8px; padding: 9px 6px; text-align: center; border: 1px solid #e1e8ed; }
+        .cash-item.highlight { background: #fff8e1; border-color: #ffe082; }
+        .cash-item-title { font-size: 12px; color: #555; font-weight: 600; margin-bottom: 3px; }
+        .cash-item-val { font-size: 18px; font-weight: 800; color: #1b5e20; }
+        .cash-item-val.orange { color: #e65100; }
+        .cash-item-val.purple { color: #5e35b1; }
+        .cash-item-val.blue { color: #0d47a1; }
+        .cash-sub { font-size: 10px; color: #777; display: block; margin-top: 2px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .card { background: white; padding: 12px 6px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; cursor: pointer; }
+        .card-title { font-size: 11px; color: #666; font-weight: 600; }
+        .card-value { font-size: 15px; font-weight: bold; margin-top: 4px; color: #2e7d32; }
+        .card-value.locked { color: #d32f2f; font-size: 11px; font-weight: 700; }
+
+        .box-card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 14px; }
+        .box-card h2 { font-size: 15px; margin-bottom: 12px; color: #1a73e8; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; color: #444; margin-bottom: 4px; font-weight: 600; }
+        input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #1a73e8; }
+        
+        .tx-mode-box { background: #f1f8e9; border: 1px solid #c5e1a5; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+        .tx-mode-box label { font-size: 12px; font-weight: bold; color: #2e7d32; margin-bottom: 5px; display: block; }
+        .tx-mode-box select { font-weight: 600; background: #fff; border: 1px solid #81c784; }
+
+        .btn-main { width: 100%; background: #1a73e8; color: white; border: none; padding: 11px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-main:hover { opacity: 0.9; }
+        
+        .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; align-items: center; }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-pill { background: #eef2f6; border: 1px solid #d0d7de; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; color: #444; }
+        .filter-pill.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+        
+        .month-selector-box { background: #f0f7ff; border: 1px dashed #90caf9; padding: 10px; border-radius: 8px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .month-selector-box label { font-size: 12px; font-weight: bold; color: #0d47a1; }
+        .month-selector-box input[type="month"] { width: auto; flex-grow: 1; padding: 6px; font-size: 13px; font-weight: bold; border: 1px solid #1a73e8; }
+
+        .table-responsive { overflow-x: auto; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { padding: 9px 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: middle; }
+        th { background: #f8f9fa; color: #555; }
+
+        .mode-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; margin-left: 4px; }
+        .mode-cash { background: #e8f5e9; color: #1b5e20; }
+        .mode-upi { background: #ede9fe; color: #5b21b6; }
+
+        .service-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+        .service-amt { font-weight: bold; color: #1b5e20; }
+        .service-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #eee; gap: 8px; }
+        .btn-del { background: #dc3545; color: white; padding: 5px 8px; border-radius: 4px; border: none; cursor: pointer; font-size: 11.5px; }
+        .btn-edit { background: #f59e0b; color: white; padding: 5px 8px; border-radius: 4px; border: none; cursor: pointer; font-size: 11.5px; }
+
+        .khata-card { background: #fdfefe; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .khata-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .khata-name { font-weight: bold; font-size: 14px; color: #111; }
+        .badge-due { background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+        .badge-paid { background: #e8f5e9; color: #2e7d32; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+        .badge-warn { background: #fff3cd; color: #b45309; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+        .khata-info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #f8fafc; padding: 8px; border-radius: 6px; margin: 8px 0; text-align: center; font-size: 12px; }
+        .khata-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .khata-btn { padding: 6px 10px; border-radius: 5px; font-size: 11px; font-weight: bold; border: none; cursor: pointer; }
+        .btn-pay { background: #2e7d32; color: white; }
+        .btn-bill { background: #0277bd; color: white; }
+        .btn-wa { background: #25d366; color: white; }
+
+        /* Note Calculator Grid */
+        .note-row { display: grid; grid-template-columns: 80px 1fr 85px; gap: 8px; align-items: center; margin-bottom: 7px; font-size: 13px; }
+        .note-label { font-weight: 800; color: #0f172a; background: #f1f5f9; padding: 7px; border-radius: 6px; text-align: center; }
+        .note-sub { font-weight: 700; color: #15803d; text-align: right; font-size: 13px; }
+        .note-summary-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 13px; text-align: left; }
+
+        /* Receipt & Printable Report */
+        .receipt-container { background: #ffffff; border: 2px solid #111; padding: 22px 20px; border-radius: 10px; font-size: 14px; color: #111; }
+        .receipt-header { text-align: center; border-bottom: 2px dashed #333; padding-bottom: 12px; margin-bottom: 14px; }
+        .receipt-header h2 { font-size: 22px; color: #0d47a1; text-transform: uppercase; font-weight: 900; justify-content: center; }
+        .receipt-header .sub-title { font-size: 13px; color: #d32f2f; font-weight: bold; text-transform: uppercase; margin-bottom: 4px; }
+        .receipt-header .receipt-address { font-size: 12px; color: #333; line-height: 1.4; }
+        .receipt-header .receipt-contact { font-size: 13px; font-weight: bold; color: #0d47a1; margin-top: 4px; }
+        .receipt-header .receipt-ids { font-size: 12px; color: #000; margin-top: 6px; font-weight: bold; background: #f0f4f8; padding: 4px 8px; border-radius: 6px; display: inline-block; }
+        
+        .receipt-meta { display: flex; justify-content: space-between; font-size: 13px; border-bottom: 1px solid #ccc; padding-bottom: 8px; margin-bottom: 12px; }
+        .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        .receipt-table th { background: #f1f3f4; font-size: 13px; padding: 8px; border-bottom: 2px solid #ccc; }
+        .receipt-table td { padding: 10px 8px; font-size: 14px; border-bottom: 1px solid #eee; }
+        .receipt-calc { border-top: 2px dashed #444; margin-top: 10px; padding-top: 10px; font-size: 14px; }
+        .receipt-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .receipt-row.bold { font-weight: bold; font-size: 16px; border-top: 1px solid #ddd; padding-top: 6px; }
+        
+        .receipt-qr-box { text-align: center; margin-top: 12px; padding: 10px; background: #fafafa; border: 1px dashed #ccc; border-radius: 8px; }
+        .receipt-qr-box img { width: 120px; height: 120px; margin-bottom: 4px; }
+        .receipt-footer { text-align: center; margin-top: 16px; border-top: 1px dashed #666; padding-top: 12px; font-size: 12px; color: #444; }
+
+        /* Customer Profile Summary */
+        .cust-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+        .cust-stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center; }
+        .cust-stat small { font-size: 11px; color: #64748b; font-weight: 600; display: block; }
+        .cust-stat b { font-size: 16px; color: #0f172a; }
+
+        /* Modal Overlays */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 100000; justify-content: center; align-items: center; padding: 14px; }
+        .modal-box { background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 4px 25px rgba(0,0,0,0.25); max-height: 92vh; overflow-y: auto; }
+        .modal-btns { display: flex; gap: 8px; margin-top: 12px; }
+        .modal-btns button { flex: 1; padding: 10px; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; }
+
+        .setup-steps { text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.55; color: #334155; margin: 10px 0; }
+        .setup-steps ol { padding-left: 18px; }
+        .setup-steps code { background: #e2e8f0; padding: 1px 4px; border-radius: 4px; font-size: 11px; word-break: break-all; }
+
+        /* Toast */
+        #toastBox {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            background: #212121; color: #fff; padding: 10px 20px; border-radius: 25px;
+            font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 100001; display: none; opacity: 0; transition: opacity 0.3s ease;
+            max-width: 90%; text-align: center;
+        }
+
+        /* Footer & Visitor Counter */
+        .site-footer {
+            background-color: #ffffff; border-top: 1px solid #dee2e6;
+            padding: 14px; text-align: center; margin-top: auto;
+            font-size: 13px; color: #555; font-weight: 600;
+        }
+        .visitor-counter-bar {
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 8px; margin-top: 8px; padding: 6px 14px;
+            background: #eef5ff; border: 1px solid #bbdefb; border-radius: 20px;
+            font-size: 12.5px; color: #0d47a1; font-weight: 700;
+        }
+        .visitor-count-num {
+            background: #1a73e8; color: #ffffff; padding: 2px 10px;
+            border-radius: 12px; font-weight: 800; letter-spacing: 0.5px;
+        }
+
+        @media print {
+            body.printing-mode * { visibility: hidden !important; }
+            body.printing-mode .print-target,
+            body.printing-mode .print-target * { visibility: visible !important; }
+            body.printing-mode .print-target {
+                position: absolute !important; left: 0 !important; top: 0 !important;
+                width: 100% !important; background: #fff !important;
+                padding: 20px !important; border: none !important; box-shadow: none !important;
+            }
+            body.printing-mode .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toastBox"></div>
+
+    <!-- Website Login Page (Sirf Gmail Login) -->
+    <div class="login-overlay" id="loginScreen">
+        <div class="login-box">
+            <div class="login-brand">
+                <span class="login-badge">CSC CLOUD LIVE HISAB</span>
+                <h2>Solution Center</h2>
+                <p>App me entry karne ke liye apne Gmail se Login karein</p>
+            </div>
+
+            <button type="button" class="btn-google-login" onclick="startGmailLogin(true)">
+                <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                <span>Gmail se Login Karein</span>
+            </button>
+
+            <div class="gmail-sync-hint">
+                ☁️ Gmail se login karne par saara data aapke Google Drive me auto-save rahega aur har phone/computer par dikhega!
+            </div>
+
+            <div class="error-msg" id="errorText">❌ Gmail Login fail ya cancel ho gaya! Dobara koshish karein.</div>
+
+            <div class="pin-visitor-tag">
+                👁️ Total Website Visits: <span id="pinVisitorCount" style="color:#1a73e8; font-weight:800;">...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Software Wrapper -->
+    <div id="mainSoftware">
+
+        <!-- Top Navigation -->
+        <div class="main-wrapper">
+            <div class="inline-card">
+                <span>Owner: <span class="highlight">Mantu Kumar</span></span>
+                <span>|</span>
+                <span>CS ID: <span class="highlight">174364420018</span></span>
+            </div>
+            <a href="https://cscloanbazar.in/index.php/Home/index" target="_blank" class="nav-btn">🔗 1. HDFC BC</a>
+            <a href="https://digitalseva.csc.gov.in/dashboard" target="_blank" class="nav-btn">🔗 2. CSC Portal</a>
+            <a href="https://jharsewa.jharkhand.gov.in/" target="_blank" class="nav-btn">🔗 3. Jharsewa</a>
+            <a href="https://digipayweb.csccloud.in/" target="_blank" class="nav-btn">🔗 4. DIGIPAY</a>
+            <a href="https://azure-elsbeth-61.tiiny.site/" target="_blank" class="nav-btn">🔗 5. Ration Card Print</a>
+            <a href="https://print-portal.netlify.app//" target="_blank" class="nav-btn">🔗 6. Print Portal</a>
+            <a href="https://currency-calcalator.netlify.app//" target="_blank" class="nav-btn">🔗 7. Currency Calc</a>
+            <a href="https://photo-maker-tools.netlify.app//" target="_blank" class="nav-btn">🔗 8. Photo Print</a>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>Solution Center</h1>
+            <p>CSC ID: 174364420018 | GST: 20DOLPK3921L1ZX</p>
+            <p class="phone-tag">📞 Helpline / Contact: 8757633135</p>
+            <p class="address-tag">📍 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113</p>
+            
+            <div class="header-badges">
+                <button class="header-badge-btn" id="lockStatusBtn" onclick="toggleLockState()">🔓 Unlocked</button>
+                <button class="header-badge-btn sync-badge" id="syncStatusBadge" onclick="syncAllCloudNow(true)">🟢 Synced</button>
+                <button class="header-badge-btn download-badge" onclick="downloadHtmlSoftware()">📥 Save HTML</button>
+                <button class="header-badge-btn logout-badge" onclick="logoutWebsite()">🚪 Logout</button>
+            </div>
+        </div>
+
+        <div class="container">
+            
+            <!-- Gmail Account Status Bar -->
+            <div class="gmail-user-bar" id="gmailUserBar">
+                <div class="gmail-user-info">
+                    <img id="gmailUserAvatar" class="gmail-avatar" src="" alt="Profile">
+                    <div>
+                        <div id="gmailUserStatusText" style="font-weight:700; color:#1e293b;">📧 Gmail Drive Sync: Not Connected</div>
+                        <div id="gmailUserSubText" style="font-size:11px; color:#64748b;">Data har computer par automatic save karne ke liye Gmail connect karein</div>
+                    </div>
+                </div>
+                <button class="gmail-connect-mini" id="gmailConnectQuickBtn" onclick="startGmailLogin(false)">🔗 Gmail Connect Karein</button>
+            </div>
+
+            <div class="live-status-bar" id="cloudStatusBar">
+                <span id="cloudStatusText">🟢 Local Storage Active (Gmail ya Google Sheet se Cloud Sync karein)</span>
+                <span id="lastSyncedTime" style="font-weight: bold; color: #1b5e20;">Live</span>
+            </div>
+
+            <!-- Smart Renewal Alert Banner -->
+            <div class="renewal-alert-banner" id="renewalAlertBanner" onclick="switchTabById('renewalTab')">
+                <span id="renewalAlertBannerText">🔔 Renewal Reminder</span>
+                <span style="text-decoration:underline; font-size:11.5px;">Dekhein ➔</span>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="tabs-wrapper">
+                <button class="tab-scroll-btn" onclick="scrollTabs(-180)">◀</button>
+                <div class="tabs" id="tabsScrollContainer">
+                    <button class="tab-btn active" data-tab="hisabTab" onclick="switchTab(event, 'hisabTab')">📝 Daily Hisab</button>
+                    <button class="tab-btn" data-tab="expenseTab" onclick="switchTab(event, 'expenseTab')">💸 Dukan Kharcha</button>
+                    <button class="tab-btn" data-tab="bcTab" onclick="switchTab(event, 'bcTab')">🏧 BC / AEPS Register</button>
+                    <button class="tab-btn" data-tab="docWorkTab" onclick="switchTab(event, 'docWorkTab')">📁 Application Status</button>
+                    <button class="tab-btn" data-tab="khataTab" onclick="switchTab(event, 'khataTab')">👥 Udhar Khata</button>
+                    <button class="tab-btn" data-tab="renewalTab" onclick="switchTab(event, 'renewalTab')">🔔 Renewal Alerts <span class="tab-badge" id="renewalTabBadge" style="display:none;">0</span></button>
+                    <button class="tab-btn" data-tab="custSearchTab" onclick="switchTab(event, 'custSearchTab')">🔍 Customer Search</button>
+                    <button class="tab-btn" data-tab="billTab" onclick="switchTab(event, 'billTab')">🧾 Bill &amp; QR Code</button>
+                    <button class="tab-btn" data-tab="serviceTab" onclick="switchTab(event, 'serviceTab')">⚙️ Services &amp; Rates</button>
+                    <button class="tab-btn" data-tab="backupTab" onclick="switchTab(event, 'backupTab')">☁️ Cloud &amp; Download</button>
+                </div>
+                <button class="tab-scroll-btn" onclick="scrollTabs(180)">▶</button>
+            </div>
+
+            <!-- TAB 1: DAILY HISAB -->
+            <div id="hisabTab" class="tab-content active">
+                <div class="cash-wallet-box">
+                    <div class="cash-header">
+                        <h3>💼 Live Counter (Galla &amp; Bank)</h3>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-note-calc" onclick="openNoteCalcModal()">🧮 Galla Milayein</button>
+                            <button class="btn-set-cash" onclick="openCashModal()">⚙️ Set Balance</button>
+                        </div>
+                    </div>
+                    <div class="cash-grid">
+                        <div class="cash-item">
+                            <div class="cash-item-title">💵 Dukan Me Cash</div>
+                            <div class="cash-item-val" id="statCashInHand">₹0</div>
+                            <span class="cash-sub">Galla / Cash in Hand</span>
+                        </div>
+                        <div class="cash-item highlight">
+                            <div class="cash-item-title">📱 PhonePe / Bank</div>
+                            <div class="cash-item-val purple" id="statPhonePeBalance">₹0</div>
+                            <span class="cash-sub">Online Bank Balance</span>
+                        </div>
+                    </div>
+                    <div class="cash-grid">
+                        <div class="cash-item">
+                            <div class="cash-item-title">🏧 Aaj Ka AEPS Nikasi</div>
+                            <div class="cash-item-val orange" id="statTodayWithdrawal">₹0</div>
+                            <span class="cash-sub">Cash Diya</span>
+                        </div>
+                        <div class="cash-item">
+                            <div class="cash-item-title">💳 DigiPay / CSC Wallet</div>
+                            <div class="cash-item-val blue" id="statWalletBalance">₹0</div>
+                            <span class="cash-sub">Portal Balance</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PIN Protected Stats -->
+                <div class="stats-grid">
+                    <div class="card" onclick="requestAccess(() => { refreshApp(); })">
+                        <div class="card-title">📅 Aaj Ka Munafa</div>
+                        <div class="card-value" id="statToday">₹0</div>
+                    </div>
+                    <div class="card" onclick="requestAccess(() => { refreshApp(); })">
+                        <div class="card-title">📆 Kal Ka Munafa</div>
+                        <div class="card-value" id="statYesterday">₹0</div>
+                    </div>
+                    <div class="card" onclick="requestAccess(() => { refreshApp(); })">
+                        <div class="card-title" id="lblMonthStatTitle">🗓️ Is Mahine</div>
+                        <div class="card-value" id="statMonth">₹0</div>
+                    </div>
+                    <div class="card" onclick="switchTabById('expenseTab')">
+                        <div class="card-title" id="lblExpenseStatTitle">💸 Kharcha (Aaj)</div>
+                        <div class="card-value" style="color:#d32f2f;" id="statPeriodExpense">₹0</div>
+                    </div>
+                    <div class="card" onclick="requestAccess(() => { refreshApp(); })">
+                        <div class="card-title">🌟 Net Profit</div>
+                        <div class="card-value" id="statNetProfit">₹0</div>
+                    </div>
+                </div>
+
+                <button class="btn-main" style="background:#075e54; margin-bottom:12px;" onclick="sendDayClosingSummaryWhatsApp()">
+                    📊 Aaj Ki Day-Closing Report WhatsApp Par Bhejein
+                </button>
+
+                <div class="box-card">
+                    <h2>➕ Naya Kaam / Len-Den Likhein</h2>
+                    <form id="entryForm">
+                        <div class="input-group">
+                            <label>Tarikh (Date)</label>
+                            <input type="date" id="entryDate" required>
+                        </div>
+
+                        <div class="tx-mode-box">
+                            <label>🔄 Len-Den Ka Prakar (Transaction Type):</label>
+                            <select id="txTypeSelect" onchange="handleTxTypeChange(this.value)">
+                                <option value="NORMAL">📝 Normal Service (Aadhaar, PAN, Form, Photo, etc.)</option>
+                                <option value="PHONEPE_TO_CASH">📲 Grahak ne PhonePe kiya ➔ Cash le gaya</option>
+                                <option value="CASH_TO_PHONEPE">💵 Grahak ne Cash diya ➔ PhonePe/Account me bheja</option>
+                                <option value="AEPS_WITHDRAWAL">🏧 AEPS / ATM Nikasi (Fingerprint)</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Service Chunein <small style="color:#1a73e8; font-weight:normal;">(Fix rate hone par amount auto-fill hoga)</small></label>
+                            <select id="serviceSelect" onchange="onServiceSelectedAutoFill()" required><option value="">-- Service Chunein --</option></select>
+                        </div>
+
+                        <div class="input-group" id="normalPayModeGroup">
+                            <label>💳 Paisa Kis Me Mila? (Payment Mode):</label>
+                            <select id="entryPayMode">
+                                <option value="Cash">💵 Cash (Dukan Galla Me)</option>
+                                <option value="PhonePe">📱 PhonePe / UPI (Bank Account Me)</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group" id="mainAmountGroup" style="display:none; background:#fff9c4; padding:8px; border-radius:6px;">
+                            <label id="mainAmountLabel" style="color:#b71c1c; font-weight:bold;">Exchange Amount (₹):</label>
+                            <input type="number" id="txMainAmount" placeholder="Jaise: 500, 1000, 2000">
+                        </div>
+
+                        <div class="input-group">
+                            <label>Customer Name / Mobile</label>
+                            <input type="text" id="custName" placeholder="Grahak ka naam / Mobile">
+                        </div>
+
+                        <div class="input-group">
+                            <label id="profitLabel">Aapki Kamai / Commission (Profit ₹)</label>
+                            <input type="number" id="entryAmount" placeholder="Amount (₹)" required>
+                        </div>
+
+                        <button type="submit" class="btn-main" id="saveEntryBtn">Entry Save Karein (Auto Cloud Sync)</button>
+                    </form>
+                </div>
+
+                <!-- Reports Filter + Printable Report -->
+                <div class="box-card">
+                    <h2>
+                        <span>🔍 Report Filter (Mahina &amp; Tarikh)</span>
+                        <button class="btn-set-cash" onclick="requestAccess(() => printMonthlySummaryReport())">🖨️ Print / PDF Report</button>
+                    </h2>
+                    <div class="filter-bar">
+                        <button class="filter-pill active" onclick="applyFilter('today', this)">Aaj</button>
+                        <button class="filter-pill" onclick="requestAccess(() => applyFilter('yesterday', this))">Kal (🔒)</button>
+                        <button class="filter-pill" onclick="requestAccess(() => applyFilter('cur_month', this))">Yeh Mahina (🔒)</button>
+                        <button class="filter-pill" onclick="requestAccess(() => applyFilter('custom_month', this))">🗓️ Mahina Chunein (🔒)</button>
+                        <button class="filter-pill" onclick="requestAccess(() => applyFilter('all', this))">Sabhi Kaam (All) (🔒)</button>
+                    </div>
+
+                    <div class="month-selector-box" id="customMonthBox" style="display:none;">
+                        <label>🗓️ Mahina Chunein:</label>
+                        <input type="month" id="selectedMonthInput" onchange="onCustomMonthChange()">
+                        <button class="btn-set-cash" onclick="onCustomMonthChange()">Dekhein</button>
+                    </div>
+                </div>
+
+                <div id="printableReportArea">
+                    <div class="box-card">
+                        <h2 id="breakdownHeading">📈 Service-wise Kamai (Aaj)</h2>
+                        <div id="serviceWiseList"></div>
+                    </div>
+
+                    <div class="box-card">
+                        <h2 id="tableHeading">📝 Kaam Ki List (Aaj)</h2>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Service / Vivaran</th>
+                                        <th>Kamai</th>
+                                        <th class="no-print">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entriesTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: EXPENSES -->
+            <div id="expenseTab" class="tab-content">
+                <div class="box-card">
+                    <h2>💸 Dukan Ka Kharcha Likhein</h2>
+                    <form id="expenseForm">
+                        <div class="input-group">
+                            <label>Tarikh (Date):</label>
+                            <input type="date" id="expDate" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Kharcha Ka Vivaran:</label>
+                            <input type="text" id="expDesc" placeholder="Jaise: Chai / Nashta, A4 Paper Rim, Printer Ink" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Rashi (Amount ₹):</label>
+                            <input type="number" id="expAmount" placeholder="Kharcha Amount ₹" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Payment Mode:</label>
+                            <select id="expMode">
+                                <option value="Cash">Cash (Dukan Galla Se)</option>
+                                <option value="Online">Online / PhonePe</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-main" style="background:#e53935;">Save Expense (Kharcha)</button>
+                    </form>
+                </div>
+
+                <div class="box-card">
+                    <h2>
+                        <span id="expListHeading">📋 Kharcha List (Aaj)</span>
+                        <span id="expFilteredTotalBadge" style="color:#c62828; font-size:14px;">Kul: ₹0</span>
+                    </h2>
+                    <div class="filter-bar">
+                        <button class="filter-pill active" onclick="setExpenseFilter('today', this)">Aaj</button>
+                        <button class="filter-pill" onclick="setExpenseFilter('cur_month', this)">Yeh Mahina</button>
+                        <button class="filter-pill" onclick="setExpenseFilter('custom_month', this)">🗓️ Mahina Chunein</button>
+                        <button class="filter-pill" onclick="setExpenseFilter('all', this)">Sabhi (All)</button>
+                    </div>
+                    <div class="month-selector-box" id="expCustomMonthBox" style="display:none; margin-bottom:10px;">
+                        <label>🗓️ Mahina:</label>
+                        <input type="month" id="expSelectedMonthInput" onchange="renderExpensesList()">
+                    </div>
+                    <div id="expensesListContainer"></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: AEPS / BC REGISTER -->
+            <div id="bcTab" class="tab-content">
+                <div class="box-card">
+                    <h2>🏧 Naya AEPS / BC Transaction Likhein</h2>
+                    <form id="bcRegisterForm">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Date:</label>
+                                <input type="date" id="bcDate" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Transaction Type:</label>
+                                <select id="bcType">
+                                    <option value="AEPS Nikasi">🏧 AEPS Nikasi</option>
+                                    <option value="Money Transfer">💸 Money Transfer (DMT)</option>
+                                    <option value="Cash Deposit">🏦 Cash Deposit</option>
+                                    <option value="Balance Enquiry">🔍 Balance / Mini Stmt</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Grahak Ka Naam:</label>
+                                <input type="text" id="bcCustName" placeholder="Customer Name" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Mobile Number:</label>
+                                <input type="tel" id="bcMobile" placeholder="10 Digit Mobile" maxlength="10">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Bank Ka Naam:</label>
+                                <input type="text" id="bcBank" placeholder="Jaise: SBI, BOI, HDFC, PNB" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Aadhaar / A/C Last 4 Digit:</label>
+                                <input type="text" id="bcLast4" placeholder="Jaise: 4521" maxlength="6">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Amount (₹):</label>
+                                <input type="number" id="bcAmount" placeholder="₹" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Commission (₹):</label>
+                                <input type="number" id="bcComm" placeholder="₹" value="0">
+                            </div>
+                            <div class="input-group">
+                                <label>Status:</label>
+                                <select id="bcStatus">
+                                    <option value="Success">🟢 Success</option>
+                                    <option value="Pending">🟡 Pending</option>
+                                    <option value="Failed">🔴 Failed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>RRN / Transaction Ref No (Optional):</label>
+                            <input type="text" id="bcRrn" placeholder="UTR / RRN Number">
+                        </div>
+                        <button type="submit" class="btn-main" style="background:#0f766e;">💾 BC Register Me Save Karein</button>
+                    </form>
+                </div>
+
+                <div class="box-card" id="printableBcArea">
+                    <h2>
+                        <span>📒 BC / AEPS Register (<span id="bcTotalSummary">₹0</span>)</span>
+                        <button class="btn-set-cash no-print" onclick="printElement('printableBcArea')">🖨️ Print Register</button>
+                    </h2>
+                    <div class="no-print" style="display:grid; grid-template-columns: 1fr auto; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="searchBcInput" placeholder="🔍 Name, Bank, Aadhaar 4-digit ya RRN..." oninput="renderBcRegister()">
+                        <input type="month" id="bcMonthFilter" onchange="renderBcRegister()" style="width:auto;">
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer / Bank</th>
+                                    <th>Type / Last 4</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th class="no-print">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bcRegisterTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: APPLICATION STATUS -->
+            <div id="docWorkTab" class="tab-content">
+                <div class="box-card">
+                    <h2>📁 Application / Certificate Status Dalein</h2>
+                    <form id="docWorkForm">
+                        <div class="input-group">
+                            <label>Grahak Ka Naam:</label>
+                            <input type="text" id="workCustName" placeholder="Customer Name" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Mobile Number:</label>
+                            <input type="tel" id="workCustMobile" placeholder="10 Digit Mobile No" maxlength="10" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Kaam / Certificate:</label>
+                            <input type="text" id="workService" placeholder="Jaise: Jati Praman Patra, PAN Card" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Acknowledgement / Token No:</label>
+                            <input type="text" id="workAckNo" placeholder="Application Ref No.">
+                        </div>
+                        <div class="input-group">
+                            <label>Status:</label>
+                            <select id="workStatus">
+                                <option value="Pending">🟡 Pending / Process Me Hai</option>
+                                <option value="Ready">🟢 Ready / Taiyar Hai (Dukan Aakar Lein)</option>
+                                <option value="Delivered">🔵 Delivered / De Diya Gaya</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-main" style="background:#0d47a1;" id="saveDocBtn">Save Application Record</button>
+                    </form>
+                </div>
+
+                <div class="box-card">
+                    <h2>
+                        <span>📋 Applications Status List</span>
+                        <button class="btn-set-cash" onclick="syncAllCloudNow(true)">🔄 Refresh List</button>
+                    </h2>
+                    <div class="input-group">
+                        <input type="text" id="searchWorkInput" placeholder="🔍 Name, Mobile ya Ack No. se dhoondein..." oninput="renderDocWorkList()">
+                    </div>
+                    <div id="docWorkListContainer"></div>
+                </div>
+            </div><!-- TAB 5: UDHAR KHATA -->
+            <div id="khataTab" class="tab-content">
+                <div class="box-card" style="background: #fff5f5; border: 1px solid #fed7d7;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span style="font-size: 11px; color: #c53030; font-weight: bold;">🔴 KUL MARKET BAKI (LENA HAI):</span>
+                            <div style="font-size: 20px; font-weight: 800; color: #c53030;" id="totalMarketDue">₹0</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="font-size: 11px; color: #666; font-weight: 600;">Pending Grahak</span>
+                            <div style="font-size: 18px; font-weight: bold; color: #333;" id="totalPendingCust">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="box-card">
+                    <h2>➕ Grahak Ka Baki / Udhar Likhein</h2>
+                    <form id="khataForm">
+                        <div class="input-group">
+                            <label>Tarikh (Date):</label>
+                            <input type="date" id="khataDate" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Grahak Ka Naam</label>
+                            <input type="text" id="khataCustName" placeholder="Customer Name" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Mobile Number</label>
+                            <input type="tel" id="khataCustMobile" placeholder="10 Digit Mobile No." maxlength="10">
+                        </div>
+                        <div class="input-group">
+                            <label>Kaam / Service Ka Naam</label>
+                            <input type="text" id="khataService" placeholder="Jaise: PAN Card, Passport" required>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <div class="input-group">
+                                <label>Kul Rashi (Total Bill ₹)</label>
+                                <input type="number" id="khataTotal" placeholder="Total ₹" oninput="calculateKhataDue()" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Diya Gaya (Paid ₹)</label>
+                                <input type="number" id="khataPaid" placeholder="Advance ₹" oninput="calculateKhataDue()" required>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label style="color:#c53030;">Baki Rashi (Due ₹):</label>
+                            <input type="number" id="khataDue" placeholder="Baki ₹" style="font-weight:bold; color:#c53030; background:#fff5f5;" readonly>
+                        </div>
+                        <button type="submit" class="btn-main" style="background:#d9534f;">💾 Khata Me Save Karein</button>
+                    </form>
+                </div>
+
+                <div class="box-card">
+                    <h2>📋 Grahak Udhar List</h2>
+                    <div class="input-group">
+                        <input type="text" id="searchKhataInput" placeholder="🔍 Naam ya Mobile se dhoondein..." oninput="renderKhataList()">
+                    </div>
+                    <div id="khataListContainer"></div>
+                </div>
+            </div>
+
+            <!-- TAB 6: INSURANCE & CERTIFICATE RENEWAL ALERTS -->
+            <div id="renewalTab" class="tab-content">
+                <div class="box-card">
+                    <h2>🔔 Insurance / Life Certificate Renewal Jodein</h2>
+                    <form id="renewalForm">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Grahak Ka Naam:</label>
+                                <input type="text" id="renCustName" placeholder="Customer Name" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Mobile Number:</label>
+                                <input type="tel" id="renMobile" placeholder="10 Digit Mobile" maxlength="10" required>
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Service / Policy Type:</label>
+                                <select id="renService">
+                                    <option value="Bike Insurance">🏍️ Bike Insurance</option>
+                                    <option value="Car Insurance">🚗 Car Insurance</option>
+                                    <option value="Life Certificate">📜 Life Certificate (Jeevan Pramaan)</option>
+                                    <option value="Health Insurance">🏥 Health Insurance</option>
+                                    <option value="Driving Licence">🪪 Driving Licence / Other</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Vehicle / Policy / PPO No:</label>
+                                <input type="text" id="renRefNo" placeholder="Jaise: JH09-XX-1234" required>
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                            <div class="input-group">
+                                <label>Kaam Ki Tarikh:</label>
+                                <input type="date" id="renDoneDate" required>
+                            </div>
+                            <div class="input-group">
+                                <label style="color:#b45309;">Agli Renewal / Expiry Date:</label>
+                                <input type="date" id="renExpiryDate" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-main" style="background:#d97706;">💾 Renewal Alert Set Karein</button>
+                    </form>
+                </div>
+
+                <div class="box-card">
+                    <h2>📅 Renewal Reminders List</h2>
+                    <div class="input-group">
+                        <input type="text" id="searchRenewalInput" placeholder="🔍 Naam, Mobile ya Gaadi/Policy No. se dhoondein..." oninput="renderRenewalsList()">
+                    </div>
+                    <div id="renewalsListContainer"></div>
+                </div>
+            </div>
+
+            <!-- TAB 7: 1-CLICK CUSTOMER HISTORY SEARCH -->
+            <div id="custSearchTab" class="tab-content">
+                <div class="box-card">
+                    <h2>🔍 Grahak Ka Poora Record Khojein (1-Click History)</h2>
+                    <div class="input-group">
+                        <label>Grahak Ka Naam ya Mobile Number Dalein:</label>
+                        <input type="text" id="globalCustSearchInput" placeholder="Jaise: 9876543210 ya Rahul..." oninput="renderGlobalCustomerSearch()">
+                    </div>
+                    <div id="globalCustSearchResults">
+                        <p style="color:#64748b; font-size:12.5px;">Upar kisi bhi grahak ka naam ya mobile number dalein — uske sabhi kaam, certificates, udhar, bills aur BC len-den ek sath dikh jayenge.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 8: BILL & RECEIPT -->
+            <div id="billTab" class="tab-content">
+                <div class="box-card">
+                    <h2>🧾 Naya Bill / Receipt Banayein</h2>
+                    <div class="input-group">
+                        <label>Tarikh (Bill Date):</label>
+                        <input type="date" id="billDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="billCustName" placeholder="Grahak ka naam">
+                    </div>
+                    <div class="input-group">
+                        <label>Customer Mobile Number</label>
+                        <input type="tel" id="billCustMobile" placeholder="Grahak Mobile Number" maxlength="10">
+                    </div>
+                    <div class="input-group">
+                        <label>Service / Kaam Ka Vivaran</label>
+                        <input type="text" id="billServiceDesc" placeholder="Jaise: PAN Card, Online Form, Aadhaar Print">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="input-group">
+                            <label>Kul Rashi (Total ₹)</label>
+                            <input type="number" id="billTotal" placeholder="Total ₹">
+                        </div>
+                        <div class="input-group">
+                            <label>Prapt Rashi (Paid ₹)</label>
+                            <input type="number" id="billPaid" placeholder="Paid ₹">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Payment Mode</label>
+                        <select id="billPayMode">
+                            <option value="Cash">Cash (Nagad)</option>
+                            <option value="Online / UPI">Online / UPI</option>
+                        </select>
+                    </div>
+                    <button class="btn-main" onclick="generateAndSaveBill()">💾 Bill Banayein &amp; Print / WhatsApp Karein</button>
+                </div>
+
+                <div class="box-card" id="printableReceiptArea" style="display:none;">
+                    <h2>Receipt Preview</h2>
+                    
+                    <div class="receipt-container" id="printableReceipt">
+                        <div class="receipt-header">
+                            <h2>Solution Center</h2>
+                            <div class="sub-title">Common Service Center (CSC)</div>
+                            <div class="receipt-address">
+                                📍 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113
+                            </div>
+                            <div class="receipt-contact">📞 Helpline / Contact: 8757633135</div>
+                            <div class="receipt-ids">CSC ID: <b>174364420018</b> &nbsp;|&nbsp; GST: <b>20DOLPK3921L1ZX</b></div>
+                        </div>
+
+                        <div class="receipt-meta">
+                            <div><b>Receipt No:</b> <span id="recBillNo">SC-001</span><br><b>Date:</b> <span id="recDate"></span></div>
+                            <div style="text-align: right;"><b>Grahak:</b> <span id="recCustName">General</span><br><b>Mobile:</b> <span id="recCustMobile">-</span></div>
+                        </div>
+
+                        <table class="receipt-table">
+                            <thead>
+                                <tr><th>Kaam / Service Ka Vivaran</th><th style="text-align:right;">Rashi (Amount)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td id="recItemDesc" style="font-weight:600;">Online Service</td><td style="text-align:right; font-weight:bold;" id="recItemTotal">₹100</td></tr>
+                            </tbody>
+                        </table>
+
+                        <div class="receipt-calc">
+                            <div class="receipt-row"><span>Kul Rashi (Total Bill):</span><span id="recTotalAmt">₹100</span></div>
+                            <div class="receipt-row"><span>Prapt Kiya (Paid Amount):</span><span id="recPaidAmt" style="color:#1b5e20; font-weight:bold;">₹100</span></div>
+                            <div class="receipt-row bold"><span>Baki Rashi (Due):</span><span id="recDueAmt" style="color:#d32f2f;">₹0</span></div>
+                            <div class="receipt-row" style="font-size:12px; color:#555; margin-top:6px;"><span>Mode:</span><span id="recPayMode">Cash</span></div>
+                        </div>
+
+                        <div class="receipt-qr-box" id="recQrContainer">
+                            <p style="font-size:11px; font-weight:bold; color:#1a73e8; margin-bottom:4px;">📲 Scan &amp; Pay via Any UPI App (UPI ID: kmantu309@icici):</p>
+                            <img id="recQrImage" src="" alt="UPI QR">
+                            <p style="font-size:10px; color:#555;">PhonePe / Google Pay / Paytm / BHIM</p>
+                        </div>
+
+                        <div class="receipt-footer">
+                            <p style="font-weight:bold;">★ Solution Center par aane ke liye dhanyawad! ★</p>
+                            <p style="font-size:11px; margin-top:3px;">Kisi bhi sahayata ke liye call karein: <b>8757633135</b></p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; margin-top: 14px;">
+                        <button class="btn-main" style="background:#0277bd; flex:1;" onclick="printElement('printableReceipt')">🖨️ Print / PDF</button>
+                        <button class="btn-main" style="background:#25d366; flex:1;" onclick="shareCurrentBillWhatsApp()">📲 WhatsApp Bhejein</button>
+                    </div>
+                </div>
+
+                <div class="box-card">
+                    <h2>📋 Purane Bill Ki History</h2>
+                    <div class="input-group">
+                        <input type="text" id="searchBillInput" placeholder="🔍 Bill No, Name ya Mobile se dhoondein..." oninput="renderBillsHistory()">
+                    </div>
+                    <div id="billsHistoryList"></div>
+                </div>
+            </div>
+
+            <!-- TAB 9: SERVICES MANAGE + DEFAULT RATES -->
+            <div id="serviceTab" class="tab-content">
+                <div class="box-card">
+                    <h2>➕ Nayi Service &amp; Fix Rate Jodein</h2>
+                    <p style="font-size:12px; color:#666; margin-bottom:8px;">Yahan jodi gayi service aur uska Fix Rate turant cloud me save ho jayega aur sabhi device me dikhega.</p>
+                    <div class="input-group">
+                        <label>Service Ka Naam</label>
+                        <input type="text" id="newServiceName" placeholder="Jaise: Driving Licence, Ration Card, Abua Awas">
+                    </div>
+                    <div class="input-group">
+                        <label>Fix Rate / Default Profit (₹) (Optional - 0 chhod sakte hain)</label>
+                        <input type="number" id="newServiceRate" placeholder="Jaise: 20, 50, 100" value="0">
+                    </div>
+                    <button class="btn-main" onclick="addNewService()">➕ Add Service (Save Everywhere)</button>
+                </div>
+
+                <div class="box-card">
+                    <h2>📋 Sabhi Services &amp; Rate List</h2>
+                    <div id="servicesListContainer"></div>
+                </div>
+            </div>
+
+            <!-- TAB 10: CLOUD & BACKUP -->
+            <div id="backupTab" class="tab-content">
+
+                <!-- PWA App Install Card -->
+                <div class="box-card" id="pwaInstallCard" style="border: 2px solid #0284c7; background:#f0f9ff;">
+                    <h2 style="color: #0284c7;">📲 App Ki Tarah Install Karein (Mobile &amp; PC)</h2>
+                    <p style="font-size: 12px; color: #334155; margin-bottom: 10px; line-height: 1.45;">
+                        Chrome / Edge browser me upar Address Bar ke kone me <b>"Install / Add to Home Screen"</b> icon par click karke aap ise seedhe Desktop/Mobile App ki tarah chala sakte hain.
+                    </p>
+                    <button class="btn-main" id="btnTriggerPwaInstall" style="background:#0284c7; display:none;" onclick="installPwaApp()">📲 Solution Center App Install Karein</button>
+                </div>
+
+                <!-- Gmail Google Drive Cloud Sync Card -->
+                <div class="box-card" style="border: 2px solid #1a73e8; background:#f8fbff;">
+                    <h2 style="color: #1a73e8;">📧 Gmail (Google Drive) Auto-Sync</h2>
+                    <p style="font-size: 12px; color: #475569; margin-bottom: 10px; line-height: 1.45;">
+                        Apne <b>Gmail</b> se login karein — aapka saara hisab aapke Google Account (Drive AppData) me auto-save rahega aur kisi bhi doosre phone/computer me same Gmail se login karte hi show hoga.
+                    </p>
+
+                    <div id="gmailSettingsCardStatus" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px; font-size:12.5px;">
+                        Status: <b>Not Connected</b>
+                    </div>
+
+                    <div class="input-group">
+                        <label>🔑 Google OAuth Client ID (Set Hai):</label>
+                        <input type="text" id="googleClientIdInput" value="978495812998-oeldjj2kjcajifcurh6sk2v4sriirjap.apps.googleusercontent.com" placeholder="1234567890-xxxx.apps.googleusercontent.com">
+                    </div>
+
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                        <button class="btn-main" style="background:#0f172a; flex:1;" onclick="saveGoogleClientIdFromSettings()">💾 Save Client ID</button>
+                        <button class="btn-main" style="background:#1a73e8; flex:1;" onclick="startGmailLogin(false)">🔗 Gmail Connect / Switch</button>
+                    </div>
+
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn-main" style="background:#15803d; flex:1;" onclick="forcePushGmailDrive()">⬆️ Gmail Me Save Karein</button>
+                        <button class="btn-main" style="background:#0284c7; flex:1;" onclick="forcePullGmailDrive()">⬇️ Gmail Se Data Load Karein</button>
+                    </div>
+
+                    <div class="setup-steps">
+                        <b>📌 Agar "Origin Mismatch" ya "Access Blocked" aaye to check karein:</b>
+                        <ol>
+                            <li><a href="https://console.cloud.google.com/" target="_blank" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable hona chahiye.</li>
+                            <li><b>Credentials ➔ OAuth Client ID</b> me <b>Authorized JavaScript origins</b> me apni website ka URL (<code id="currentOriginDisplay"></code>) add hona chahiye.</li>
+                            <li><b>OAuth Consent Screen ➔ Audience / Test users</b> me apna Gmail ID add karein ya App ko Publish karein.</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="box-card" style="border: 2px solid #6f42c1; background:#faf5ff;">
+                    <h2 style="color: #6f42c1;">📥 Direct Software &amp; Excel Report Download</h2>
+                    <p style="font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.4;">
+                        Aap is poore software ko <b>.html</b> file ke roop me download karke pendrive ya kisi bhi computer me rakh sakte hain:
+                    </p>
+                    
+                    <button class="btn-main" style="background:#6f42c1; margin-bottom: 8px;" onclick="downloadHtmlSoftware()">
+                        💻 Download Full Software File (.html)
+                    </button>
+
+                    <button class="btn-main" style="background:#0288d1; margin-bottom: 8px;" onclick="downloadCsvReport()">
+                        📊 Download Hisab Report for Excel (.csv)
+                    </button>
+                </div>
+
+                <div class="box-card" style="border: 2px solid #28a745;">
+                    <h2 style="color: #28a745;">☁️ Google Sheet Cloud Connection</h2>
+                    <p style="font-size: 12px; color: #555; margin-bottom: 8px; line-height: 1.4;">
+                        Apna Apps Script <b>Web App URL</b> yahan dalein:
+                    </p>
+                    <div class="input-group">
+                        <input type="text" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/AKfy.../exec">
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn-main" style="background:#28a745; flex:1;" onclick="testAndSaveCloudConnection()">🔗 Connect &amp; Save</button>
+                        <button class="btn-main" style="background:#ff9800; flex:1;" onclick="testAndSaveCloudConnection()">🧪 Test Connection</button>
+                    </div>
+                    <div id="testResultMsg" style="display:none; margin-top:10px; font-size:12.5px; line-height:1.4; padding:8px; border-radius:6px;"></div>
+                </div>
+
+                <div class="box-card" style="border: 2px solid #e83e8c;">
+                    <h2 style="color: #e83e8c;">💾 JSON Data Backup &amp; Restore</h2>
+                    <button class="btn-main" style="background:#e83e8c; margin-bottom: 14px;" onclick="downloadBackup()">
+                        📥 JSON Data Backup Download Karein (.json)
+                    </button>
+                    <input type="file" id="restoreFileInput" accept=".json,application/json" style="margin-bottom: 10px; background: #f8fafc; padding: 7px; width: 100%; border: 1px dashed #e83e8c; border-radius: 6px;">
+                    <button class="btn-main" style="background:#c2185b;" onclick="restoreBackup()">
+                        ♻️ Restore JSON Backup
+                    </button>
+                </div>
+
+                <div class="box-card">
+                    <h2>📱 Aapki Dukan Ka UPI ID (Payment QR Ke Liye)</h2>
+                    <div class="input-group">
+                        <input type="text" id="centerUpiId" placeholder="Default: kmantu309@icici">
+                    </div>
+                    <button class="btn-main" onclick="saveCenterUpi()">Save UPI ID Everywhere</button>
+                </div>
+
+                <div class="box-card">
+                    <h2>🔐 Kamai Lock PIN Badlein (Sabhi Device Par Sync Rahega)</h2>
+                    <div class="input-group">
+                        <label>Purana PIN</label>
+                        <input type="password" id="oldPinInput" placeholder="Default: 2180" maxlength="6">
+                    </div>
+                    <div class="input-group">
+                        <label>Naya PIN (4 se 6 digit)</label>
+                        <input type="password" id="newPinInput" placeholder="Naya PIN dalein" maxlength="6">
+                    </div>
+                    <button class="btn-main" onclick="changeUserPin()">Update PIN Everywhere</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="site-footer">
+            <div>Designed &amp; Developed by Mantu Kumar कॉपीराइट © (2026)</div>
+            <div class="visitor-counter-bar">
+                <span>👁️ Total Website Visits:</span>
+                <span class="visitor-count-num" id="visitorCountDisplay">...</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="pinModal">
+        <div class="modal-box">
+            <h3>🔒 Security PIN</h3>
+            <p>Kamai &amp; Reports dekhne ke liye PIN dalein:</p>
+            <input type="password" id="modalPinInput" placeholder="****" maxlength="6" style="text-align: center; font-size: 20px; letter-spacing: 5px;">
+            <div class="modal-btns">
+                <button style="background:#ddd;" onclick="closePinModal()">Cancel</button>
+                <button class="btn-main" onclick="verifyPin()">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="balanceModal">
+        <div class="modal-box">
+            <h3>💼 Subah Ka Balance Set Karein</h3>
+            <div class="input-group" style="text-align: left;">
+                <label>💵 Subah Ka Cash (₹)</label>
+                <input type="number" id="inputOpeningCash">
+            </div>
+            <div class="input-group" style="text-align: left;">
+                <label>📱 Subah Ka PhonePe / Bank (₹)</label>
+                <input type="number" id="inputOpeningPhonePe">
+            </div>
+            <div class="input-group" style="text-align: left;">
+                <label>💳 Subah Ka DigiPay Wallet (₹)</label>
+                <input type="number" id="inputOpeningWallet">
+            </div>
+            <div class="modal-btns">
+                <button style="background:#ddd;" onclick="closeCashModal()">Cancel</button>
+                <button class="btn-main" onclick="saveOpeningBalances()">Save Everywhere</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Counter / Galla Match Modal -->
+    <div class="modal-overlay" id="noteCalcModal">
+        <div class="modal-box">
+            <h3 style="color:#1b5e20; margin-bottom:10px;">🧮 Shaam Ka Galla Milayein</h3>
+            <div class="note-row"><div class="note-label">₹500 ×</div><input type="number" min="0" id="note500" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub500">₹0</div></div>
+            <div class="note-row"><div class="note-label">₹200 ×</div><input type="number" min="0" id="note200" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub200">₹0</div></div>
+            <div class="note-row"><div class="note-label">₹100 ×</div><input type="number" min="0" id="note100" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub100">₹0</div></div>
+            <div class="note-row"><div class="note-label">₹50 ×</div><input type="number" min="0" id="note50" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub50">₹0</div></div>
+            <div class="note-row"><div class="note-label">₹20 ×</div><input type="number" min="0" id="note20" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub20">₹0</div></div>
+            <div class="note-row"><div class="note-label">₹10 ×</div><input type="number" min="0" id="note10" placeholder="0" oninput="calcNotesTotal()"><div class="note-sub" id="sub10">₹0</div></div>
+            <div class="note-row"><div class="note-label">Coins ₹</div><input type="number" min="0" id="noteCoins" placeholder="Total Sikke ₹" oninput="calcNotesTotal()"><div class="note-sub" id="subCoins">₹0</div></div>
+
+            <div class="note-summary-box">
+                <div style="display:flex; justify-content:space-between;"><span>App Me Cash:</span><b id="calcExpectedCash">₹0</b></div>
+                <div style="display:flex; justify-content:space-between; margin-top:4px;"><span>Ginne Par Total:</span><b id="calcCountedCash" style="color:#1a73e8;">₹0</b></div>
+                <div style="display:flex; justify-content:space-between; margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1;">
+                    <span>Fark (Result):</span><b id="calcCashDiff">₹0</b>
+                </div>
+            </div>
+
+            <div class="modal-btns">
+                <button style="background:#f1f5f9;" onclick="resetNoteCalc()">Reset</button>
+                <button style="background:#ddd;" onclick="closeNoteCalcModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Daily Hisab Entry Modal -->
+    <div class="modal-overlay" id="editEntryModal">
+        <div class="modal-box" style="text-align:left;">
+            <h3 style="text-align:center; color:#1a73e8; margin-bottom:10px;">✏️ Entry Sudharein (Edit)</h3>
+            <input type="hidden" id="editEntryId">
+            <div class="input-group">
+                <label>Date:</label>
+                <input type="date" id="editEntryDate">
+            </div>
+            <div class="input-group">
+                <label>Service:</label>
+                <select id="editEntryService"></select>
+            </div>
+            <div class="input-group">
+                <label>Customer:</label>
+                <input type="text" id="editEntryCust">
+            </div>
+            <div class="input-group" id="editMainAmtGroup">
+                <label>Exchange Amount (₹):</label>
+                <input type="number" id="editEntryMainAmt">
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <div class="input-group">
+                    <label>Kamai / Profit (₹):</label>
+                    <input type="number" id="editEntryAmount">
+                </div>
+                <div class="input-group" id="editPayModeGroup">
+                    <label>Payment Mode:</label>
+                    <select id="editEntryPayMode">
+                        <option value="Cash">Cash</option>
+                        <option value="PhonePe">PhonePe / UPI</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-btns">
+                <button style="background:#ddd;" onclick="closeEditEntryModal()">Cancel</button>
+                <button class="btn-main" onclick="saveEditedEntry()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="payModal">
+        <div class="modal-box">
+            <h3 style="color:#2e7d32;">💰 Baki Paisa Jama Karein</h3>
+            <p id="payModalCustInfo"></p>
+            <input type="hidden" id="payEntryId">
+            <div class="input-group" style="text-align:left;">
+                <label>Jama Rashi (₹):</label>
+                <input type="number" id="payReceivedInput">
+            </div>
+            <div class="modal-btns">
+                <button style="background:#ddd;" onclick="closePayModal()">Cancel</button>
+                <button class="btn-main" style="background:#2e7d32;" onclick="submitPaymentReceive()">Jama Karein</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gmail OAuth Client ID Setup Modal -->
+    <div class="modal-overlay" id="gmailSetupModal">
+        <div class="modal-box">
+            <h3 style="color:#1a73e8; margin-bottom:6px;">📧 Gmail Login Setup</h3>
+            <p style="font-size:12px; color:#555;">Gmail se login aur Google Drive sync chalane ke liye apna Google OAuth Client ID check karein:</p>
+            <div id="fileProtocolWarn" style="display:none; background:#ffebee; color:#c62828; font-size:11.5px; padding:8px; border-radius:6px; margin:8px 0; text-align:left; font-weight:600;">
+                ⚠️ Aap file ko seedha <code>file://</code> se chala rahe hain. Google Gmail Login ke liye website ko Netlify / GitHub Pages / localhost (<code>https://</code> ya <code>http://localhost</code>) par host karna zaroori hai.
+            </div>
+            <div class="setup-steps">
+                <ol>
+                    <li><a href="https://console.cloud.google.com/" target="_blank" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable karein.</li>
+                    <li>Authorized JavaScript Origins me <code id="modalOriginDisplay"></code> dalein.</li>
+                </ol>
+            </div>
+            <div class="input-group" style="text-align:left;">
+                <label>Google Client ID:</label>
+                <input type="text" id="modalGoogleClientIdInput" value="978495812998-oeldjj2kjcajifcurh6sk2v4sriirjap.apps.googleusercontent.com" placeholder="xxxx.apps.googleusercontent.com">
+            </div>
+            <div class="modal-btns">
+                <button style="background:#ddd;" onclick="closeGmailSetupModal()">Cancel</button>
+                <button class="btn-main" onclick="saveClientIdAndLogin()">Save &amp; Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_GOOGLE_CLIENT_ID = "978495812998-oeldjj2kjcajifcurh6sk2v4sriirjap.apps.googleusercontent.com";
+
+        const centerDetails = {
+            name: "Solution Center",
+            phone: "8757633135",
+            address: "293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113",
+            cscId: "174364420018",
+            gst: "20DOLPK3921L1ZX",
+            defaultUpi: "kmantu309@icici"
+        };
+
+        const defaultServices = [
+            "PhonePe ➔ Cash Liya", "Cash Diya ➔ PhonePe Kiya",
+            "AEPS / Cash Withdrawal", "Money Transfer", "Aadhaar Service", 
+            "PAN Card", "PM Kisan eKYC", "Jati / Niwas / Aay", 
+            "Job / Online Form", "Bijli Bill / Recharge", "Other",
+            "Xerox", "Sim Jio Airtel New Conection", "Bike Insurance",
+            "Car Insurance", "Voter Card Apply And Corression", "Typing And Print",
+            "Account Opening Airtel,Fino And Hdfc Charge", "Lamination",
+            "Scan Docment", "Ayusman Card", "Ration Card Add or corresion",
+            "LIFE CERTIFICATE", "Print Colour And Black And White"
+        ];
+
+        const INITIAL_ENTRIES = [
+            { id: 1794107461686, date: "2026-11-08", txType: "NORMAL", payMode: "Cash", service: "Other", cust: "Tinkal", amount: 50, txMainAmount: 0 },
+            { id: 1794107364027, date: "2026-11-08", txType: "NORMAL", payMode: "Cash", service: "Other", cust: "Tinkal", amount: 2, txMainAmount: 0 }
+        ];
+
+        const INITIAL_KHATA = [
+            { id: 1794026325144, date: "2026-11-07", cust: "SRI PRASAD RAVIDAS", mobile: "9934972953", service: "RECHARGE OR TRANFER", total: 539, paid: 500, due: 39 },
+            { id: 1793797466171, date: "2026-11-04", cust: "Abhishek", mobile: "8919797037", service: "Recharge", total: 123, paid: 0, due: 123 },
+            { id: 1793623282608, date: "2026-11-02", cust: "Md Istiyaque Ansari", mobile: "7488307891", service: "Recharge", total: 350, paid: 300, due: 50 },
+            { id: 1793159298586, date: "2026-10-05", cust: "Hdfc Loan Payment Ladies", mobile: "", service: "Laon Payment", total: 100, paid: 25, due: 75 },
+            { id: 1793159193610, date: "2026-10-23", cust: "Kitabun Nisha", mobile: "", service: "Jati Awasye Aya", total: 2147, paid: 1900, due: 247 },
+            { id: 1793111493456, date: "2026-10-27", cust: "Fulmani Devi", mobile: "", service: "Pan Card", total: 150, paid: 150, due: 0 }
+        ];
+
+        const INITIAL_DOCS = [
+            { id: 1794031345455, date: "2026-11-07", cust: "Md Kamal", mobile: "6204449604", service: "Caste Certificate for EBC I", ackNo: "JHCBC/2026/2119545", status: "Pending" },
+            { id: 1793781636215, date: "2026-11-04", cust: "SOGRA KHATOON", mobile: "9955145966", service: "Caste Certificate for EBC I", ackNo: "JHCBC/2026/2103232", status: "Pending" },
+            { id: 1793625424302, date: "2026-11-02", cust: "RAMKUMAR MANJHI", mobile: "7856986866", service: "Local Resident Certificate by Circle Officer", ackNo: "JHRC/2026/1116098", status: "Pending" },
+            { id: 1793625276935, date: "2026-11-02", cust: "RAMKUMAR MANJHI", mobile: "7856986866", service: "Caste Certificate for Scheduled Tribe", ackNo: "JHCST/2026/1025997", status: "Pending" },
+            { id: 1793623135235, date: "2026-11-02", cust: "USHA KUMARI", mobile: "8340617030", service: "Caste Certificate for BC II", ackNo: "JHCBC/2026/1594752", status: "Ready" },
+            { id: 1793622886339, date: "2026-11-02", cust: "NILAM KUMARI", mobile: "7739172205", service: "Caste Certificate for EBC I", ackNo: "JHCBC/2026/1574252", status: "Ready" },
+            { id: 1793622442250, date: "2026-11-02", cust: "MD MANSUR MD YUNUS ANSARI", mobile: "9137047871", service: "Caste Certificate for EBC I", ackNo: "JHCBC/2026/2092090", status: "Pending" },
+            { id: 1793610220167, date: "2026-11-02", cust: "USHA KUMARI", mobile: "8340617030", service: "Caste Certificate for BC II", ackNo: "JHCBC/2026/2090621", status: "Pending" },
+            { id: 1793517486428, date: "2026-11-01", cust: "RINA KUMARI", mobile: "6204258787", service: "Caste Certificate for EBC I and BC II", ackNo: "JHCBC/2026/1561797", status: "Delivered" },
+            { id: 1793516991828, date: "2026-11-01", cust: "Heramuni Devi", mobile: "6904213144", service: "Issue of Local Resident Certificate", ackNo: "JHRC/2026/673005", status: "Delivered" }
+        ];
+
+        const INITIAL_BILLS = [
+            { id: 1793354150497, billNo: "SC-150497", date: "2026-10-30", cust: "JANATI JANHA", mobile: "7208447905", service: "Phonpe Cash Withdrawal", total: 8000, paid: 8000, due: 0, mode: "Cash" },
+            { id: 1793276283964, billNo: "SC-283964", date: "2026-10-29", cust: "Mantu Kumar", mobile: "8757633135", service: "Lamination", total: 180, paid: 180, due: 0, mode: "Cash" },
+            { id: 1793154917946, billNo: "SC-917946", date: "2026-10-27", cust: "Fulmani Devi", mobile: "-", service: "Pan Card", total: 150, paid: 150, due: 0, mode: "Cash" }
+        ];
+
+        if (!localStorage.getItem('csc_entries')) localStorage.setItem('csc_entries', JSON.stringify(INITIAL_ENTRIES));
+        if (!localStorage.getItem('csc_khata_entries')) localStorage.setItem('csc_khata_entries', JSON.stringify(INITIAL_KHATA));
+        if (!localStorage.getItem('csc_doc_works')) localStorage.setItem('csc_doc_works', JSON.stringify(INITIAL_DOCS));
+        if (!localStorage.getItem('csc_bills')) localStorage.setItem('csc_bills', JSON.stringify(INITIAL_BILLS));
+        if (!localStorage.getItem('csc_cash_config')) localStorage.setItem('csc_cash_config', JSON.stringify({ openingCash: 50382, openingPhonePe: 0, openingWallet: 0 }));
+        if (!localStorage.getItem('csc_security_pin')) localStorage.setItem('csc_security_pin', '2180');
+
+        let currentFilter = 'today';
+        let currentExpFilter = 'today';
+        let customSelectedMonth = '';
+        let isUnlocked = false;
+        let pendingAction = null;
+        let isSyncing = false;
+        let liveCalculatedCash = 0;
+
+        // Gmail Drive Sync State
+        const GMAIL_DRIVE_FILENAME = 'solution_center_hisab_data.json';
+        const GMAIL_SCOPES = 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/drive.appdata';
+        let googleTokenClient = null;
+        let gmailAccessToken = sessionStorage.getItem('csc_gmail_token') || '';
+        let gmailTokenExpiry = Number(sessionStorage.getItem('csc_gmail_token_exp') || '0');
+        let gmailDriveFileId = sessionStorage.getItem('csc_gmail_drive_file_id') || '';
+        let pendingLoginAfterGmail = false;
+        let drivePushTimer = null;
+        let isDrivePushing = false;
+        let deferredPwaPrompt = null;
+
+        function getFormattedDate(d) { return d.toISOString().split('T')[0]; }
+        const todayDate = getFormattedDate(new Date());
+        const yesterdayObj = new Date();
+        yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+        const yesterdayDate = getFormattedDate(yesterdayObj);
+        const currentMonth = todayDate.substring(0, 7);
+
+        // Register Service Worker (PWABuilder APK ke liye zaroori)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            const btn = document.getElementById('btnTriggerPwaInstall');
+            if (btn) btn.style.display = 'block';
+        });
+
+        async function installPwaApp() {
+            if (!deferredPwaPrompt) return alert("Browser menu (⋮) se 'Install App' ya 'Add to Home Screen' chunein.");
+            deferredPwaPrompt.prompt();
+            await deferredPwaPrompt.userChoice;
+            deferredPwaPrompt = null;
+            document.getElementById('btnTriggerPwaInstall').style.display = 'none';
+        }
+
+        function getCloudUrl() { return (localStorage.getItem('csc_cloud_url') || '').trim(); }
+
+        function getGoogleClientId() {
+            const metaEl = document.getElementById('metaGoogleClientId');
+            const metaVal = metaEl ? (metaEl.getAttribute('content') || '').trim() : '';
+            return (localStorage.getItem('csc_google_client_id') || metaVal || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
+        }
+
+        function setGoogleClientId(cid) {
+            const clean = (cid || '').trim();
+            localStorage.setItem('csc_google_client_id', clean);
+            const metaEl = document.getElementById('metaGoogleClientId');
+            if (metaEl) metaEl.setAttribute('content', clean);
+            const inp = document.getElementById('googleClientIdInput');
+            if (inp) inp.value = clean;
+            googleTokenClient = null;
+        }
+
+        function getGmailUser() {
+            try { return JSON.parse(sessionStorage.getItem('csc_gmail_user') || 'null'); }
+            catch(e) { return null; }
+        }
+
+        function isGmailTokenValid() {
+            return Boolean(gmailAccessToken && Date.now() < (gmailTokenExpiry - 30000));
+        }
+
+        function isGmailConnected() {
+            return Boolean(getGmailUser() && gmailAccessToken);
+        }
+
+        function markLocalModified() {
+            localStorage.setItem('csc_user_modified', 'true');
+            localStorage.setItem('csc_local_updated_at', String(Date.now()));
+        }
+
+        function getDeletedIds() {
+            try { return JSON.parse(localStorage.getItem('csc_deleted_ids') || '[]'); }
+            catch(e) { return []; }
+        }
+
+        function recordDeletedId(id) {
+            if (!id) return;
+            const list = getDeletedIds();
+            if (!list.includes(id)) {
+                list.push(id);
+                if (list.length > 500) list.splice(0, list.length - 500);
+                localStorage.setItem('csc_deleted_ids', JSON.stringify(list));
+            }
+            markLocalModified();
+        }
+
+        // ================= PRINT HELPER =================
+        function printElement(elId) {
+            document.querySelectorAll('.print-target').forEach(el => el.classList.remove('print-target'));
+            const target = document.getElementById(elId);
+            if (!target) return;
+            target.classList.add('print-target');
+            document.body.classList.add('printing-mode');
+            window.print();
+        }
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-mode');
+            document.querySelectorAll('.print-target').forEach(el => el.classList.remove('print-target'));
+        });
+
+        // ================= GMAIL LOGIN & GOOGLE DRIVE SYNC =================
+        function initGoogleTokenClient(clientId) {
+            if (!window.google || !google.accounts || !google.accounts.oauth2) return null;
+            googleTokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: clientId,
+                scope: GMAIL_SCOPES,
+                callback: async (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        const errBox = document.getElementById('errorText');
+                        if (errBox) errBox.style.display = 'none';
+                        gmailAccessToken = tokenResponse.access_token;
+                        const expiresInSec = Number(tokenResponse.expires_in || 3500);
+                        gmailTokenExpiry = Date.now() + (expiresInSec * 1000);
+                        sessionStorage.setItem('csc_gmail_token', gmailAccessToken);
+                        sessionStorage.setItem('csc_gmail_token_exp', String(gmailTokenExpiry));
+                        await onGmailTokenReceived();
+                    } else {
+                        const errBox = document.getElementById('errorText');
+                        if (errBox) errBox.style.display = 'block';
+                        showToast("❌ Gmail login cancel ya fail ho gaya!", true);
+                    }
+                },
+                error_callback: (err) => {
+                    const errBox = document.getElementById('errorText');
+                    if (errBox) {
+                        errBox.innerText = "❌ Gmail Login Error: " + (err && err.type ? err.type : "Popup block hua ya Origin add nahi hai");
+                        errBox.style.display = 'block';
+                    }
+                    showToast("❌ Gmail Auth Error: " + (err && err.type ? err.type : "Popup blocked ya Client ID galat hai"), true);
+                }
+            });
+            return googleTokenClient;
+        }
+
+        function startGmailLogin(fromLoginScreen = false) {
+            pendingLoginAfterGmail = fromLoginScreen;
+            const cid = getGoogleClientId();
+
+            if (!cid || window.location.protocol === 'file:') {
+                openGmailSetupModal(cid);
+                return;
+            }
+            if (!window.google || !google.accounts || !google.accounts.oauth2) {
+                showToast("⏳ Google Sign-In load ho raha hai, internet check karke 2 second baad try karein.", true);
+                return;
+            }
+            const client = googleTokenClient || initGoogleTokenClient(cid);
+            if (!client) {
+                showToast("❌ Google OAuth initialize nahi ho paya.", true);
+                return;
+            }
+            const currentGmail = getGmailUser();
+            client.requestAccessToken({ prompt: currentGmail ? 'select_account' : 'consent' });
+        }
+
+        function openGmailSetupModal(existingCid = '') {
+            document.getElementById('modalGoogleClientIdInput').value = existingCid || getGoogleClientId();
+            document.getElementById('modalOriginDisplay').innerText = window.location.origin || 'https://your-site.netlify.app';
+            document.getElementById('fileProtocolWarn').style.display = (window.location.protocol === 'file:') ? 'block' : 'none';
+            document.getElementById('gmailSetupModal').style.display = 'flex';
+        }
+        function closeGmailSetupModal() { document.getElementById('gmailSetupModal').style.display = 'none'; }
+
+        function saveClientIdAndLogin() {
+            const val = document.getElementById('modalGoogleClientIdInput').value.trim();
+            if (!val || !val.includes('.apps.googleusercontent.com')) return alert("Sahi Google OAuth Client ID dalein!");
+            setGoogleClientId(val);
+            closeGmailSetupModal();
+            startGmailLogin(pendingLoginAfterGmail);
+        }
+
+        function saveGoogleClientIdFromSettings() {
+            const val = document.getElementById('googleClientIdInput').value.trim();
+            if (!val || !val.includes('.apps.googleusercontent.com')) return alert("Sahi Google OAuth Client ID dalein!");
+            setGoogleClientId(val);
+            showToast("✅ Google Client ID save ho gaya!");
+        }
+
+        async function onGmailTokenReceived() {
+            try {
+                const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                    headers: { 'Authorization': 'Bearer ' + gmailAccessToken }
+                });
+                if (!res.ok) throw new Error("User profile fetch failed");
+                const profile = await res.json();
+
+                const prevGmail = localStorage.getItem('csc_active_gmail') || '';
+                const newGmail = (profile.email || '').toLowerCase();
+
+                sessionStorage.setItem('csc_gmail_user', JSON.stringify({
+                    email: newGmail,
+                    name: profile.name || newGmail,
+                    picture: profile.picture || ''
+                }));
+
+                const switchedAccount = Boolean(prevGmail && prevGmail !== newGmail);
+                if (switchedAccount) {
+                    gmailDriveFileId = '';
+                    sessionStorage.removeItem('csc_gmail_drive_file_id');
+                    localStorage.removeItem('csc_user_modified');
+                    localStorage.removeItem('csc_deleted_ids');
+                }
+                localStorage.setItem('csc_active_gmail', newGmail);
+
+                if (pendingLoginAfterGmail || sessionStorage.getItem('csc_web_logged_in') !== 'true') {
+                    sessionStorage.setItem('csc_web_logged_in', 'true');
+                    enterMainSoftware();
+                }
+
+                updateGmailUI();
+                showToast(`✅ Gmail Connected: ${newGmail}. Data sync ho raha hai...`);
+                await syncFromGmailDrive(true, switchedAccount);
+            } catch (err) {
+                showToast("❌ Gmail profile error: " + err.message, true);
+            }
+        }
+
+        function updateGmailUI() {
+            const user = getGmailUser();
+            const statusEl = document.getElementById('gmailUserStatusText');
+            const subEl = document.getElementById('gmailUserSubText');
+            const avatarEl = document.getElementById('gmailUserAvatar');
+            const btnEl = document.getElementById('gmailConnectQuickBtn');
+            const settingsCard = document.getElementById('gmailSettingsCardStatus');
+
+            if (user && user.email) {
+                if (statusEl) statusEl.innerHTML = `🟢 Gmail Connected: <span style="color:#1a73e8;">${user.email}</span>`;
+                if (subEl) subEl.innerText = isGmailTokenValid()
+                    ? `Har change aapke Google Drive me auto-save ho raha hai`
+                    : `Session purana ho gaya — dubara sync karne ke liye Reconnect karein`;
+                if (avatarEl && user.picture) {
+                    avatarEl.src = user.picture;
+                    avatarEl.style.display = 'block';
+                }
+                if (btnEl) {
+                    btnEl.innerText = isGmailTokenValid() ? '🔄 Sync Gmail' : '🔑 Reconnect Gmail';
+                    btnEl.onclick = isGmailTokenValid() ? () => syncFromGmailDrive(true) : () => startGmailLogin(false);
+                }
+                if (settingsCard) {
+                    settingsCard.innerHTML = `🟢 Connected Gmail: <b>${user.email}</b> (${user.name || ''})<br><small style="color:#15803d;">Drive File: ${GMAIL_DRIVE_FILENAME}</small>`;
+                }
+            } else {
+                if (statusEl) statusEl.innerText = '📧 Gmail Drive Sync: Not Connected';
+                if (subEl) subEl.innerText = 'Sabhi device me data show karne ke liye Gmail connect karein';
+                if (avatarEl) avatarEl.style.display = 'none';
+                if (btnEl) {
+                    btnEl.innerText = '🔗 Gmail Connect Karein';
+                    btnEl.onclick = () => startGmailLogin(false);
+                }
+                if (settingsCard) {
+                    settingsCard.innerHTML = `⚪ Status: <b>Not Connected</b> (Gmail Connect button dabayein)`;
+                }
+            }
+        }
+
+        async function findGmailDriveFile() {
+            if (!isGmailTokenValid()) throw new Error("Gmail token expired");
+            const q = encodeURIComponent(`name='${GMAIL_DRIVE_FILENAME}' and trashed=false`);
+            const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=5`;
+            const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + gmailAccessToken } });
+            if (res.status === 401) throw new Error("TOKEN_EXPIRED");
+            if (!res.ok) throw new Error("Drive list error: " + res.status);
+            const data = await res.json();
+            if (data.files && data.files.length > 0) {
+                gmailDriveFileId = data.files[0].id;
+                sessionStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
+                return data.files[0];
+            }
+            return null;
+        }
+
+        function buildAllAppPayload() {
+            return {
+                appName: "SolutionCenter_CSC_Hisab",
+                gmailOwner: (getGmailUser() || {}).email || localStorage.getItem('csc_active_gmail') || '',
+                lastUpdated: Number(localStorage.getItem('csc_local_updated_at') || Date.now()),
+                deletedIds: getDeletedIds(),
+                entries: getEntries(),
+                khata: getKhataEntries(),
+                bills: getSavedBills(),
+                expenses: getExpenses(),
+                docWorks: getDocWorks(),
+                bcRegister: getBcRegister(),
+                renewals: getRenewals(),
+                cashConfig: getCashSettings(),
+                services: getServices(),
+                serviceRates: getServiceRates(),
+                securityPin: getAppPin(),
+                upiId: getCenterUpi()
+            };
+        }
+
+        function applyCloudPayloadToLocal(cloudData, replaceCompletely = false) {
+            const mergedDeleted = Array.from(new Set([
+                ...(replaceCompletely ? [] : getDeletedIds()),
+                ...(Array.isArray(cloudData.deletedIds) ? cloudData.deletedIds : [])
+            ])).slice(-500);
+            localStorage.setItem('csc_deleted_ids', JSON.stringify(mergedDeleted));
+            const deletedSet = new Set(mergedDeleted);
+
+            if (replaceCompletely) {
+                if (Array.isArray(cloudData.entries)) localStorage.setItem('csc_entries', JSON.stringify(cloudData.entries.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(cloudData.docWorks.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(cloudData.khata.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.bills)) localStorage.setItem('csc_bills', JSON.stringify(cloudData.bills.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(cloudData.expenses.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.bcRegister)) localStorage.setItem('csc_bc_register', JSON.stringify(cloudData.bcRegister.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.renewals)) localStorage.setItem('csc_renewals', JSON.stringify(cloudData.renewals.filter(x => !deletedSet.has(x.id))));
+            } else {
+                if (Array.isArray(cloudData.entries)) localStorage.setItem('csc_entries', JSON.stringify(mergeLists(getEntries(), cloudData.entries, deletedSet)));
+                if (Array.isArray(cloudData.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(mergeLists(getDocWorks(), cloudData.docWorks, deletedSet)));
+                if (Array.isArray(cloudData.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(mergeLists(getKhataEntries(), cloudData.khata, deletedSet)));
+                if (Array.isArray(cloudData.bills)) localStorage.setItem('csc_bills', JSON.stringify(mergeLists(getSavedBills(), cloudData.bills, deletedSet)));
+                if (Array.isArray(cloudData.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(mergeLists(getExpenses(), cloudData.expenses, deletedSet)));
+                if (Array.isArray(cloudData.bcRegister)) localStorage.setItem('csc_bc_register', JSON.stringify(mergeLists(getBcRegister(), cloudData.bcRegister, deletedSet)));
+                if (Array.isArray(cloudData.renewals)) localStorage.setItem('csc_renewals', JSON.stringify(mergeLists(getRenewals(), cloudData.renewals, deletedSet)));
+            }
+
+            if (cloudData.cashConfig && typeof cloudData.cashConfig === 'object') {
+                localStorage.setItem('csc_cash_config', JSON.stringify(cloudData.cashConfig));
+            }
+            if (cloudData.serviceRates && typeof cloudData.serviceRates === 'object') {
+                localStorage.setItem('csc_service_rates', JSON.stringify(cloudData.serviceRates));
+            }
+            if (Array.isArray(cloudData.services) && cloudData.services.length > 0) {
+                localStorage.setItem('csc_custom_services', JSON.stringify(cloudData.services));
+                loadServicesUI();
+            }
+            if (cloudData.securityPin) localStorage.setItem('csc_security_pin', cloudData.securityPin);
+            if (cloudData.upiId) localStorage.setItem('csc_upi_id', cloudData.upiId);
+            if (cloudData.lastUpdated) localStorage.setItem('csc_local_updated_at', String(cloudData.lastUpdated));
+
+            loadServicesUI();
+            refreshApp();
+            renderKhataList();
+            renderBillsHistory();
+            renderExpensesList();
+            renderDocWorkList();
+            renderBcRegister();
+            renderRenewalsList();
+        }
+
+        async function saveToGmailDrive(showToastMsg = false) {
+            if (!isGmailConnected()) return false;
+            if (!isGmailTokenValid()) { updateGmailUI(); return false; }
+            if (isDrivePushing) return false;
+            isDrivePushing = true;
+
+            const badge = document.getElementById('syncStatusBadge');
+            if (badge) { badge.innerText = "⏳ Saving..."; badge.classList.add('syncing'); }
+
+            try {
+                if (!gmailDriveFileId) await findGmailDriveFile();
+                const payloadStr = JSON.stringify(buildAllAppPayload());
+
+                let res;
+                if (gmailDriveFileId) {
+                    res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${gmailDriveFileId}?uploadType=media`, {
+                        method: 'PATCH',
+                        headers: { 'Authorization': 'Bearer ' + gmailAccessToken, 'Content-Type': 'application/json' },
+                        body: payloadStr
+                    });
+                } else {
+                    const boundary = 'csc_drive_boundary_' + Date.now();
+                    const metadata = JSON.stringify({ name: GMAIL_DRIVE_FILENAME, parents: ['appDataFolder'], mimeType: 'application/json' });
+                    const multipartBody = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payloadStr}\r\n--${boundary}--`;
+                    res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + gmailAccessToken, 'Content-Type': `multipart/related; boundary=${boundary}` },
+                        body: multipartBody
+                    });
+                }
+
+                if (res.status === 401) {
+                    gmailTokenExpiry = 0;
+                    sessionStorage.setItem('csc_gmail_token_exp', '0');
+                    updateGmailUI();
+                    throw new Error("Gmail session expire ho gaya, dubara Connect karein.");
+                }
+                if (!res.ok) throw new Error("Drive Save HTTP " + res.status);
+                const savedMeta = await res.json();
+                if (savedMeta && savedMeta.id) {
+                    gmailDriveFileId = savedMeta.id;
+                    sessionStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
+                }
+
+                onSyncSuccess("Gmail Drive");
+                if (showToastMsg) showToast("☁️ Saara data Gmail (Google Drive) me save ho gaya!");
+                return true;
+            } catch (err) {
+                if (showToastMsg) showToast("❌ Gmail Drive Save Error: " + err.message, true);
+                return false;
+            } finally {
+                isDrivePushing = false;
+            }
+        }
+
+        async function syncFromGmailDrive(showPrompt = false, forceReplace = false) {
+            if (!isGmailConnected() || !isGmailTokenValid()) { updateGmailUI(); return false; }
+
+            const badge = document.getElementById('syncStatusBadge');
+            if (badge) { badge.innerText = "⏳ Syncing..."; badge.classList.add('syncing'); }
+
+            try {
+                const fileMeta = await findGmailDriveFile();
+                if (!fileMeta) {
+                    await saveToGmailDrive(false);
+                    onSyncSuccess("Gmail Drive");
+                    if (showPrompt) showToast("✅ Naya Gmail Drive backup ban gaya!");
+                    return true;
+                }
+
+                const mediaRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileMeta.id}?alt=media`, {
+                    headers: { 'Authorization': 'Bearer ' + gmailAccessToken }
+                });
+                if (!mediaRes.ok) throw new Error("Drive read error: " + mediaRes.status);
+                const cloudData = await mediaRes.json();
+
+                const isFreshBrowser = localStorage.getItem('csc_user_modified') !== 'true';
+                const shouldReplace = forceReplace || isFreshBrowser;
+
+                applyCloudPayloadToLocal(cloudData, shouldReplace);
+
+                if (!shouldReplace) {
+                    await saveToGmailDrive(false);
+                } else {
+                    localStorage.setItem('csc_user_modified', 'true');
+                }
+
+                onSyncSuccess("Gmail Drive");
+                if (showPrompt) showToast("✅ Gmail se saara data sync ho gaya!");
+                return true;
+            } catch (err) {
+                if (showPrompt) showToast("❌ Gmail Sync Error: " + err.message, true);
+                return false;
+            }
+        }
+
+        function forcePushGmailDrive() {
+            if (!isGmailConnected() || !isGmailTokenValid()) return startGmailLogin(false);
+            markLocalModified();
+            saveToGmailDrive(true);
+        }
+
+        function forcePullGmailDrive() {
+            if (!isGmailConnected() || !isGmailTokenValid()) return startGmailLogin(false);
+            syncFromGmailDrive(true, true);
+        }// ================= GMAIL-ONLY LOGIN & LOGOUT =================
+        function enterMainSoftware() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainSoftware').style.display = 'flex';
+            isUnlocked = true;
+            updateLockBadge();
+            updateGmailUI();
+            refreshApp();
+            renderRenewalsList();
+        }
+
+        function logoutWebsite() {
+            if (confirm("Kya aap Gmail account se Logout karna chahte hain?")) {
+                sessionStorage.removeItem('csc_web_logged_in');
+                sessionStorage.removeItem('csc_gmail_token');
+                sessionStorage.removeItem('csc_gmail_token_exp');
+                sessionStorage.removeItem('csc_gmail_user');
+                sessionStorage.removeItem('csc_gmail_drive_file_id');
+                gmailAccessToken = ''; gmailTokenExpiry = 0; gmailDriveFileId = '';
+                isUnlocked = false;
+                document.getElementById('mainSoftware').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                const errBox = document.getElementById('errorText');
+                if (errBox) errBox.style.display = 'none';
+                showToast("🚪 Gmail se Logout ho gaya!");
+            }
+        }
+
+        // TOAST
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastBox');
+            toast.innerText = msg;
+            toast.style.background = isError ? "#c62828" : "#2e7d32";
+            toast.style.display = "block";
+            setTimeout(() => toast.style.opacity = "1", 50);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                setTimeout(() => toast.style.display = "none", 300);
+            }, 3500);
+        }
+
+        // TABS NAVIGATION
+        const tabsContainer = document.getElementById('tabsScrollContainer');
+        function scrollTabs(amt) { tabsContainer.scrollBy({ left: amt, behavior: 'smooth' }); }
+
+        function switchTabById(tabId) {
+            const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+            switchTab({ currentTarget: btn }, tabId);
+            if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+
+        function switchTab(e, tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(e && e.currentTarget) e.currentTarget.classList.add('active');
+            if(tabId === 'khataTab') renderKhataList();
+            if(tabId === 'billTab') renderBillsHistory();
+            if(tabId === 'expenseTab') renderExpensesList();
+            if(tabId === 'bcTab') renderBcRegister();
+            if(tabId === 'renewalTab') renderRenewalsList();
+            if(tabId === 'custSearchTab') renderGlobalCustomerSearch();
+            if(tabId === 'docWorkTab') { renderDocWorkList(); syncAllCloudNow(false); }
+            if(tabId === 'backupTab') {
+                document.getElementById('sheetUrlInput').value = getCloudUrl();
+                document.getElementById('centerUpiId').value = getCenterUpi();
+                document.getElementById('googleClientIdInput').value = getGoogleClientId();
+                document.getElementById('currentOriginDisplay').innerText = window.location.origin || 'https://your-site.netlify.app';
+                updateGmailUI();
+            }
+        }
+
+        // ================= SMART DATA MERGE ENGINE =================
+        function mergeLists(localList, cloudList, deletedSet = new Set()) {
+            const map = new Map();
+            if (Array.isArray(cloudList)) {
+                cloudList.forEach(item => {
+                    if (item && item.id && !deletedSet.has(item.id)) map.set(item.id, item);
+                });
+            }
+            if (Array.isArray(localList)) {
+                localList.forEach(item => {
+                    if (item && item.id && !deletedSet.has(item.id)) {
+                        if (!map.has(item.id)) map.set(item.id, item);
+                        else {
+                            const cItem = map.get(item.id);
+                            if ((item.updatedAt || 0) >= (cItem.updatedAt || 0)) map.set(item.id, item);
+                        }
+                    }
+                });
+            }
+            return Array.from(map.values()).sort((a,b) => (b.id || 0) - (a.id || 0));
+        }
+
+        // ================= GETTERS / SETTERS =================
+        function getEntries() { return JSON.parse(localStorage.getItem('csc_entries') || '[]'); }
+        function saveEntries(e) { markLocalModified(); localStorage.setItem('csc_entries', JSON.stringify(e)); refreshApp(); pushAllToCloud(); }
+
+        function getKhataEntries() { return JSON.parse(localStorage.getItem('csc_khata_entries') || '[]'); }
+        function saveKhataEntries(k) { markLocalModified(); localStorage.setItem('csc_khata_entries', JSON.stringify(k)); renderKhataList(); pushAllToCloud(); }
+
+        function getSavedBills() { return JSON.parse(localStorage.getItem('csc_bills') || '[]'); }
+        function saveBillRecord(b) { markLocalModified(); const bills = getSavedBills(); bills.unshift(b); localStorage.setItem('csc_bills', JSON.stringify(bills)); renderBillsHistory(); pushAllToCloud(); }
+
+        function getExpenses() { return JSON.parse(localStorage.getItem('csc_expenses') || '[]'); }
+        function saveExpenses(exp) { markLocalModified(); localStorage.setItem('csc_expenses', JSON.stringify(exp)); renderExpensesList(); refreshApp(); pushAllToCloud(); }
+
+        function getDocWorks() { return JSON.parse(localStorage.getItem('csc_doc_works') || '[]'); }
+        function saveDocWorks(dw) { markLocalModified(); localStorage.setItem('csc_doc_works', JSON.stringify(dw)); renderDocWorkList(); pushAllToCloud(); }
+
+        function getBcRegister() { return JSON.parse(localStorage.getItem('csc_bc_register') || '[]'); }
+        function saveBcRegister(bc) { markLocalModified(); localStorage.setItem('csc_bc_register', JSON.stringify(bc)); renderBcRegister(); pushAllToCloud(); }
+
+        function getRenewals() { return JSON.parse(localStorage.getItem('csc_renewals') || '[]'); }
+        function saveRenewals(rn) { markLocalModified(); localStorage.setItem('csc_renewals', JSON.stringify(rn)); renderRenewalsList(); pushAllToCloud(); }
+
+        function getCashSettings() { return JSON.parse(localStorage.getItem('csc_cash_config') || '{"openingCash":50382,"openingPhonePe":0,"openingWallet":0}'); }
+        function saveCashSettings(cfg) { markLocalModified(); localStorage.setItem('csc_cash_config', JSON.stringify(cfg)); refreshApp(); pushAllToCloud(); }
+
+        function getServiceRates() { return JSON.parse(localStorage.getItem('csc_service_rates') || '{}'); }
+        function saveServiceRates(rates) { markLocalModified(); localStorage.setItem('csc_service_rates', JSON.stringify(rates)); loadServicesUI(); pushAllToCloud(); }
+
+        function getCenterUpi() { return localStorage.getItem('csc_upi_id') || centerDetails.defaultUpi; }
+        async function saveCenterUpi() {
+            const val = document.getElementById('centerUpiId').value.trim();
+            if(!val) return alert("UPI ID dalein!");
+            markLocalModified();
+            localStorage.setItem('csc_upi_id', val);
+            await pushAllToCloud();
+            showToast("✅ UPI ID Save ho gayi!");
+        }
+
+        // ================= SERVICES & AUTO RATE =================
+        function getServices() { return JSON.parse(localStorage.getItem('csc_custom_services') || JSON.stringify(defaultServices)); }
+        async function saveServices(s) { 
+            markLocalModified();
+            localStorage.setItem('csc_custom_services', JSON.stringify(s)); 
+            loadServicesUI(); 
+            await pushAllToCloud();
+        }
+        function loadServicesUI() {
+            const s = getServices();
+            const rates = getServiceRates();
+            const sel = document.getElementById('serviceSelect');
+            if (sel) {
+                const curVal = sel.value;
+                sel.innerHTML = '<option value="">-- Service Chunein --</option>';
+                s.forEach(x => {
+                    const r = Number(rates[x] || 0);
+                    sel.innerHTML += `<option value="${x}">${x}${r > 0 ? ' (₹' + r + ')' : ''}</option>`;
+                });
+                if (curVal) sel.value = curVal;
+            }
+            const editSel = document.getElementById('editEntryService');
+            if (editSel) {
+                editSel.innerHTML = '';
+                s.forEach(x => editSel.innerHTML += `<option value="${x}">${x}</option>`);
+            }
+            const cont = document.getElementById('servicesListContainer');
+            if (cont) {
+                cont.innerHTML = '';
+                s.forEach((x, i) => {
+                    const r = Number(rates[x] || 0);
+                    cont.innerHTML += `
+                        <div class="service-item">
+                            <div style="flex:1;">
+                                <b>${x}</b><br>
+                                <small style="color:${r > 0 ? '#15803d' : '#64748b'};">${r > 0 ? 'Fix Rate: ₹' + r : 'Variable Rate'}</small>
+                            </div>
+                            <div style="display:flex; gap:5px; align-items:center;">
+                                <button class="btn-edit" onclick="editServiceRate(${i})">₹ Rate</button>
+                                <button class="btn-del" onclick="deleteService(${i})">Delete</button>
+                            </div>
+                        </div>`;
+                });
+            }
+        }
+        function onServiceSelectedAutoFill() {
+            const txType = document.getElementById('txTypeSelect').value;
+            const srv = document.getElementById('serviceSelect').value;
+            if (txType === 'NORMAL' && srv) {
+                const rates = getServiceRates();
+                const r = Number(rates[srv] || 0);
+                if (r > 0) document.getElementById('entryAmount').value = r;
+            }
+        }
+        async function addNewService() {
+            const val = document.getElementById('newServiceName').value.trim();
+            const rate = parseFloat(document.getElementById('newServiceRate').value) || 0;
+            if(!val) return alert("Service ka naam dalein!");
+            let s = getServices();
+            if(s.includes(val)) return alert("Yeh service pehle se list me hai!");
+            s.push(val);
+            if (rate > 0) {
+                const rates = getServiceRates();
+                rates[val] = rate;
+                localStorage.setItem('csc_service_rates', JSON.stringify(rates));
+            }
+            await saveServices(s);
+            document.getElementById('newServiceName').value = '';
+            document.getElementById('newServiceRate').value = '0';
+            showToast("✅ Nayi service save ho gayi!");
+        }
+        function editServiceRate(i) {
+            const s = getServices();
+            const srvName = s[i];
+            const rates = getServiceRates();
+            const curRate = rates[srvName] || 0;
+            const input = prompt(`"${srvName}" ka Fix Rate (₹) dalein (0 = Auto-fill band):`, curRate);
+            if (input === null) return;
+            const num = parseFloat(input) || 0;
+            if (num > 0) rates[srvName] = num;
+            else delete rates[srvName];
+            saveServiceRates(rates);
+            showToast(`✅ "${srvName}" ka rate update ho gaya!`);
+        }
+        async function deleteService(i) {
+            let s = getServices();
+            if(confirm(`"${s[i]}" ko delete karein?`)) { 
+                const rates = getServiceRates();
+                delete rates[s[i]];
+                localStorage.setItem('csc_service_rates', JSON.stringify(rates));
+                s.splice(i, 1); 
+                await saveServices(s); 
+                showToast("🗑️ Service delete ho gayi!");
+            }
+        }
+
+        // ================= CLOUD SYNC ENGINE =================
+        function requestCloud(url, params = {}) {
+            return new Promise((resolve, reject) => {
+                const callbackName = 'csc_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const timeout = setTimeout(() => {
+                    cleanup();
+                    const q = new URLSearchParams(params).toString();
+                    fetch(url + (url.includes('?') ? '&' : '?') + q, { method: 'GET', redirect: 'follow' })
+                        .then(r => r.json()).then(d => resolve(d)).catch(() => reject(new Error("Timeout (10s): Connection failed.")));
+                }, 10000);
+                function cleanup() { clearTimeout(timeout); if (window[callbackName]) delete window[callbackName]; const el = document.getElementById(callbackName); if (el) el.remove(); }
+                window[callbackName] = function(data) { cleanup(); resolve(data); };
+                const script = document.createElement('script');
+                script.id = callbackName;
+                const query = new URLSearchParams({ ...params, callback: callbackName, _t: Date.now() }).toString();
+                script.src = url + (url.includes('?') ? '&' : '?') + query;
+                script.onerror = function() {
+                    cleanup();
+                    const q = new URLSearchParams(params).toString();
+                    fetch(url + (url.includes('?') ? '&' : '?') + q, { method: 'GET', redirect: 'follow' })
+                        .then(r => r.json()).then(d => resolve(d)).catch(err => reject(new Error("Apps Script URL galat hai ya 'Anyone' permission nahi hai.")));
+                };
+                document.body.appendChild(script);
+            });
+        }
+
+        async function testAndSaveCloudConnection() {
+            const rawUrl = document.getElementById('sheetUrlInput').value.trim();
+            const resTxt = document.getElementById('testResultMsg');
+            resTxt.style.display = 'block';
+            if (!rawUrl) { resTxt.style.background = "#ffebee"; resTxt.style.color = "#c62828"; resTxt.innerHTML = "❌ Kripya Google Apps Script Web App URL dalein!"; return; }
+            if (!rawUrl.startsWith("https://script.google.com/macros/s/")) { resTxt.style.background = "#ffebee"; resTxt.style.color = "#c62828"; resTxt.innerHTML = "❌ Galat Link! URL <code>https://script.google.com/macros/s/...</code> se shuru hona chahiye."; return; }
+            resTxt.style.background = "#fff8e1"; resTxt.style.color = "#e65100"; resTxt.innerHTML = "⏳ <b>Connecting...</b>";
+            try {
+                const data = await requestCloud(rawUrl, { action: "ping" });
+                if (data && data.status === "success") {
+                    localStorage.setItem('csc_cloud_url', rawUrl);
+                    resTxt.style.background = "#e8f5e9"; resTxt.style.color = "#1b5e20";
+                    resTxt.innerHTML = "✅ <b>Google Sheet Successfully Connect Ho Gayi!</b>";
+                    fetchLiveCloudData(false);
+                } else throw new Error(data ? data.message : "Response Error");
+            } catch(err) {
+                resTxt.style.background = "#ffebee"; resTxt.style.color = "#c62828";
+                resTxt.innerHTML = `❌ <b>Connect Nahi Ho Paya!</b><br>Karan: ${err.message}`;
+            }
+        }
+
+        async function pushAllToCloud() {
+            if (isGmailConnected()) {
+                clearTimeout(drivePushTimer);
+                drivePushTimer = setTimeout(() => { saveToGmailDrive(false); }, 350);
+            }
+            const url = getCloudUrl();
+            if (!url) return { success: isGmailConnected(), message: "No Sheet URL" };
+            
+            const badge = document.getElementById('syncStatusBadge');
+            badge.innerText = "⏳ Saving..."; badge.classList.add('syncing');
+            const payload = {
+                action: "saveAll",
+                entries: getEntries(), khata: getKhataEntries(), bills: getSavedBills(),
+                expenses: getExpenses(), docWorks: getDocWorks(),
+                cashConfig: getCashSettings(), services: getServices(),
+                securityPin: getAppPin(), upiId: getCenterUpi()
+            };
+            const payloadStr = JSON.stringify(payload);
+            try {
+                const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=saveAll', {
+                    method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payloadStr
+                });
+                if (res.ok) { onSyncSuccess("Cloud"); return { success: true }; }
+                throw new Error("POST failed");
+            } catch(err) {
+                try { await postViaHiddenForm(url, payloadStr); onSyncSuccess("Cloud"); return { success: true }; }
+                catch(e) { badge.innerText = "⚠️ Offline"; badge.classList.remove('syncing'); badge.style.background = "#dc3545"; return { success: false, message: err.message }; }
+            }
+        }
+
+        function postViaHiddenForm(url, payloadStr) {
+            return new Promise((resolve) => {
+                let frame = document.getElementById('csc_hidden_iframe');
+                if (!frame) { frame = document.createElement('iframe'); frame.id = 'csc_hidden_iframe'; frame.name = 'csc_hidden_iframe'; frame.style.display = 'none'; document.body.appendChild(frame); }
+                const form = document.createElement('form');
+                form.method = 'POST'; form.action = url + (url.includes('?') ? '&' : '?') + 'action=saveAll';
+                form.target = 'csc_hidden_iframe'; form.style.display = 'none';
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.name = 'data'; input.value = payloadStr;
+                form.appendChild(input); document.body.appendChild(form); form.submit();
+                setTimeout(() => { form.remove(); resolve(true); }, 1200);
+            });
+        }
+
+        function onSyncSuccess() {
+            const badge = document.getElementById('syncStatusBadge');
+            badge.innerText = "🟢 Synced"; badge.classList.remove('syncing'); badge.style.background = "#28a745";
+            document.getElementById('lastSyncedTime').innerText = "Live: " + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            document.getElementById('cloudStatusBar').classList.remove('offline');
+            const gUser = getGmailUser();
+            if (gUser && gUser.email) {
+                document.getElementById('cloudStatusText').innerText = `🟢 Online Connected (Gmail Drive Sync Active: ${gUser.email})`;
+            } else {
+                document.getElementById('cloudStatusText').innerText = "🟢 Online Connected (Google Sheet Live Sync Active)";
+            }
+        }
+
+        async function fetchLiveCloudData(showPrompt = false) {
+            const url = getCloudUrl();
+            const statusBar = document.getElementById('cloudStatusBar');
+            const statusText = document.getElementById('cloudStatusText');
+            const badge = document.getElementById('syncStatusBadge');
+
+            if (!url) {
+                if (isGmailConnected()) { onSyncSuccess(); }
+                else {
+                    statusText.innerText = "⚠️ Gmail ya Google Sheet abhi connect nahi hai (Data sirf is device me save hai).";
+                    statusBar.classList.add('offline');
+                    badge.innerText = "⚠️ Local Only"; badge.style.background = "#6c757d";
+                }
+                return;
+            }
+            if (isSyncing) return;
+            isSyncing = true;
+            badge.innerText = "⏳ Syncing..."; badge.classList.add('syncing');
+
+            try {
+                const data = await requestCloud(url);
+                if (data && data.status === "success") {
+                    const deletedSet = new Set(getDeletedIds());
+                    if (Array.isArray(data.entries)) localStorage.setItem('csc_entries', JSON.stringify(mergeLists(getEntries(), data.entries, deletedSet)));
+                    if (Array.isArray(data.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(mergeLists(getDocWorks(), data.docWorks, deletedSet)));
+                    if (Array.isArray(data.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(mergeLists(getKhataEntries(), data.khata, deletedSet)));
+                    if (Array.isArray(data.bills)) localStorage.setItem('csc_bills', JSON.stringify(mergeLists(getSavedBills(), data.bills, deletedSet)));
+                    if (Array.isArray(data.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(mergeLists(getExpenses(), data.expenses, deletedSet)));
+                    if (data.cashConfig && typeof data.cashConfig === 'object') localStorage.setItem('csc_cash_config', JSON.stringify(data.cashConfig));
+                    if (Array.isArray(data.services) && data.services.length > 0) { localStorage.setItem('csc_custom_services', JSON.stringify(data.services)); loadServicesUI(); }
+                    if (data.securityPin) localStorage.setItem('csc_security_pin', data.securityPin);
+                    if (data.upiId) localStorage.setItem('csc_upi_id', data.upiId);
+                    onSyncSuccess(); refreshApp(); renderKhataList(); renderBillsHistory(); renderExpensesList(); renderDocWorkList();
+                    if (showPrompt) showToast("✅ Sabhi data live sync ho gaye!");
+                } else throw new Error(data ? data.message : "Sync error");
+            } catch(e) {
+                if (!isGmailConnected()) {
+                    statusText.innerText = "⚠️ Local data active / Cloud offline";
+                    statusBar.classList.add('offline');
+                    badge.innerText = "⚠️ Offline"; badge.classList.remove('syncing'); badge.style.background = "#dc3545";
+                }
+                if (showPrompt) showToast("❌ Sync nahi ho paya: " + e.message, true);
+            } finally { isSyncing = false; }
+        }
+
+        async function syncAllCloudNow(showPrompt = false) {
+            if (isGmailConnected()) await syncFromGmailDrive(showPrompt);
+            if (getCloudUrl()) await fetchLiveCloudData(showPrompt && !isGmailConnected());
+            else if (!isGmailConnected() && showPrompt) startGmailLogin(false);
+        }
+
+        setInterval(() => {
+            if (isGmailConnected() && isGmailTokenValid()) syncFromGmailDrive(false);
+            if (getCloudUrl()) fetchLiveCloudData(false);
+        }, 30000);
+        window.addEventListener('focus', () => {
+            if (isGmailConnected() && isGmailTokenValid()) syncFromGmailDrive(false);
+            if (getCloudUrl()) fetchLiveCloudData(false);
+        });
+
+        // ================= DOWNLOAD HTML / CSV / JSON =================
+        function downloadHtmlSoftware() {
+            const cid = getGoogleClientId();
+            const metaEl = document.getElementById('metaGoogleClientId');
+            if (metaEl && cid) metaEl.setAttribute('content', cid);
+            const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `SolutionCenter_App_${todayDate}.html`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+            showToast("💻 SolutionCenter_App.html download ho gaya!");
+        }
+
+        function downloadCsvReport() {
+            requestAccess(() => {
+                const entries = getEntries();
+                if (entries.length === 0) return alert("Download karne ke liye koi hisab data nahi hai!");
+                let csv = "Date,Len-Den Type,Pay Mode,Service,Customer,Main Amount,Profit\n";
+                entries.forEach(e => {
+                    const row = [
+                        `"${e.date || ''}"`, `"${e.txType || 'NORMAL'}"`, `"${e.payMode || 'Cash'}"`,
+                        `"${(e.service || '').replace(/"/g, '""')}"`, `"${(e.cust || '').replace(/"/g, '""')}"`,
+                        `"${e.txMainAmount || 0}"`, `"${e.amount || 0}"`
+                    ];
+                    csv += row.join(",") + "\n";
+                });
+                const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `Hisab_Report_${todayDate}.csv`;
+                document.body.appendChild(a); a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+                showToast("📊 Excel (.csv) Report download ho gayi!");
+            });
+        }
+
+        function downloadBackup() {
+            const backupData = { center: centerDetails, backupDate: new Date().toISOString(), formattedDate: todayDate, ...buildAllAppPayload() };
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `SolutionCenter_Backup_${todayDate}.json`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+        }
+
+        function restoreBackup() {
+            const fileInput = document.getElementById('restoreFileInput');
+            if (!fileInput.files || fileInput.files.length === 0) return alert("Pehle .json backup file chunein!");
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    applyCloudPayloadToLocal(parsed, true);
+                    markLocalModified();
+                    await pushAllToCloud();
+                    showToast("🎉 Data Safalta se Restore Ho Gaya!");
+                } catch(err) { alert("File format sahi nahi hai!"); }
+            };
+            reader.readAsText(fileInput.files[0]);
+        }
+
+        // ================= DAILY HISAB + EDIT + NOTE CALCULATOR =================
+        function handleTxTypeChange(val) {
+            const grp = document.getElementById('mainAmountGroup');
+            const payGrp = document.getElementById('normalPayModeGroup');
+            const lbl = document.getElementById('mainAmountLabel');
+            const srv = document.getElementById('serviceSelect');
+            const pLbl = document.getElementById('profitLabel');
+
+            if(val === 'NORMAL') {
+                grp.style.display = 'none';
+                payGrp.style.display = 'block';
+                pLbl.innerText = "Aapki Kamai (Profit ₹)";
+            } else if(val === 'PHONEPE_TO_CASH') {
+                grp.style.display = 'block';
+                payGrp.style.display = 'none';
+                lbl.innerText = "PhonePe Amount (Cash Diya ₹):";
+                pLbl.innerText = "Commission (₹):";
+                srv.value = "PhonePe ➔ Cash Liya";
+            } else if(val === 'CASH_TO_PHONEPE') {
+                grp.style.display = 'block';
+                payGrp.style.display = 'none';
+                lbl.innerText = "Cash Amount (PhonePe Bheja ₹):";
+                pLbl.innerText = "Commission (₹):";
+                srv.value = "Cash Diya ➔ PhonePe Kiya";
+            } else if(val === 'AEPS_WITHDRAWAL') {
+                grp.style.display = 'block';
+                payGrp.style.display = 'none';
+                lbl.innerText = "AEPS Nikasi Amount (₹):";
+                pLbl.innerText = "Commission (₹):";
+                srv.value = "AEPS / Cash Withdrawal";
+            }
+        }
+
+        document.getElementById('entryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('entryDate').value || todayDate;
+            const txType = document.getElementById('txTypeSelect').value;
+            const payMode = txType === 'NORMAL' ? (document.getElementById('entryPayMode').value || 'Cash') : 'Cash';
+            const service = document.getElementById('serviceSelect').value;
+            const cust = document.getElementById('custName').value.trim() || 'General';
+            const txMainAmount = parseFloat(document.getElementById('txMainAmount').value) || 0;
+            const amount = parseFloat(document.getElementById('entryAmount').value) || 0;
+
+            let entries = getEntries();
+            entries.unshift({ id: Date.now(), date, txType, payMode, service, cust, amount, txMainAmount, updatedAt: Date.now() });
+            saveEntries(entries);
+
+            document.getElementById('custName').value = '';
+            document.getElementById('entryAmount').value = '';
+            document.getElementById('txMainAmount').value = '';
+            showToast("✅ Entry Save ho gayi!");
+        });
+
+        function openEditEntryModal(id) {
+            const item = getEntries().find(x => x.id === id);
+            if (!item) return;
+            loadServicesUI();
+            document.getElementById('editEntryId').value = item.id;
+            document.getElementById('editEntryDate').value = item.date || todayDate;
+            document.getElementById('editEntryService').value = item.service || 'Other';
+            document.getElementById('editEntryCust').value = item.cust || '';
+            document.getElementById('editEntryMainAmt').value = item.txMainAmount || 0;
+            document.getElementById('editEntryAmount').value = item.amount || 0;
+            document.getElementById('editEntryPayMode').value = item.payMode || 'Cash';
+
+            const isNormal = (item.txType || 'NORMAL') === 'NORMAL';
+            document.getElementById('editMainAmtGroup').style.display = isNormal ? 'none' : 'block';
+            document.getElementById('editPayModeGroup').style.display = isNormal ? 'block' : 'none';
+            document.getElementById('editEntryModal').style.display = 'flex';
+        }
+        function closeEditEntryModal() { document.getElementById('editEntryModal').style.display = 'none'; }
+
+        function saveEditedEntry() {
+            const id = Number(document.getElementById('editEntryId').value);
+            let entries = getEntries().map(item => {
+                if (item.id === id) {
+                    const isNormal = (item.txType || 'NORMAL') === 'NORMAL';
+                    return {
+                        ...item,
+                        date: document.getElementById('editEntryDate').value || todayDate,
+                        service: document.getElementById('editEntryService').value,
+                        cust: document.getElementById('editEntryCust').value.trim() || 'General',
+                        txMainAmount: isNormal ? 0 : (parseFloat(document.getElementById('editEntryMainAmt').value) || 0),
+                        amount: parseFloat(document.getElementById('editEntryAmount').value) || 0,
+                        payMode: isNormal ? document.getElementById('editEntryPayMode').value : 'Cash',
+                        updatedAt: Date.now()
+                    };
+                }
+                return item;
+            });
+            saveEntries(entries);
+            closeEditEntryModal();
+            showToast("✅ Entry update ho gayi!");
+        }
+
+        function deleteEntry(id) {
+            requestAccess(() => {
+                if(confirm("Yeh entry delete karein?")) {
+                    recordDeletedId(id);
+                    saveEntries(getEntries().filter(x => x.id !== id));
+                    showToast("🗑️ Entry delete ho gayi!");
+                }
+            });
+        }
+
+        function openNoteCalcModal() {
+            document.getElementById('calcExpectedCash').innerText = '₹' + liveCalculatedCash.toLocaleString('en-IN');
+            calcNotesTotal();
+            document.getElementById('noteCalcModal').style.display = 'flex';
+        }
+        function closeNoteCalcModal() { document.getElementById('noteCalcModal').style.display = 'none'; }
+        function resetNoteCalc() {
+            ['500','200','100','50','20','10','Coins'].forEach(k => document.getElementById('note'+k).value = '');
+            calcNotesTotal();
+        }
+        function calcNotesTotal() {
+            const denoms = [500, 200, 100, 50, 20, 10];
+            let total = 0;
+            denoms.forEach(d => {
+                const cnt = parseInt(document.getElementById('note'+d).value || '0', 10) || 0;
+                const sub = cnt * d;
+                total += sub;
+                document.getElementById('sub'+d).innerText = '₹' + sub.toLocaleString('en-IN');
+            });
+            const coins = parseFloat(document.getElementById('noteCoins').value || '0') || 0;
+            total += coins;
+            document.getElementById('subCoins').innerText = '₹' + coins.toLocaleString('en-IN');
+            document.getElementById('calcCountedCash').innerText = '₹' + total.toLocaleString('en-IN');
+
+            const diff = total - liveCalculatedCash;
+            const diffEl = document.getElementById('calcCashDiff');
+            if (diff === 0) {
+                diffEl.style.color = '#15803d';
+                diffEl.innerText = '✅ Bilkul Sahi! (₹0)';
+            } else if (diff > 0) {
+                diffEl.style.color = '#0284c7';
+                diffEl.innerText = `🟢 +₹${diff.toLocaleString('en-IN')} Zyada`;
+            } else {
+                diffEl.style.color = '#dc2626';
+                diffEl.innerText = `🔴 -₹${Math.abs(diff).toLocaleString('en-IN')} Kam`;
+            }
+        }
+
+        function refreshApp() {
+            const entries = getEntries();
+            const expenses = getExpenses();
+            const cfg = getCashSettings();
+
+            let todayProfit = 0, todayAEPS = 0, cashChg = 0, phonePeChg = 0, walletChg = 0;
+            let yestSum = 0;
+
+            expenses.forEach(ex => {
+                if(ex.date === todayDate) {
+                    if(ex.mode === 'Cash') cashChg -= Number(ex.amount || 0);
+                    else phonePeChg -= Number(ex.amount || 0);
+                }
+            });
+
+            entries.forEach(e => {
+                const profit = Number(e.amount || 0);
+                const mainAmt = Number(e.txMainAmount || 0);
+                const type = e.txType || 'NORMAL';
+                const pMode = e.payMode || 'Cash';
+
+                if(e.date === todayDate) {
+                    todayProfit += profit;
+                    if(type === 'NORMAL') {
+                        if (pMode === 'PhonePe') phonePeChg += profit;
+                        else cashChg += profit;
+                    }
+                    else if(type === 'PHONEPE_TO_CASH') { cashChg -= mainAmt; cashChg += profit; phonePeChg += mainAmt; }
+                    else if(type === 'CASH_TO_PHONEPE') { cashChg += mainAmt; cashChg += profit; phonePeChg -= mainAmt; }
+                    else if(type === 'AEPS_WITHDRAWAL') { cashChg -= mainAmt; cashChg += profit; walletChg += mainAmt; todayAEPS += mainAmt; }
+                }
+                if(e.date === yesterdayDate) yestSum += profit;
+            });
+
+            liveCalculatedCash = (cfg.openingCash || 0) + cashChg;
+
+            let periodProfit = 0, periodExpense = 0;
+            let filtered = entries.filter(e => {
+                if (currentFilter === 'today') return e.date === todayDate;
+                if (currentFilter === 'yesterday') return e.date === yesterdayDate;
+                if (currentFilter === 'cur_month') return (e.date && e.date.startsWith(currentMonth));
+                if (currentFilter === 'custom_month') return (e.date && e.date.startsWith(customSelectedMonth));
+                return true;
+            });
+
+            filtered.forEach(e => periodProfit += Number(e.amount || 0));
+            expenses.forEach(ex => {
+                let match = false;
+                if (currentFilter === 'today' && ex.date === todayDate) match = true;
+                else if (currentFilter === 'yesterday' && ex.date === yesterdayDate) match = true;
+                else if (currentFilter === 'cur_month' && ex.date && ex.date.startsWith(currentMonth)) match = true;
+                else if (currentFilter === 'custom_month' && ex.date && ex.date.startsWith(customSelectedMonth)) match = true;
+                else if (currentFilter === 'all') match = true;
+                if(match) periodExpense += Number(ex.amount || 0);
+            });
+
+            const netProfit = periodProfit - periodExpense;
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            const setCls = (id, cls) => { const el = document.getElementById(id); if (el) el.className = cls; };
+
+            setTxt('statCashInHand', '₹' + liveCalculatedCash.toLocaleString('en-IN'));
+            setTxt('statPhonePeBalance', '₹' + ((cfg.openingPhonePe || 0) + phonePeChg).toLocaleString('en-IN'));
+            setTxt('statTodayWithdrawal', '₹' + todayAEPS.toLocaleString('en-IN'));
+            setTxt('statWalletBalance', '₹' + ((cfg.openingWallet || 0) + walletChg).toLocaleString('en-IN'));
+            
+            let periodName = "Aaj";
+            if(currentFilter === 'yesterday') periodName = "Kal";
+            else if(currentFilter === 'cur_month') periodName = "Is Mahine";
+            else if(currentFilter === 'custom_month') periodName = `Mahina (${customSelectedMonth})`;
+            else if(currentFilter === 'all') periodName = "Kul (All)";
+
+            setTxt('lblMonthStatTitle', `🗓️ ${currentFilter === 'custom_month' ? customSelectedMonth : 'Is Mahine'}`);
+            setTxt('lblExpenseStatTitle', `💸 Kharcha (${periodName})`);
+
+            setTxt('statToday', isUnlocked ? '₹' + todayProfit.toLocaleString('en-IN') : '🔒 Lock');
+            setCls('statToday', isUnlocked ? 'card-value' : 'card-value locked');
+            setTxt('statYesterday', isUnlocked ? '₹' + yestSum.toLocaleString('en-IN') : '🔒 Lock');
+            setCls('statYesterday', isUnlocked ? 'card-value' : 'card-value locked');
+            setTxt('statMonth', isUnlocked ? '₹' + periodProfit.toLocaleString('en-IN') : '🔒 Lock');
+            setCls('statMonth', isUnlocked ? 'card-value' : 'card-value locked');
+            setTxt('statPeriodExpense', '₹' + periodExpense.toLocaleString('en-IN'));
+            setTxt('statNetProfit', isUnlocked ? '₹' + netProfit.toLocaleString('en-IN') : '🔒 Lock');
+            setCls('statNetProfit', isUnlocked ? 'card-value' : 'card-value locked');
+
+            setTxt('breakdownHeading', `📈 Service-wise Kamai (${periodName})`);
+            setTxt('tableHeading', `📝 Kaam Ki List (${periodName}) - Kul: ${filtered.length}`);
+
+            let sMap = {};
+            filtered.forEach(e => { sMap[e.service] = (sMap[e.service] || 0) + Number(e.amount); });
+            const bDiv = document.getElementById('serviceWiseList');
+            if (bDiv) {
+                bDiv.innerHTML = '';
+                const keys = Object.keys(sMap);
+                if(keys.length === 0) bDiv.innerHTML = '<p style="color:#888; font-size:12px;">Koi kaam nahi mila.</p>';
+                else keys.forEach(k => {
+                    bDiv.innerHTML += `<div class="service-row"><span>${k}</span><span class="service-amt">${isUnlocked ? '₹'+sMap[k].toLocaleString('en-IN') : '🔒•••'}</span></div>`;
+                });
+            }
+
+            const tbody = document.getElementById('entriesTable');
+            if (tbody) {
+                tbody.innerHTML = '';
+                if(filtered.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Koi entry nahi hai.</td></tr>';
+                else filtered.forEach(item => {
+                    const pMode = item.payMode || 'Cash';
+                    const modeTag = (item.txType || 'NORMAL') === 'NORMAL'
+                        ? `<span class="mode-pill ${pMode === 'PhonePe' ? 'mode-upi' : 'mode-cash'}">${pMode === 'PhonePe' ? 'UPI' : 'Cash'}</span>`
+                        : '';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${item.date ? item.date.split('-').reverse().slice(0,2).join('/') : ''}</td>
+                            <td><b>${item.service}</b>${modeTag}<br><small style="color:#777;">${item.cust}</small></td>
+                            <td>${isUnlocked ? '<b style="color:#1b5e20;">₹'+item.amount+'</b>' : '🔒•••'}</td>
+                            <td class="no-print">
+                                <div style="display:flex; gap:4px;">
+                                    <button class="btn-edit" onclick="openEditEntryModal(${item.id})">✏️</button>
+                                    <button class="btn-del" onclick="deleteEntry(${item.id})">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+            }
+        }
+
+        function printMonthlySummaryReport() {
+            printElement('printableReportArea');
+        }
+
+        function applyFilter(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('#hisabTab .filter-pill').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+            const customBox = document.getElementById('customMonthBox');
+            if(type === 'custom_month') {
+                customBox.style.display = 'flex';
+                if(!customSelectedMonth) { customSelectedMonth = currentMonth; document.getElementById('selectedMonthInput').value = currentMonth; }
+            } else customBox.style.display = 'none';
+            refreshApp();
+        }
+
+        function onCustomMonthChange() {
+            const val = document.getElementById('selectedMonthInput').value;
+            if(!val) return;
+            customSelectedMonth = val; currentFilter = 'custom_month'; refreshApp();
+        }
+
+        // ================= EXPENSES =================
+        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('expDate').value || todayDate;
+            const desc = document.getElementById('expDesc').value.trim();
+            const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+            const mode = document.getElementById('expMode').value;
+            if(amount <= 0) return alert("Kharcha amount dalein!");
+
+            const expenses = getExpenses();
+            expenses.unshift({ id: Date.now(), date, desc, amount, mode, updatedAt: Date.now() });
+            saveExpenses(expenses);
+            document.getElementById('expDesc').value = '';
+            document.getElementById('expAmount').value = '';
+            showToast("✅ Kharcha save ho gaya!");
+        });
+
+        function setExpenseFilter(type, btn) {
+            currentExpFilter = type;
+            document.querySelectorAll('#expenseTab .filter-pill').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            const mBox = document.getElementById('expCustomMonthBox');
+            if (type === 'custom_month') {
+                mBox.style.display = 'flex';
+                if (!document.getElementById('expSelectedMonthInput').value) document.getElementById('expSelectedMonthInput').value = currentMonth;
+            } else mBox.style.display = 'none';
+            renderExpensesList();
+        }
+
+        function renderExpensesList() {
+            const expenses = getExpenses();
+            const cont = document.getElementById('expensesListContainer');
+            if (!cont) return;
+            const customM = (document.getElementById('expSelectedMonthInput') || {}).value || currentMonth;
+
+            const filtered = expenses.filter(x => {
+                if (currentExpFilter === 'today') return x.date === todayDate;
+                if (currentExpFilter === 'cur_month') return x.date && x.date.startsWith(currentMonth);
+                if (currentExpFilter === 'custom_month') return x.date && x.date.startsWith(customM);
+                return true;
+            });
+
+            const total = filtered.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+            const labels = { today: 'Aaj', cur_month: 'Is Mahine', custom_month: customM, all: 'Sabhi' };
+            document.getElementById('expListHeading').innerText = `📋 Kharcha List (${labels[currentExpFilter] || 'Aaj'})`;
+            document.getElementById('expFilteredTotalBadge').innerText = `Kul: ₹${total.toLocaleString('en-IN')}`;
+
+            if (filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi kharcha record nahi mila.</p>'; return; }
+            cont.innerHTML = '';
+            filtered.forEach(ex => {
+                cont.innerHTML += `
+                    <div class="service-item">
+                        <div><b>${ex.desc}</b> <small style="color:#777;">(${ex.mode})</small><br><small style="color:#999;">${ex.date}</small></div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <b style="color:#d32f2f;">₹${ex.amount}</b>
+                            <button class="btn-del" onclick="deleteExpense(${ex.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function deleteExpense(id) {
+            if(confirm("Kharcha delete karein?")) { recordDeletedId(id); saveExpenses(getExpenses().filter(x => x.id !== id)); }
+        }
+
+        // ================= BC / AEPS REGISTER =================
+        document.getElementById('bcRegisterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const list = getBcRegister();
+            list.unshift({
+                id: Date.now(),
+                date: document.getElementById('bcDate').value || todayDate,
+                bcType: document.getElementById('bcType').value,
+                cust: document.getElementById('bcCustName').value.trim(),
+                mobile: document.getElementById('bcMobile').value.trim(),
+                bank: document.getElementById('bcBank').value.trim(),
+                last4: document.getElementById('bcLast4').value.trim() || '-',
+                amount: parseFloat(document.getElementById('bcAmount').value) || 0,
+                comm: parseFloat(document.getElementById('bcComm').value) || 0,
+                status: document.getElementById('bcStatus').value,
+                rrn: document.getElementById('bcRrn').value.trim() || '-',
+                updatedAt: Date.now()
+            });
+            saveBcRegister(list);
+            document.getElementById('bcCustName').value = '';
+            document.getElementById('bcMobile').value = '';
+            document.getElementById('bcBank').value = '';
+            document.getElementById('bcLast4').value = '';
+            document.getElementById('bcAmount').value = '';
+            document.getElementById('bcComm').value = '0';
+            document.getElementById('bcRrn').value = '';
+            showToast("✅ BC Register me save ho gaya!");
+        });
+
+        function renderBcRegister() {
+            const list = getBcRegister();
+            const q = ((document.getElementById('searchBcInput') || {}).value || '').toLowerCase();
+            const m = (document.getElementById('bcMonthFilter') || {}).value || '';
+            const tbody = document.getElementById('bcRegisterTable');
+            if (!tbody) return;
+
+            const filtered = list.filter(x => {
+                const matchMonth = !m || (x.date && x.date.startsWith(m));
+                const matchQ = !q || (x.cust||'').toLowerCase().includes(q) || (x.bank||'').toLowerCase().includes(q) || (x.mobile||'').includes(q) || (x.last4||'').includes(q) || (x.rrn||'').toLowerCase().includes(q);
+                return matchMonth && matchQ;
+            });
+
+            const totalVol = filtered.reduce((s, x) => s + Number(x.amount || 0), 0);
+            document.getElementById('bcTotalSummary').innerText = '₹' + totalVol.toLocaleString('en-IN');
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Koi BC record nahi mila.</td></tr>';
+                return;
+            }
+            filtered.forEach(x => {
+                const stColor = x.status === 'Success' ? '#15803d' : x.status === 'Failed' ? '#dc2626' : '#d97706';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${x.date ? x.date.split('-').reverse().slice(0,2).join('/') : ''}</td>
+                        <td><b>${x.cust}</b><br><small style="color:#64748b;">${x.bank} ${x.mobile ? '• '+x.mobile : ''}</small></td>
+                        <td>${x.bcType}<br><small>****${x.last4}${x.rrn !== '-' ? ' | '+x.rrn : ''}</small></td>
+                        <td><b>₹${Number(x.amount).toLocaleString('en-IN')}</b>${x.comm > 0 ? '<br><small style="color:#15803d;">+₹'+x.comm+'</small>' : ''}</td>
+                        <td style="color:${stColor}; font-weight:700;">${x.status}</td>
+                        <td class="no-print"><button class="btn-del" onclick="deleteBcRecord(${x.id})">🗑️</button></td>
+                    </tr>`;
+            });
+        }
+        function deleteBcRecord(id) {
+            if (confirm("BC Register se delete karein?")) { recordDeletedId(id); saveBcRegister(getBcRegister().filter(x => x.id !== id)); }
+        }
+
+        // ================= RENEWAL ALERTS =================
+        document.getElementById('renewalForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const list = getRenewals();
+            list.unshift({
+                id: Date.now(),
+                cust: document.getElementById('renCustName').value.trim(),
+                mobile: document.getElementById('renMobile').value.trim(),
+                service: document.getElementById('renService').value,
+                refNo: document.getElementById('renRefNo').value.trim(),
+                doneDate: document.getElementById('renDoneDate').value || todayDate,
+                expiryDate: document.getElementById('renExpiryDate').value,
+                updatedAt: Date.now()
+            });
+            saveRenewals(list);
+            document.getElementById('renCustName').value = '';
+            document.getElementById('renMobile').value = '';
+            document.getElementById('renRefNo').value = '';
+            showToast("✅ Renewal Alert set ho gaya!");
+        });
+
+        function getDaysUntil(dateStr) {
+            if (!dateStr) return 9999;
+            const t = new Date(todayDate + 'T00:00:00');
+            const e = new Date(dateStr + 'T00:00:00');
+            return Math.round((e - t) / (1000 * 60 * 60 * 24));
+        }
+
+        function renderRenewalsList() {
+            const list = [...getRenewals()].sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
+            const dueSoonCount = list.filter(x => getDaysUntil(x.expiryDate) <= 15).length;
+
+            const banner = document.getElementById('renewalAlertBanner');
+            const tabBadge = document.getElementById('renewalTabBadge');
+            if (dueSoonCount > 0) {
+                if (banner) {
+                    banner.style.display = 'flex';
+                    document.getElementById('renewalAlertBannerText').innerText = `🔔 ${dueSoonCount} Insurance / Certificate renewal 15 din ke andar due hai!`;
+                }
+                if (tabBadge) { tabBadge.style.display = 'inline-block'; tabBadge.innerText = dueSoonCount; }
+            } else {
+                if (banner) banner.style.display = 'none';
+                if (tabBadge) tabBadge.style.display = 'none';
+            }
+
+            const cont = document.getElementById('renewalsListContainer');
+            if (!cont) return;
+            const q = ((document.getElementById('searchRenewalInput') || {}).value || '').toLowerCase();
+            const filtered = list.filter(x => (x.cust||'').toLowerCase().includes(q) || (x.mobile||'').includes(q) || (x.refNo||'').toLowerCase().includes(q) || (x.service||'').toLowerCase().includes(q));
+
+            if (filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi renewal reminder nahi hai.</p>'; return; }
+            cont.innerHTML = '';
+            filtered.forEach(item => {
+                const days = getDaysUntil(item.expiryDate);
+                let badge = `<span class="badge-paid">🟢 ${days} din baki</span>`;
+                if (days < 0) badge = `<span class="badge-due">🔴 ${Math.abs(days)} din pehle Expire!</span>`;
+                else if (days === 0) badge = `<span class="badge-due">🔴 Aaj Last Date Hai!</span>`;
+                else if (days <= 15) badge = `<span class="badge-warn">🟠 ${days} din me Expire!</span>`;
+
+                cont.innerHTML += `
+                    <div class="khata-card">
+                        <div class="khata-header">
+                            <div><b>${item.cust}</b> (${item.mobile})<br><small><b>${item.service}</b> | No: ${item.refNo}</small></div>
+                            <div>${badge}</div>
+                        </div>
+                        <div style="font-size:12px; margin-top:5px; color:#475569;">📅 Renewal Date: <b>${item.expiryDate}</b></div>
+                        <div class="khata-actions">
+                            <button class="khata-btn btn-wa" onclick="sendRenewalWhatsApp(${item.id})">📲 WhatsApp Reminder</button>
+                            <button class="khata-btn btn-pay" onclick="markRenewedPlusOneYear(${item.id})">✅ Renewed (+1 Yr)</button>
+                            <button class="btn-del" onclick="deleteRenewal(${item.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function markRenewedPlusOneYear(id) {
+            const list = getRenewals().map(x => {
+                if (x.id === id) {
+                    const d = new Date((x.expiryDate || todayDate) + 'T00:00:00');
+                    d.setFullYear(d.getFullYear() + 1);
+                    return { ...x, doneDate: todayDate, expiryDate: getFormattedDate(d), updatedAt: Date.now() };
+                }
+                return x;
+            });
+            saveRenewals(list);
+            showToast("✅ Renewal 1 saal aage badha diya gaya!");
+        }
+        function deleteRenewal(id) {
+            if (confirm("Renewal delete karein?")) { recordDeletedId(id); saveRenewals(getRenewals().filter(x => x.id !== id)); }
+        }
+        function sendRenewalWhatsApp(id) {
+            const item = getRenewals().find(x => x.id === id);
+            if (!item || !item.mobile) return;
+            const msg = `*Namaste ${item.cust} ji,*%0A%0AAapka *${item.service}* (No: *${item.refNo}*) ki renewal/expiry date *${item.expiryDate}* hai.%0AKripya samay par renew karwane ke liye *${centerDetails.name}* aayein ya call karein: *${centerDetails.phone}*.`;
+            window.open(`https://wa.me/91${item.mobile.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
+        }
+
+        // ================= 1-CLICK CUSTOMER HISTORY SEARCH =================
+        function renderGlobalCustomerSearch() {
+            const q = ((document.getElementById('globalCustSearchInput') || {}).value || '').trim().toLowerCase();
+            const resBox = document.getElementById('globalCustSearchResults');
+            if (!resBox) return;
+            if (q.length < 2) {
+                resBox.innerHTML = '<p style="color:#64748b; font-size:12.5px;">Kam se kam 2 akshar ya mobile number likhein...</p>';
+                return;
+            }
+
+            const matchFn = (obj, fields) => fields.some(f => String(obj[f] || '').toLowerCase().includes(q));
+            const mEntries = getEntries().filter(x => matchFn(x, ['cust', 'service']));
+            const mDocs = getDocWorks().filter(x => matchFn(x, ['cust', 'mobile', 'ackNo', 'service']));
+            const mKhata = getKhataEntries().filter(x => matchFn(x, ['cust', 'mobile', 'service']));
+            const mBills = getSavedBills().filter(x => matchFn(x, ['cust', 'mobile', 'billNo', 'service']));
+            const mBc = getBcRegister().filter(x => matchFn(x, ['cust', 'mobile', 'bank', 'rrn']));
+            const mRen = getRenewals().filter(x => matchFn(x, ['cust', 'mobile', 'refNo']));
+
+            const totalDue = mKhata.reduce((s, x) => s + Number(x.due || 0), 0);
+            const totalWorks = mEntries.length + mDocs.length + mBills.length + mBc.length;
+
+            if (totalWorks === 0 && mKhata.length === 0 && mRen.length === 0) {
+                resBox.innerHTML = '<p style="color:#dc2626; font-size:13px;">❌ Is naam/number ka koi record nahi mila.</p>';
+                return;
+            }
+
+            let html = `
+                <div class="cust-summary-grid">
+                    <div class="cust-stat"><small>Kul Records Mile</small><b>${totalWorks + mKhata.length + mRen.length}</b></div>
+                    <div class="cust-stat"><small>Baki Udhar (Due)</small><b style="color:${totalDue > 0 ? '#dc2626' : '#15803d'};">₹${totalDue.toLocaleString('en-IN')}</b></div>
+                </div>`;
+
+            if (mKhata.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#c62828; font-size:13px;">👥 Udhar Khata (${mKhata.length})</h4>`;
+                mKhata.forEach(k => { html += `<div class="service-row"><span><b>${k.cust}</b> (${k.service})</span><span style="color:#c62828; font-weight:bold;">Due: ₹${k.due}</span></div>`; });
+            }
+            if (mDocs.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#0d47a1; font-size:13px;">📁 Applications (${mDocs.length})</h4>`;
+                mDocs.forEach(d => { html += `<div class="service-row"><span><b>${d.cust}</b> - ${d.service} (${d.ackNo})</span><b>${d.status}</b></div>`; });
+            }
+            if (mRen.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#b45309; font-size:13px;">🔔 Renewals (${mRen.length})</h4>`;
+                mRen.forEach(r => { html += `<div class="service-row"><span><b>${r.cust}</b> - ${r.service} (${r.refNo})</span><b>Exp: ${r.expiryDate}</b></div>`; });
+            }
+            if (mEntries.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#1b5e20; font-size:13px;">📝 Daily Hisab (${mEntries.length})</h4>`;
+                mEntries.slice(0, 15).forEach(e => { html += `<div class="service-row"><span>${e.date} - <b>${e.service}</b> (${e.cust})</span><span>${isUnlocked ? '₹'+e.amount : '🔒'}</span></div>`; });
+            }
+            if (mBc.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#0f766e; font-size:13px;">🏧 BC / AEPS (${mBc.length})</h4>`;
+                mBc.slice(0, 15).forEach(b => { html += `<div class="service-row"><span>${b.date} - <b>${b.cust}</b> (${b.bank})</span><span>₹${b.amount} (${b.status})</span></div>`; });
+            }
+            if (mBills.length) {
+                html += `<h4 style="margin:10px 0 6px; color:#0277bd; font-size:13px;">🧾 Bills (${mBills.length})</h4>`;
+                mBills.slice(0, 10).forEach(b => { html += `<div class="service-row"><span>${b.billNo} - <b>${b.cust}</b> (${b.service})</span><span>₹${b.total}</span></div>`; });
+            }
+
+            resBox.innerHTML = html;
+        }
+
+        // ================= DOC WORKS (APPLICATION STATUS) =================
+        document.getElementById('docWorkForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const cust = document.getElementById('workCustName').value.trim();
+            const mobile = document.getElementById('workCustMobile').value.trim();
+            const service = document.getElementById('workService').value.trim();
+            const ackNo = document.getElementById('workAckNo').value.trim() || 'N/A';
+            const status = document.getElementById('workStatus').value;
+
+            const list = getDocWorks();
+            list.unshift({ id: Date.now(), date: todayDate, cust, mobile, service, ackNo, status, updatedAt: Date.now() });
+            saveDocWorks(list);
+            document.getElementById('workCustName').value = '';
+            document.getElementById('workCustMobile').value = '';
+            document.getElementById('workService').value = '';
+            document.getElementById('workAckNo').value = '';
+            showToast("✅ Application record save ho gaya!");
+        });
+
+        function renderDocWorkList() {
+            const list = getDocWorks();
+            const input = document.getElementById('searchWorkInput');
+            const q = (input ? input.value : '').toLowerCase();
+            const cont = document.getElementById('docWorkListContainer');
+            if(!cont) return;
+            const filtered = list.filter(w => (w.cust||'').toLowerCase().includes(q) || (w.mobile||'').includes(q) || (w.service||'').toLowerCase().includes(q) || (w.ackNo||'').toLowerCase().includes(q));
+            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi application record nahi mila.</p>'; return; }
+            cont.innerHTML = '';
+            filtered.forEach(item => {
+                const badge = item.status === 'Ready' ? '<span style="color:#2e7d32; font-weight:bold;">🟢 Ready</span>' : item.status === 'Delivered' ? '<span style="color:#0277bd; font-weight:bold;">🔵 Delivered</span>' : '<span style="color:#f57f17; font-weight:bold;">🟡 Pending</span>';
+                cont.innerHTML += `
+                    <div class="khata-card">
+                        <div class="khata-header">
+                            <div><b>${item.cust}</b> (${item.mobile})<br><small><b>${item.service}</b> | Ack: ${item.ackNo}</small></div>
+                            <div>${badge}</div>
+                        </div>
+                        <div class="khata-actions" style="margin-top:8px;">
+                            <button class="khata-btn btn-pay" onclick="changeDocStatus(${item.id}, 'Ready')">🟢 Ready</button>
+                            <button class="khata-btn btn-bill" onclick="changeDocStatus(${item.id}, 'Delivered')">🔵 Delivered</button>
+                            <button class="khata-btn btn-wa" onclick="sendDocWorkWhatsApp(${item.id})">📲 WA</button>
+                            <button class="btn-del" onclick="deleteDocWork(${item.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+        async function changeDocStatus(id, newStatus) {
+            saveDocWorks(getDocWorks().map(x => x.id === id ? { ...x, status: newStatus, updatedAt: Date.now() } : x));
+            showToast("✅ Status update ho gaya!");
+        }
+        async function deleteDocWork(id) {
+            if(confirm("Delete karein?")) { recordDeletedId(id); saveDocWorks(getDocWorks().filter(x => x.id !== id)); showToast("🗑️ Application delete ho gayi!"); }
+        }
+        function sendDocWorkWhatsApp(id) {
+            const item = getDocWorks().find(x => x.id === id);
+            if(!item || !item.mobile) return;
+            const msg = `*Namaste ${item.cust} ji,*%0A%0AAapka kaam: *${item.service}* (Ack: *${item.ackNo}*) bankar *taiyar* hai.%0AKripya *${centerDetails.name}* aakar le jayein.%0AMobile: *${centerDetails.phone}*`;
+            window.open(`https://wa.me/91${item.mobile.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
+        }
+
+        // ================= UDHAR KHATA =================
+        function calculateKhataDue() {
+            const t = parseFloat(document.getElementById('khataTotal').value) || 0;
+            const p = parseFloat(document.getElementById('khataPaid').value) || 0;
+            document.getElementById('khataDue').value = Math.max(0, t - p);
+        }
+
+        document.getElementById('khataForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('khataDate').value || todayDate;
+            const cust = document.getElementById('khataCustName').value.trim();
+            const mobile = document.getElementById('khataCustMobile').value.trim();
+            const service = document.getElementById('khataService').value.trim();
+            const total = parseFloat(document.getElementById('khataTotal').value) || 0;
+            const paid = parseFloat(document.getElementById('khataPaid').value) || 0;
+            const due = Math.max(0, total - paid);
+
+            let khata = getKhataEntries();
+            khata.unshift({ id: Date.now(), date, cust, mobile, service, total, paid, due, updatedAt: Date.now() });
+            saveKhataEntries(khata);
+            document.getElementById('khataCustName').value = '';
+            document.getElementById('khataCustMobile').value = '';
+            document.getElementById('khataService').value = '';
+            document.getElementById('khataTotal').value = '';
+            document.getElementById('khataPaid').value = '';
+            document.getElementById('khataDue').value = '';
+            showToast("✅ Khata Save ho gaya!");
+        });
+
+        function renderKhataList() {
+            const khata = getKhataEntries();
+            const input = document.getElementById('searchKhataInput');
+            const q = (input ? input.value : '').toLowerCase();
+            const cont = document.getElementById('khataListContainer');
+            if(!cont) return;
+            let totDue = 0, pCount = 0;
+
+            const filtered = khata.filter(k => {
+                totDue += Number(k.due || 0);
+                if(k.due > 0) pCount++;
+                return (k.cust||'').toLowerCase().includes(q) || (k.mobile && k.mobile.includes(q)) || (k.service||'').toLowerCase().includes(q);
+            });
+            const mDue = document.getElementById('totalMarketDue');
+            const pCust = document.getElementById('totalPendingCust');
+            if (mDue) mDue.innerText = '₹' + totDue.toLocaleString('en-IN');
+            if (pCust) pCust.innerText = pCount;
+
+            cont.innerHTML = '';
+            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi khata record nahi mila.</p>'; return; }
+            filtered.forEach(k => {
+                cont.innerHTML += `
+                    <div class="khata-card">
+                        <div class="khata-header">
+                            <div><div class="khata-name">${k.cust}</div>${k.mobile ? `<a href="tel:${k.mobile}" style="font-size:12px; color:#0277bd;">📞 ${k.mobile}</a>` : ''}</div>
+                            <div>${k.due > 0 ? '<span class="badge-due">Baki Hai</span>' : '<span class="badge-paid">Chukte</span>'}</div>
+                        </div>
+                        <div style="font-size:12px; margin:4px 0;"><b>Kaam:</b> ${k.service} &nbsp;|&nbsp; 📅 <b>${k.date}</b></div>
+                        <div class="khata-info-grid"><div>Kul: <b>₹${k.total}</b></div><div>Jama: <b>₹${k.paid}</b></div><div style="color:#d32f2f;">Baki: <b>₹${k.due}</b></div></div>
+                        <div class="khata-actions">
+                            ${k.due > 0 ? `<button class="khata-btn btn-pay" onclick="openPayModal(${k.id})">💰 Paisa Jama</button>` : ''}
+                            ${k.mobile ? `<button class="khata-btn btn-wa" onclick="sendKhataWhatsApp(${k.id})">📲 WhatsApp</button>` : ''}
+                            <button class="btn-del" onclick="deleteKhata(${k.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function openPayModal(id) {
+            const item = getKhataEntries().find(x => x.id === id);
+            if(!item) return;
+            document.getElementById('payEntryId').value = item.id;
+            document.getElementById('payModalCustInfo').innerHTML = `<b>${item.cust}</b><br>Baki: ₹${item.due}`;
+            document.getElementById('payReceivedInput').value = item.due;
+            document.getElementById('payModal').style.display = 'flex';
+        }
+        function closePayModal() { document.getElementById('payModal').style.display = 'none'; }
+        function submitPaymentReceive() {
+            const id = Number(document.getElementById('payEntryId').value);
+            const amt = parseFloat(document.getElementById('payReceivedInput').value) || 0;
+            if(amt <= 0) return alert("Sahi amount dalein!");
+            saveKhataEntries(getKhataEntries().map(k => {
+                if(k.id === id) {
+                    const np = Number(k.paid) + amt;
+                    return { ...k, paid: np, due: Math.max(0, Number(k.total) - np), updatedAt: Date.now() };
+                }
+                return k;
+            }));
+            closePayModal(); showToast("✅ Payment jama kar li gayi!");
+        }
+        function deleteKhata(id) { if(confirm("Delete karein?")) { recordDeletedId(id); saveKhataEntries(getKhataEntries().filter(x => x.id !== id)); } }
+        function sendKhataWhatsApp(id) {
+            const item = getKhataEntries().find(x => x.id === id);
+            if(!item || !item.mobile) return;
+            const msg = `*Namaste ${item.cust} ji,*%0A%0A*Solution Center* par aapke kaam *${item.service}* ka hisab:%0A*Kul Rashi:* ₹${item.total}%0A*Baki Due:* ₹${item.due}%0AKripya jald jama karein.%0AContact: *${centerDetails.phone}*`;
+            window.open(`https://wa.me/91${item.mobile.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
+        }
+
+        // ================= BILL & RECEIPT =================
+        function generateAndSaveBill() {
+            const bDate = document.getElementById('billDate').value || todayDate;
+            const cust = document.getElementById('billCustName').value.trim() || 'General Customer';
+            const mobile = document.getElementById('billCustMobile').value.trim() || '-';
+            const service = document.getElementById('billServiceDesc').value.trim() || 'CSC Online Service';
+            const total = parseFloat(document.getElementById('billTotal').value) || 0;
+            const paid = parseFloat(document.getElementById('billPaid').value) || 0;
+            const due = Math.max(0, total - paid);
+            const mode = document.getElementById('billPayMode').value;
+
+            if(total <= 0) return alert("Total Amount dalein!");
+            const billNo = "SC-" + Date.now().toString().slice(-6);
+            const newBill = { id: Date.now(), billNo, date: bDate, cust, mobile, service, total, paid, due, mode, updatedAt: Date.now() };
+            saveBillRecord(newBill); showReceiptInUI(newBill); showToast("✅ Bill Save ho gaya!");
+        }
+
+        function showReceiptInUI(b) {
+            document.getElementById('recBillNo').innerText = b.billNo;
+            document.getElementById('recDate').innerText = (b.date || todayDate).split('-').reverse().join('/');
+            document.getElementById('recCustName').innerText = b.cust;
+            document.getElementById('recCustMobile').innerText = b.mobile;
+            document.getElementById('recItemDesc').innerText = b.service;
+            document.getElementById('recItemTotal').innerText = '₹' + b.total;
+            document.getElementById('recTotalAmt').innerText = '₹' + b.total;
+            document.getElementById('recPaidAmt').innerText = '₹' + b.paid;
+            document.getElementById('recDueAmt').innerText = '₹' + b.due;
+            document.getElementById('recPayMode').innerText = b.mode;
+
+            const amtToPay = b.due > 0 ? b.due : b.total;
+            const upiId = getCenterUpi();
+            const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=SolutionCenter&am=${amtToPay}&cu=INR`;
+            document.getElementById('recQrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
+            document.getElementById('printableReceiptArea').style.display = 'block';
+            document.getElementById('printableReceiptArea').scrollIntoView({ behavior: 'smooth' });
+        }
+        function reprintBill(id) { const b = getSavedBills().find(x => x.id === id); if(b) showReceiptInUI(b); }
+        function deleteBill(id) {
+            if(confirm("Bill delete karein?")) {
+                recordDeletedId(id);
+                localStorage.setItem('csc_bills', JSON.stringify(getSavedBills().filter(x => x.id !== id)));
+                renderBillsHistory(); pushAllToCloud();
+            }
+        }
+        function renderBillsHistory() {
+            const bills = getSavedBills();
+            const input = document.getElementById('searchBillInput');
+            const q = (input ? input.value : '').toLowerCase();
+            const cont = document.getElementById('billsHistoryList');
+            if(!cont) return;
+            const filtered = bills.filter(b => (b.billNo && b.billNo.toLowerCase().includes(q)) || (b.cust && b.cust.toLowerCase().includes(q)) || (b.mobile && b.mobile.includes(q)));
+            cont.innerHTML = '';
+            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi bill nahi mila.</p>'; return; }
+            filtered.forEach(b => {
+                cont.innerHTML += `
+                    <div class="service-item">
+                        <div><b>${b.billNo}</b> - ${b.cust} (${b.mobile})<br><small>${b.service} | ₹${b.total}</small></div>
+                        <div style="display:flex; gap:4px;">
+                            <button class="khata-btn btn-bill" onclick="reprintBill(${b.id})">👁️ Reprint</button>
+                            <button class="btn-del" onclick="deleteBill(${b.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+        function shareCurrentBillWhatsApp() {
+            const cust = document.getElementById('recCustName').innerText;
+            const mobile = document.getElementById('recCustMobile').innerText;
+            const billNo = document.getElementById('recBillNo').innerText;
+            const service = document.getElementById('recItemDesc').innerText;
+            const total = document.getElementById('recTotalAmt').innerText;
+            const paid = document.getElementById('recPaidAmt').innerText;
+            const due = document.getElementById('recDueAmt').innerText;
+            let mob = mobile;
+            if(!mob || mob === '-' || mob.length < 10) mob = prompt("10-digit mobile number dalein:");
+            if(!mob || mob.length < 10) return;
+            const msg = `*RECEIPT: ${centerDetails.name}*%0ANo: ${billNo}%0AContact: *${centerDetails.phone}*%0AGrahak: ${cust}%0AKaam: ${service}%0ATotal: ${total}%0APaid: ${paid}%0ADue: ${due}%0ADhanyawad!`;
+            window.open(`https://wa.me/91${mob.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
+        }
+        function sendDayClosingSummaryWhatsApp() {
+            const cash = document.getElementById('statCashInHand').innerText;
+            const bank = document.getElementById('statPhonePeBalance').innerText;
+            const aeps = document.getElementById('statTodayWithdrawal').innerText;
+            const wallet = document.getElementById('statWalletBalance').innerText;
+            const kamai = isUnlocked ? document.getElementById('statToday').innerText : '(PIN Locked)';
+            const kharcha = document.getElementById('statPeriodExpense').innerText;
+            const netProfit = isUnlocked ? document.getElementById('statNetProfit').innerText : '(PIN Locked)';
+            const marketDue = document.getElementById('totalMarketDue').innerText;
+            const msg = `*📊 DAY-END REPORT: ${centerDetails.name}*%0A*Tarikh:* ${todayDate}%0A*Helpline:* ${centerDetails.phone}%0A----------------------------%0A💵 *Galla Cash:* ${cash}%0A📱 *PhonePe/Bank:* ${bank}%0A💳 *Portal Wallet:* ${wallet}%0A🏧 *AEPS Nikasi:* ${aeps}%0A----------------------------%0A📈 *Kul Kamai:* ${kamai}%0A💸 *Kharcha:* ${kharcha}%0A🌟 *Net Profit:* ${netProfit}%0A🔴 *Market Udhar:* ${marketDue}%0A----------------------------%0ASolution Center Hisab Book dwara bheja gaya.`;
+            window.open(`https://wa.me/?text=${msg}`, '_blank');
+        }
+
+        // ================= OPENING BALANCES & SECURITY PIN =================
+        function openCashModal() {
+            const cfg = getCashSettings();
+            document.getElementById('inputOpeningCash').value = cfg.openingCash || '';
+            document.getElementById('inputOpeningPhonePe').value = cfg.openingPhonePe || '';
+            document.getElementById('inputOpeningWallet').value = cfg.openingWallet || '';
+            document.getElementById('balanceModal').style.display = 'flex';
+        }
+        function closeCashModal() { document.getElementById('balanceModal').style.display = 'none'; }
+        function saveOpeningBalances() {
+            saveCashSettings({
+                openingCash: parseFloat(document.getElementById('inputOpeningCash').value) || 0,
+                openingPhonePe: parseFloat(document.getElementById('inputOpeningPhonePe').value) || 0,
+                openingWallet: parseFloat(document.getElementById('inputOpeningWallet').value) || 0
+            });
+            closeCashModal(); showToast("✅ Subah ka balance update ho gaya!");
+        }
+        function getAppPin() { return localStorage.getItem('csc_security_pin') || '2180'; }
+        function setAppPin(pin) { markLocalModified(); localStorage.setItem('csc_security_pin', pin); }
+        function lockApp() { isUnlocked = false; updateLockBadge(); refreshApp(); }
+        function requestAccess(cb) {
+            if (isUnlocked) { if (cb) cb(); }
+            else { pendingAction = cb; document.getElementById('modalPinInput').value = ''; document.getElementById('pinModal').style.display = 'flex'; document.getElementById('modalPinInput').focus(); }
+        }
+        function closePinModal() { document.getElementById('pinModal').style.display = 'none'; pendingAction = null; }
+        function verifyPin() {
+            if (document.getElementById('modalPinInput').value === getAppPin()) {
+                isUnlocked = true; closePinModal(); updateLockBadge(); refreshApp();
+                if (pendingAction) { pendingAction(); pendingAction = null; }
+            } else { alert("❌ Galat PIN!"); }
+        }
+        function toggleLockState() { if (isUnlocked) { lockApp(); showToast("🔒 Kamai lock!"); } else { requestAccess(() => {}); } }
+        function updateLockBadge() {
+            const btn = document.getElementById('lockStatusBtn');
+            btn.innerHTML = isUnlocked ? "🔓 Unlocked" : "🔒 Locked";
+            btn.style.background = isUnlocked ? "#28a745" : "rgba(255,255,255,0.25)";
+        }
+        async function changeUserPin() {
+            const oldP = document.getElementById('oldPinInput').value;
+            const newP = document.getElementById('newPinInput').value.trim();
+            if (oldP !== getAppPin()) return alert("Purana PIN galat hai!");
+            if (newP.length < 4) return alert("Naya PIN kam se kam 4 digit ka ho!");
+            setAppPin(newP); await pushAllToCloud(); showToast("✅ PIN update ho gaya!");
+        }
+
+        // ================= WEBSITE VISITOR COUNTER =================
+        async function updateVisitorCounter() {
+            const footerEl = document.getElementById('visitorCountDisplay');
+            const pinEl = document.getElementById('pinVisitorCount');
+            let localVisits = parseInt(localStorage.getItem('csc_visit_count') || '0', 10) + 1;
+            localStorage.setItem('csc_visit_count', String(localVisits));
+            const showCount = (num) => {
+                const formatted = Number(num).toLocaleString('en-IN');
+                if (footerEl) footerEl.innerText = formatted;
+                if (pinEl) pinEl.innerText = formatted;
+            };
+            showCount(localVisits);
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 5000);
+                const res = await fetch('https://abacus.jasoncameron.dev/hit/solution-center-csc-174364420018/website-visits', { signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && typeof data.value === 'number') { localStorage.setItem('csc_visit_count', String(data.value)); showCount(data.value); }
+                }
+            } catch (err) {}
+        }
+
+        // ================= INITIALIZATION =================
+        document.getElementById('entryDate').value = todayDate;
+        document.getElementById('khataDate').value = todayDate;
+        document.getElementById('billDate').value = todayDate;
+        document.getElementById('expDate').value = todayDate;
+        document.getElementById('bcDate').value = todayDate;
+        document.getElementById('renDoneDate').value = todayDate;
+        const nextYr = new Date(); nextYr.setFullYear(nextYr.getFullYear() + 1);
+        document.getElementById('renExpiryDate').value = getFormattedDate(nextYr);
+        document.getElementById('selectedMonthInput').value = currentMonth;
+        document.getElementById('expSelectedMonthInput').value = currentMonth;
+        document.getElementById('centerUpiId').value = getCenterUpi();
+
+        if (sessionStorage.getItem('csc_web_logged_in') === 'true' && isGmailConnected()) {
+            enterMainSoftware();
+        }
+
+        loadServicesUI();
+        updateLockBadge();
+        updateGmailUI();
+        refreshApp();
+        renderKhataList();
+        renderBillsHistory();
+        renderExpensesList();
+        renderDocWorkList();
+        renderBcRegister();
+        renderRenewalsList();
+        updateVisitorCounter();
+
+        if (isGmailConnected() && isGmailTokenValid()) {
+            syncFromGmailDrive(false);
+        }
+        if (getCloudUrl()) fetchLiveCloudData(false);
+    </script>
+</body>
+</html>
