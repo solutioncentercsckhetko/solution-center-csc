@@ -23,7 +23,7 @@
     .topbar {
       background: linear-gradient(135deg, var(--primary-dark), var(--primary));
       color: #fff;
-      padding: 18px 16px;
+      padding: 16px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
     }
     .topbar-inner {
@@ -33,9 +33,9 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
-    .brand h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.55rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       background: var(--accent);
       color: #fff;
@@ -45,23 +45,62 @@
       font-weight: 700;
       letter-spacing: 0.4px;
     }
-    .meta { font-size: 0.85rem; color: #dbeafe; margin-top: 4px; }
-    .contact-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-call, .btn-wa {
+    .meta { font-size: 0.84rem; color: #dbeafe; margin-top: 4px; }
+    .contact-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-call, .btn-wa, .btn-account {
       text-decoration: none;
       color: #fff;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      border: none;
+      cursor: pointer;
     }
     .btn-call { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); }
     .btn-wa { background: var(--green); }
+    .btn-account { background: #f97316; }
 
-    .container { max-width: 1000px; margin: 20px auto; padding: 0 14px 40px; }
+    /* Optional Login Banner */
+    .account-bar {
+      max-width: 1000px;
+      margin: 12px auto 0;
+      padding: 0 14px;
+    }
+    .account-bar-inner {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #2563eb;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .btn-mini {
+      border: none;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+    .btn-mini-blue { background: #2563eb; color: #fff; }
+    .btn-mini-light { background: #e2e8f0; color: #1e293b; }
+    .btn-mini-green { background: #16a34a; color: #fff; }
+
+    .container { max-width: 1000px; margin: 14px auto; padding: 0 14px 40px; }
 
     .tabs {
       display: grid;
@@ -197,11 +236,25 @@
       padding: 14px;
       margin-top: 12px;
       background: #f8fafc;
+    }
+    .track-top {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
+    }
+    .completed-pdf-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .status-pill {
       padding: 4px 10px;
@@ -213,6 +266,26 @@
     }
     .status-Ready, .status-Completed { background: #dcfce7; color: #166534; }
     .status-Processing { background: #dbeafe; color: #1e40af; }
+
+    .saved-tokens-wrap {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .saved-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 4px 6px 4px 0;
+    }
 
     .modal {
       display: none;
@@ -233,6 +306,26 @@
       padding: 22px;
       text-align: center;
     }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    .auth-tab {
+      border: none;
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      background: transparent;
+      color: #64748b;
+    }
+    .auth-tab.active { background: #0f3d7a; color: #fff; }
     .token-big {
       font-size: 2rem;
       font-weight: 900;
@@ -267,15 +360,26 @@
       <div class="contact-actions">
         <a class="btn-call" href="tel:8757633135">📞 8757633135</a>
         <a class="btn-wa" target="_blank" href="https://wa.me/918757633135?text=Namaste%20Solution%20Center%2C%20mujhe%20CSC%20service%20ke%20baare%20mein%20baat%20karni%20hai.">💬 WhatsApp</a>
+        <button class="btn-account" onclick="openAuthModal()" id="topAuthBtn">👤 Login / Signup</button>
       </div>
     </div>
   </header>
+
+  <!-- Optional Account Status Bar -->
+  <div class="account-bar">
+    <div class="account-bar-inner" id="accountBarInner">
+      <div>
+        🔓 <strong>Bina Login (Guest Mode):</strong> Aap seedhe order bhej sakte hain. Future ke liye apna Token aur PDF hamesha save rakhne ke liye <strong>Gmail ya Mobile No.</strong> se Login karein.
+      </div>
+      <button class="btn-mini btn-mini-blue" onclick="openAuthModal()">👤 Login / Data Save Karein</button>
+    </div>
+  </div>
 
   <main class="container">
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
       <button class="tab-btn" onclick="switchTab('service', this)">🏛️ CSC Seva / Online Form</button>
-      <button class="tab-btn" onclick="switchTab('track', this)">🔍 Status Check & UPI Pay</button>
+      <button class="tab-btn" id="trackTabBtn" onclick="switchTab('track', this)">🔍 Status Check & PDF Download</button>
     </div>
 
     <section id="tab-print" class="tab-panel active">
@@ -382,7 +486,7 @@
     <section id="tab-service" class="tab-panel">
       <div class="card">
         <h2>CSC Digital Seva — Ghar Baithe Kaam Karwayein</h2>
-        <p class="sub">Apni seva chunein, documents upload karein. Aapka kaam hote hi aapko WhatsApp/Call par suchna mil jayegi.</p>
+        <p class="sub">Apni seva chunein, documents upload karein. Aapka kaam hote hi aapko WhatsApp/Call par suchna mil jayegi aur PDF yahan download kar payenge.</p>
 
         <div class="service-grid" id="serviceGrid">
           <div class="service-item selected" onclick="selectService(this, 'Jati / Aay / Niwas Praman Patra')">
@@ -458,13 +562,21 @@
 
     <section id="tab-track" class="tab-panel">
       <div class="card" style="margin-bottom:16px;">
-        <h2>Apne Kaam / Print ka Status Check Karein</h2>
-        <p class="sub">Apna <strong>Token Number</strong> (jaise SC-1001) ya <strong>Mobile Number</strong> daalein:</p>
+        <h2>Apne Kaam / Print ka Status & Completed PDF Dekhein</h2>
+        <p class="sub">Apna <strong>Token Number</strong> (jaise SC-1001), <strong>Mobile Number</strong>, ya <strong>Gmail/Email</strong> daalein. Kaam poora hone par yahin neeche PDF milega:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya 10-digit Mobile" style="flex:1; min-width:200px;" />
+          <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya Mobile ya Gmail" style="flex:1; min-width:200px;" />
           <button class="btn-submit" style="width:auto; padding:10px 22px;" onclick="trackOrder()">Check Karein</button>
         </div>
         <div id="trackResults"></div>
+
+        <!-- Auto-Saved Tokens History -->
+        <div class="saved-tokens-wrap" id="savedTokensSection">
+          <div style="font-size:0.88rem; font-weight:700; color:#334155; margin-bottom:6px;">
+            📌 Aapke Saved Tokens (Click karke status aur PDF dekhein):
+          </div>
+          <div id="savedTokensList" style="font-size:0.84rem; color:#64748b;">Abhi koi token save nahi hai.</div>
+        </div>
       </div>
 
       <div class="card">
@@ -483,13 +595,61 @@
     </section>
   </main>
 
+  <!-- Customer Login / Signup Modal -->
+  <div class="modal" id="authModal">
+    <div class="modal-card" style="text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:var(--primary);">👤 Customer Account (Optional)</h3>
+        <button onclick="closeAuthModal()" style="border:none; background:#e2e8f0; border-radius:6px; padding:4px 10px; font-size:1rem; cursor:pointer;">&times;</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+        Apne Gmail ya Mobile se login karein taaki aapke saare Token aur Completed PDF hamesha surakshit rahein.
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchAuthMode('login')">Login Karein</button>
+        <button type="button" class="auth-tab" id="tabSignupBtn" onclick="switchAuthMode('signup')">Naya Signup</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div id="signupOnlyFields" style="display:none;">
+          <div class="field" style="margin-bottom:10px;">
+            <label>Aapka Poora Naam *</label>
+            <input type="text" id="authName" placeholder="Jaise: Rahul Kumar" />
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>Gmail / Email ID *</label>
+            <input type="email" id="authEmail" placeholder="rahul@gmail.com" />
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>Mobile Number *</label>
+            <input type="tel" id="authPhone" placeholder="10 digit mobile" pattern="[0-9]{10}" />
+          </div>
+        </div>
+
+        <div id="loginOnlyField" class="field" style="margin-bottom:10px;">
+          <label>Gmail / Email ya Mobile Number *</label>
+          <input type="text" id="authIdentifier" placeholder="Gmail ya 10 digit mobile" required />
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>4-6 Digit PIN ya Password *</label>
+          <input type="password" id="authPassword" placeholder="Apna password/PIN banayein" minlength="4" required />
+        </div>
+
+        <button type="submit" class="btn-submit" id="authSubmitBtn">Login Karein</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Success Token Modal -->
   <div class="modal" id="successModal">
     <div class="modal-card">
       <div style="font-size:2.4rem;">✅</div>
       <h2 style="color:var(--green);">Request Safaltapoorvak Bhej Di Gayi!</h2>
       <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Solution Center par aapki file aur details pahunch gayi hain.</p>
       <div class="token-big" id="modalToken">SC-1001</div>
-      <p style="font-size:0.85rem;">Is Token Number ko note kar lein ya screenshot le lein.</p>
+      <p style="font-size:0.85rem;">Yeh Token aapke phone mein save ho gaya hai. Status aur Completed PDF yahin website par check kar sakte hain.</p>
       <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
         <a id="modalWaLink" target="_blank" class="btn-wa" style="justify-content:center;">💬 WhatsApp par Confirmation Bhejein</a>
         <button class="btn-submit" style="background:#334155;" onclick="document.getElementById('successModal').classList.remove('show')">Theek Hai (Band Karein)</button>
@@ -503,8 +663,206 @@
   </footer>
 
   <script>
+    const CUSTOMER_KEY = 'sc_customer_session_v1';
+    const SAVED_TOKENS_KEY = 'sc_saved_tokens_v1';
+    const LOCAL_ACCOUNTS_KEY = 'sc_local_accounts_v1';
+    let authMode = 'login';
+
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function safeUrl(url) {
+      const s = String(url || '').trim();
+      if (s.startsWith('/') || s.startsWith('https://') || s.startsWith('http://')) return s;
+      return '#';
+    }
+
+    function getCustomer() {
+      try { return JSON.parse(localStorage.getItem(CUSTOMER_KEY) || 'null'); }
+      catch { return null; }
+    }
+
+    function setCustomer(user) {
+      if (user) localStorage.setItem(CUSTOMER_KEY, JSON.stringify(user));
+      else localStorage.removeItem(CUSTOMER_KEY);
+      renderAccountUI();
+      renderSavedTokens();
+    }
+
+    function getSavedTokens() {
+      try { return JSON.parse(localStorage.getItem(SAVED_TOKENS_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveTokenLocally(order) {
+      if (!order || !order.tokenId) return;
+      const cust = getCustomer();
+      const list = getSavedTokens();
+      if (!list.some(t => t.tokenId === order.tokenId)) {
+        list.unshift({
+          tokenId: order.tokenId,
+          serviceName: order.serviceName,
+          phone: order.phone,
+          email: cust ? cust.email : '',
+          date: new Date().toLocaleDateString('en-IN')
+        });
+        localStorage.setItem(SAVED_TOKENS_KEY, JSON.stringify(list.slice(0, 50)));
+      }
+      renderSavedTokens();
+    }
+
+    function renderAccountUI() {
+      const cust = getCustomer();
+      const bar = document.getElementById('accountBarInner');
+      const topBtn = document.getElementById('topAuthBtn');
+
+      if (cust) {
+        topBtn.textContent = '👤 ' + cust.name.split(' ')[0];
+        bar.innerHTML = `
+          <div>
+            ✅ <strong>Logged in:</strong> ${escapeHtml(cust.name)}
+            <span style="color:#475569;">(${escapeHtml(cust.email || cust.phone)})</span> — Aapke tokens save ho rahe hain.
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-mini btn-mini-green" onclick="openMySavedOrders()">📋 Mere Orders & PDF</button>
+            <button class="btn-mini btn-mini-light" onclick="customerLogout()">Logout</button>
+          </div>
+        `;
+        // Auto-fill forms if empty
+        if (!document.getElementById('printName').value) document.getElementById('printName').value = cust.name || '';
+        if (!document.getElementById('printPhone').value) document.getElementById('printPhone').value = cust.phone || '';
+        if (!document.getElementById('svcName').value) document.getElementById('svcName').value = cust.name || '';
+        if (!document.getElementById('svcPhone').value) document.getElementById('svcPhone').value = cust.phone || '';
+      } else {
+        topBtn.textContent = '👤 Login / Signup';
+        bar.innerHTML = `
+          <div>
+            🔓 <strong>Bina Login (Guest Mode):</strong> Aap seedhe order bhej sakte hain. Future ke liye Token & PDF save rakhne ke liye <strong>Gmail ya Mobile</strong> se Login karein.
+          </div>
+          <button class="btn-mini btn-mini-blue" onclick="openAuthModal()">👤 Login / Signup</button>
+        `;
+      }
+    }
+
+    function renderSavedTokens() {
+      const box = document.getElementById('savedTokensList');
+      const cust = getCustomer();
+      let list = getSavedTokens();
+      if (cust) {
+        list = list.filter(t => !t.email || t.email === cust.email || t.phone === cust.phone);
+      }
+      if (!list.length) {
+        box.textContent = 'Abhi koi token save nahi hai. Order bhejne par Token yahan apne aap save ho jayega.';
+        return;
+      }
+      box.innerHTML = list.map(t => `
+        <span class="saved-chip" onclick="quickTrack('${escapeHtml(t.tokenId)}')">
+          🎫 ${escapeHtml(t.tokenId)} • ${escapeHtml(t.serviceName)} (${escapeHtml(t.date)})
+        </span>
+      `).join('');
+    }
+
+    function openMySavedOrders() {
+      const cust = getCustomer();
+      const btn = document.getElementById('trackTabBtn');
+      switchTab('track', btn);
+      if (cust) {
+        document.getElementById('trackInput').value = cust.phone || cust.email;
+        trackOrder();
+      }
+    }
+
+    function quickTrack(token) {
+      document.getElementById('trackInput').value = token;
+      trackOrder();
+    }
+
+    function openAuthModal() {
+      document.getElementById('authModal').classList.add('show');
+    }
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('show');
+    }
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('tabLoginBtn').classList.toggle('active', !isSignup);
+      document.getElementById('tabSignupBtn').classList.toggle('active', isSignup);
+      document.getElementById('signupOnlyFields').style.display = isSignup ? 'block' : 'none';
+      document.getElementById('loginOnlyField').style.display = isSignup ? 'none' : 'block';
+      document.getElementById('authIdentifier').required = !isSignup;
+      document.getElementById('authName').required = isSignup;
+      document.getElementById('authEmail').required = isSignup;
+      document.getElementById('authPhone').required = isSignup;
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'Account Banayein (Signup)' : 'Login Karein';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const password = document.getElementById('authPassword').value.trim();
+
+      if (authMode === 'signup') {
+        const name = document.getElementById('authName').value.trim();
+        const email = document.getElementById('authEmail').value.trim().toLowerCase();
+        const phone = document.getElementById('authPhone').value.trim();
+
+        // Try backend signup first
+        try {
+          const res = await fetch('/api/customer/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, phone, password })
+          });
+          if (res.status !== 404) {
+            const data = await res.json();
+            if (!data.success) return alert(data.message || 'Signup fail hua');
+            setCustomer(data.customer);
+            closeAuthModal();
+            alert('Account ban gaya aur login ho gaya!');
+            return;
+          }
+        } catch {}
+
+        // Fallback local account if backend route not yet deployed
+        const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '[]');
+        if (accounts.some(a => a.email === email || a.phone === phone)) {
+          return alert('Is Gmail ya Mobile se account pehle se bana hai. Login karein.');
+        }
+        const user = { name, email, phone, password };
+        accounts.push(user);
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+        setCustomer({ name, email, phone });
+        closeAuthModal();
+        alert('Account ban gaya! (Note: Sabhi phones par sync ke liye backend update bhi lagayein.)');
+      } else {
+        const identifier = document.getElementById('authIdentifier').value.trim().toLowerCase();
+
+        try {
+          const res = await fetch('/api/customer/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier, password })
+          });
+          if (res.status !== 404) {
+            const data = await res.json();
+            if (!data.success) return alert(data.message || 'Galat Email/Mobile ya Password');
+            setCustomer(data.customer);
+            closeAuthModal();
+            return;
+          }
+        } catch {}
+
+        const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '[]');
+        const found = accounts.find(a => (a.email === identifier || a.phone === identifier) && a.password === password);
+        if (!found) return alert('Account nahi mila ya galat password hai.');
+        setCustomer({ name: found.name, email: found.email, phone: found.phone });
+        closeAuthModal();
+      }
+    }
+
+    function customerLogout() {
+      setCustomer(null);
     }
 
     function switchTab(name, btn) {
@@ -521,6 +879,8 @@
         new QRCode(document.getElementById('mainUpiQr'), { text: upiUri, width: 140, height: 140 });
       }
       calcPrintPrice();
+      renderAccountUI();
+      renderSavedTokens();
     });
 
     function showSelectedFiles(inputId, listId) {
@@ -549,6 +909,7 @@
     }
 
     function showSuccess(order) {
+      saveTokenLocally(order);
       document.getElementById('modalToken').textContent = order.tokenId;
       const msg = encodeURIComponent(
         `Namaste Solution Center, maine website se order bheja hai.\nToken: ${order.tokenId}\nNaam: ${order.customerName}\nKaam: ${order.serviceName}`
@@ -566,6 +927,7 @@
       btn.disabled = true;
       btn.textContent = 'File Upload ho rahi hai... Wait karein';
 
+      const cust = getCustomer();
       const fd = new FormData();
       for (const f of files) fd.append('files', f);
       fd.append('orderType', 'print');
@@ -581,6 +943,7 @@
       fd.append('phone', document.getElementById('printPhone').value);
       fd.append('notes', document.getElementById('printNotes').value);
       fd.append('utr', document.getElementById('printUtr').value);
+      if (cust && cust.email) fd.append('customerEmail', cust.email);
 
       try {
         const res = await fetch('/api/orders', { method: 'POST', body: fd });
@@ -589,6 +952,7 @@
         e.target.reset();
         document.getElementById('printFileList').textContent = '';
         calcPrintPrice();
+        renderAccountUI();
         showSuccess(data.order);
       } catch (err) {
         alert('Error: ' + err.message);
@@ -604,6 +968,7 @@
       btn.disabled = true;
       btn.textContent = 'Request Bheji ja rahi hai...';
 
+      const cust = getCustomer();
       const fd = new FormData();
       for (const f of document.getElementById('svcFiles').files) fd.append('files', f);
       fd.append('orderType', 'service');
@@ -612,6 +977,7 @@
       fd.append('phone', document.getElementById('svcPhone').value);
       fd.append('notes', document.getElementById('svcNotes').value);
       fd.append('deliveryMode', document.getElementById('svcDelivery').value);
+      if (cust && cust.email) fd.append('customerEmail', cust.email);
 
       try {
         const res = await fetch('/api/orders', { method: 'POST', body: fd });
@@ -619,6 +985,7 @@
         if (!data.success) throw new Error(data.message || 'Request fail');
         e.target.reset();
         document.getElementById('svcFileList').textContent = '';
+        renderAccountUI();
         showSuccess(data.order);
       } catch (err) {
         alert('Error: ' + err.message);
@@ -631,28 +998,50 @@
     async function trackOrder() {
       const q = document.getElementById('trackInput').value.trim();
       const box = document.getElementById('trackResults');
-      if (!q) return alert('Token Number ya Mobile Number daalein.');
+      if (!q) return alert('Token Number, Mobile Number ya Gmail daalein.');
       box.innerHTML = '<p style="margin-top:10px;">Khoja ja raha hai...</p>';
 
       try {
         const res = await fetch('/api/orders/track?query=' + encodeURIComponent(q));
         const data = await res.json();
         if (!data.orders || !data.orders.length) {
-          box.innerHTML = '<p style="margin-top:12px; color:#dc2626;">Koi order nahi mila. Sahi Token No. ya Mobile daalein.</p>';
+          box.innerHTML = '<p style="margin-top:12px; color:#dc2626;">Koi order nahi mila. Sahi Token No., Mobile ya Gmail daalein.</p>';
           return;
         }
-        box.innerHTML = data.orders.map(o => `
-          <div class="track-item">
-            <div>
-              <strong style="color:var(--primary);">${escapeHtml(o.tokenId)}</strong> — ${escapeHtml(o.serviceName)}<br>
-              <span style="font-size:0.85rem; color:var(--muted);">
-                Naam: ${escapeHtml(o.customerName)} | ${escapeHtml(o.deliveryMode)}
-                ${o.estimatedAmount ? ` | Charge: ₹${escapeHtml(o.estimatedAmount)}` : ''}
-              </span>
+        box.innerHTML = data.orders.map(o => {
+          const completedList = o.completedFiles || (o.completedPdfUrl ? [{ originalName: 'Completed_Work.pdf', url: o.completedPdfUrl }] : []);
+          const completedHtml = completedList.length ? completedList.map(cf => `
+            <div class="completed-pdf-box">
+              <div>
+                <strong>✅ Aapka Kaam Poora Hua File Taiyar Hai!</strong><br>
+                <span style="font-size:0.8rem; color:#166534;">📄 ${escapeHtml(cf.originalName || 'Completed_Document.pdf')}</span>
+              </div>
+              <a class="btn-mini btn-mini-green" target="_blank" href="${safeUrl(cf.url || ('/api/orders/completed-file/' + encodeURIComponent(cf.storedName) + '?token=' + encodeURIComponent(o.tokenId)))}">
+                ⬇️ PDF Download Karein
+              </a>
             </div>
-            <span class="status-pill status-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>
-          </div>
-        `).join('');
+          `).join('') : (
+            (o.status === 'Ready' || o.status === 'Completed')
+              ? `<div style="margin-top:8px; font-size:0.82rem; color:#166534;">✅ Aapka kaam taiyar hai! PDF ke liye shop (8757633135) par sampark karein ya neeche dekhein.</div>`
+              : ''
+          );
+
+          return `
+            <div class="track-item">
+              <div class="track-top">
+                <div>
+                  <strong style="color:var(--primary);">${escapeHtml(o.tokenId)}</strong> — ${escapeHtml(o.serviceName)}<br>
+                  <span style="font-size:0.85rem; color:var(--muted);">
+                    Naam: ${escapeHtml(o.customerName)} | ${escapeHtml(o.deliveryMode)}
+                    ${o.estimatedAmount ? ` | Charge: ₹${escapeHtml(o.estimatedAmount)}` : ''}
+                  </span>
+                </div>
+                <span class="status-pill status-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>
+              </div>
+              ${completedHtml}
+            </div>
+          `;
+        }).join('');
       } catch (err) {
         box.innerHTML = '<p style="color:red;">Server se connect nahi ho paya.</p>';
       }
