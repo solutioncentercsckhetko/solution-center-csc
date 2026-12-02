@@ -159,6 +159,7 @@
     .btn:active { transform: translateY(0); }
 
     .btn-teal { background: #0d9488; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
     .btn-orange { background: #f97316; color: #fff; }
     .btn-green { background: #16a34a; color: #fff; }
     .btn-blue { background: #2563eb; color: #fff; }
@@ -200,7 +201,6 @@
       text-align: center;
     }
 
-    /* Stats Cards */
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -280,7 +280,6 @@
     }
     select { padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.78rem; }
 
-    /* QR Poster Modal */
     .modal {
       display: none;
       position: fixed;
@@ -302,7 +301,7 @@
       border: 4px solid #0f3d7a;
     }
 
-    /* Built-in Loan & EMI Modal */
+    /* Modals (Loan & Services Manager) */
     .lt-modal-overlay {
       display: none;
       position: fixed;
@@ -319,7 +318,7 @@
       background: #f3f6fb;
       color: #0f172a;
       width: 100%;
-      max-width: 880px;
+      max-width: 900px;
       border-radius: 14px;
       padding: 16px;
       margin: 16px auto;
@@ -399,6 +398,19 @@
     .lt-progress-fill { height: 100%; border-radius: 999px; }
     .lt-hidden { display: none !important; }
 
+    .svc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 11px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      margin-bottom: 8px;
+    }
+
     @media print {
       body * { visibility: hidden; }
       #posterArea, #posterArea * { visibility: visible; }
@@ -412,7 +424,7 @@
   <div id="loginView" class="login-box">
     <h2 style="color:#0f3d7a;">Solution Center CSC</h2>
     <p style="color:#64748b; font-size:0.88rem; margin-top:4px;">Owner Admin Login</p>
-    <input type="password" id="pinInput" placeholder="Admin PIN daalein" />
+    <input type="password" id="pinInput" placeholder="Admin PIN daalein" onkeydown="if(event.key==='Enter')login()" />
     <button class="btn btn-blue" style="width:100%; justify-content:center; padding:10px; font-size:0.9rem;" onclick="login()">Login Karein</button>
   </div>
 
@@ -438,12 +450,13 @@
     <!-- Compact Quick Tools Dock -->
     <div class="tools-dock">
       <span class="dock-label">Tools:</span>
-      <button class="btn btn-teal" onclick="window.open('qr-maker.html', '_blank')">📱 QR Maker</button>
-      <button class="btn btn-green" onclick="window.open('csc-toolkit.html', '_blank')">🧰 CSC Toolkit</button>
-      <button class="btn btn-purple" onclick="window.open('staff-chat.html', '_blank')">🔒 Staff Chat</button>
+      <button class="btn btn-amber" id="svc-mgr-open-btn">🏷️ Services & Rates</button>
       <button class="btn btn-indigo" id="lt-open-btn">
         💰 Loan & EMI <span id="lt-btn-badge" class="btn-badge">0</span>
       </button>
+      <button class="btn btn-teal" onclick="window.open('qr-maker.html', '_blank')">📱 QR Maker</button>
+      <button class="btn btn-green" onclick="window.open('csc-toolkit.html', '_blank')">🧰 CSC Toolkit</button>
+      <button class="btn btn-purple" onclick="window.open('staff-chat.html', '_blank')">🔒 Staff Chat</button>
       <button class="btn btn-blue" onclick="window.open('hisab.html', '_blank')">📒 Live Hisab</button>
       <a class="btn btn-purple" target="_blank" href="/card-print.html">🪪 Card Print</a>
       <a class="btn btn-dark" target="_blank" href="https://solution-center-csc.onrender.com">🌐 Live Site</a>
@@ -498,6 +511,89 @@
       <div class="no-print" style="margin-top:14px; display:flex; gap:8px; justify-content:center;">
         <button class="btn btn-blue" onclick="window.print()">🖨️ Print Poster</button>
         <button class="btn btn-light" onclick="document.getElementById('qrModal').classList.remove('show')">Band Karein</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVICES & RATES MANAGER MODAL -->
+  <div id="svc-mgr-overlay" class="lt-modal-overlay">
+    <div class="lt-modal-box">
+      <div class="lt-header">
+        <div>
+          <h2 style="font-size:1.15rem; color:#0f172a;">🏷️ CSC Services & Rates Manager</h2>
+          <p style="font-size:0.78rem; color:#64748b;">Nayi service jodein ya kisi bhi service aur print ka rate badlein — Customer site par turant update ho jayega</p>
+        </div>
+        <button type="button" id="svc-mgr-close-btn" class="btn btn-light">✖ Band Karein</button>
+      </div>
+
+      <!-- Print Rates Card -->
+      <div class="lt-card">
+        <h3 style="font-size:0.92rem; margin-bottom:8px; color:#0f3d7a;">🖨️ Online Print Rates (₹)</h3>
+        <div class="lt-form-grid">
+          <div class="lt-field">
+            <label>Black & White (₹ / page)</label>
+            <input type="number" id="pr-bw" min="1" value="5" />
+          </div>
+          <div class="lt-field">
+            <label>Color Print (₹ / page)</label>
+            <input type="number" id="pr-color" min="1" value="10" />
+          </div>
+          <div class="lt-field">
+            <label>Passport Photo Sheet (₹)</label>
+            <input type="number" id="pr-photo" min="1" value="30" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" id="save-print-rates-btn" class="btn btn-green">💾 Print Rates Save Karein</button>
+        </div>
+      </div>
+
+      <!-- Add / Edit CSC Service Form -->
+      <div class="lt-card">
+        <h3 id="svc-form-title" style="font-size:0.92rem; margin-bottom:8px; color:#0f3d7a;">➕ Nayi CSC Service Add Karein</h3>
+        <form id="svc-mgr-form">
+          <input type="hidden" id="svc-edit-id" />
+          <div class="lt-form-grid">
+            <div class="lt-field">
+              <label>Icon (Emoji)</label>
+              <input type="text" id="svc-icon" value="⚡" maxlength="6" placeholder="📜 / 💳 / ⚡" required />
+            </div>
+            <div class="lt-field">
+              <label>Service Poora Naam *</label>
+              <input type="text" id="svc-name" placeholder="Jaise: Birth Certificate (Janm Praman)" required />
+            </div>
+            <div class="lt-field">
+              <label>Card par Chota Naam *</label>
+              <input type="text" id="svc-short" placeholder="Jaise: Birth Certificate" required />
+            </div>
+            <div class="lt-field">
+              <label>Choti Jankari (Description)</label>
+              <input type="text" id="svc-desc" placeholder="Jaise: Naya / Sudhar" />
+            </div>
+            <div class="lt-field">
+              <label>Charge / Rate (₹) *</label>
+              <input type="number" id="svc-rate" min="0" placeholder="100" required />
+            </div>
+            <div class="lt-field">
+              <label>Rate Badge Text (Optional)</label>
+              <input type="text" id="svc-rate-label" placeholder="Jaise: Rate: ₹100 ya ₹120 + Fee" />
+            </div>
+          </div>
+          <div style="margin-top:8px; font-size:0.8rem; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="svc-caste-form" style="width:auto;" />
+            <label for="svc-caste-form" style="cursor:pointer;">Is service par <b>Jati / Aay / Niwas (Prapatra-1B)</b> wala poora form dikhayein</label>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="submit" id="svc-save-btn" class="btn btn-blue">➕ Service Save Karein</button>
+            <button type="button" id="svc-cancel-btn" class="btn btn-light lt-hidden">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Existing Services List -->
+      <div class="lt-card">
+        <h3 style="font-size:0.92rem; margin-bottom:10px; color:#0f3d7a;">📋 Sabhi Maujooda CSC Services & Rates</h3>
+        <div id="svc-mgr-list"></div>
       </div>
     </div>
   </div>
@@ -857,7 +953,6 @@
             ${filesHtml}
             ${completedHtml}
 
-            <!-- Billing & Payment Update Row -->
             <div style="margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
               <strong>🧾 Bill:</strong>
               Total ₹<input type="number" id="billEst_${escapeHtml(o.id)}" value="${o.estimatedAmount || 0}" style="width:72px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
@@ -975,6 +1070,176 @@
       }
       document.getElementById('qrModal').classList.add('show');
     }
+
+    /* ===== SERVICES & RATES MANAGER SCRIPT ===== */
+    (function () {
+      const overlay = document.getElementById('svc-mgr-overlay');
+      const openBtn = document.getElementById('svc-mgr-open-btn');
+      const closeBtn = document.getElementById('svc-mgr-close-btn');
+      const form = document.getElementById('svc-mgr-form');
+      const listEl = document.getElementById('svc-mgr-list');
+      const cancelBtn = document.getElementById('svc-cancel-btn');
+      const rateInput = document.getElementById('svc-rate');
+      const rateLabelInput = document.getElementById('svc-rate-label');
+
+      let cfgState = { printRates: { bw: 5, color: 10, photo: 30 }, services: [] };
+
+      rateInput.addEventListener('input', () => {
+        const val = rateLabelInput.value.trim();
+        if (!val || /^Rate:\s*₹\d+$/i.test(val)) {
+          const r = rateInput.value.trim();
+          rateLabelInput.value = r !== '' ? `Rate: ₹${r}` : '';
+        }
+      });
+
+      async function loadServicesConfig() {
+        try {
+          const res = await fetch('/api/services');
+          const data = await res.json();
+          if (data.success) {
+            cfgState = { printRates: data.printRates || { bw: 5, color: 10, photo: 30 }, services: data.services || [] };
+          }
+        } catch {}
+        document.getElementById('pr-bw').value = cfgState.printRates.bw;
+        document.getElementById('pr-color').value = cfgState.printRates.color;
+        document.getElementById('pr-photo').value = cfgState.printRates.photo;
+        renderServicesList();
+      }
+
+      async function saveConfigToServer(successMsg) {
+        try {
+          const res = await fetch('/api/admin/services', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'x-admin-pin': ADMIN_PIN },
+            body: JSON.stringify(cfgState)
+          });
+          const data = await res.json();
+          if (!data.success) return alert(data.message || 'Save fail hua');
+          cfgState = { printRates: data.printRates, services: data.services };
+          renderServicesList();
+          if (successMsg) alert(successMsg);
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      }
+
+      function resetSvcForm() {
+        form.reset();
+        document.getElementById('svc-edit-id').value = '';
+        document.getElementById('svc-icon').value = '⚡';
+        document.getElementById('svc-form-title').textContent = '➕ Nayi CSC Service Add Karein';
+        document.getElementById('svc-save-btn').textContent = '➕ Service Save Karein';
+        cancelBtn.classList.add('lt-hidden');
+      }
+
+      function renderServicesList() {
+        if (!cfgState.services.length) {
+          listEl.innerHTML = '<div style="color:#64748b;font-size:0.85rem;">Koi service nahi hai.</div>';
+          return;
+        }
+        listEl.innerHTML = cfgState.services.map((s, idx) => `
+          <div class="svc-row">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">
+                ${escapeHtml(s.icon)} ${escapeHtml(s.name)}
+                <span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:0.74rem; margin-left:6px;">
+                  ${escapeHtml(s.rateLabel || ('Rate: ₹' + s.rate))}
+                </span>
+                ${s.showCasteForm ? `<span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:999px; font-size:0.7rem; margin-left:4px;">Prapatra-1B Form</span>` : ''}
+              </div>
+              <div style="font-size:0.76rem; color:#64748b;">
+                Card Naam: ${escapeHtml(s.shortName)} ${s.desc ? '• ' + escapeHtml(s.desc) : ''} • Base Rate: ₹${escapeHtml(s.rate)}
+              </div>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              ${idx > 0 ? `<button type="button" class="btn btn-light" title="Upar le jayein" data-svc-action="up" data-id="${escapeHtml(s.id)}">⬆️</button>` : ''}
+              ${idx < cfgState.services.length - 1 ? `<button type="button" class="btn btn-light" title="Neeche le jayein" data-svc-action="down" data-id="${escapeHtml(s.id)}">⬇️</button>` : ''}
+              <button type="button" class="btn btn-outline" data-svc-action="edit" data-id="${escapeHtml(s.id)}">✏️ Edit / Rate Badlein</button>
+              <button type="button" class="btn btn-red" data-svc-action="delete" data-id="${escapeHtml(s.id)}">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      openBtn.addEventListener('click', () => {
+        loadServicesConfig();
+        overlay.classList.add('lt-open');
+      });
+      closeBtn.addEventListener('click', () => overlay.classList.remove('lt-open'));
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('lt-open'); });
+      cancelBtn.addEventListener('click', resetSvcForm);
+
+      document.getElementById('save-print-rates-btn').addEventListener('click', () => {
+        cfgState.printRates = {
+          bw: Math.max(1, Number(document.getElementById('pr-bw').value) || 5),
+          color: Math.max(1, Number(document.getElementById('pr-color').value) || 10),
+          photo: Math.max(1, Number(document.getElementById('pr-photo').value) || 30)
+        };
+        saveConfigToServer('Print Rates update ho gaye!');
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('svc-edit-id').value;
+        const icon = document.getElementById('svc-icon').value.trim() || '⚡';
+        const name = document.getElementById('svc-name').value.trim();
+        const shortName = document.getElementById('svc-short').value.trim() || name;
+        const desc = document.getElementById('svc-desc').value.trim();
+        const rate = Math.max(0, Number(rateInput.value) || 0);
+        const rateLabel = rateLabelInput.value.trim() || `Rate: ₹${rate}`;
+        const showCasteForm = document.getElementById('svc-caste-form').checked;
+
+        if (editId) {
+          const idx = cfgState.services.findIndex(x => x.id === editId);
+          if (idx !== -1) {
+            cfgState.services[idx] = { ...cfgState.services[idx], icon, name, shortName, desc, rate, rateLabel, showCasteForm };
+          }
+        } else {
+          cfgState.services.push({
+            id: 'svc_' + Date.now(),
+            icon, name, shortName, desc, rate, rateLabel, showCasteForm
+          });
+        }
+        resetSvcForm();
+        saveConfigToServer('Service & Rate save ho gaya! Customer site par ab yahi dikhega.');
+      });
+
+      listEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-svc-action]');
+        if (!btn) return;
+        const action = btn.dataset.svcAction;
+        const id = btn.dataset.id;
+        const idx = cfgState.services.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        const svc = cfgState.services[idx];
+
+        if (action === 'up' && idx > 0) {
+          [cfgState.services[idx - 1], cfgState.services[idx]] = [cfgState.services[idx], cfgState.services[idx - 1]];
+          saveConfigToServer('');
+        } else if (action === 'down' && idx < cfgState.services.length - 1) {
+          [cfgState.services[idx + 1], cfgState.services[idx]] = [cfgState.services[idx], cfgState.services[idx + 1]];
+          saveConfigToServer('');
+        } else if (action === 'edit') {
+          document.getElementById('svc-edit-id').value = svc.id;
+          document.getElementById('svc-icon').value = svc.icon;
+          document.getElementById('svc-name').value = svc.name;
+          document.getElementById('svc-short').value = svc.shortName;
+          document.getElementById('svc-desc').value = svc.desc || '';
+          rateInput.value = svc.rate;
+          rateLabelInput.value = svc.rateLabel || '';
+          document.getElementById('svc-caste-form').checked = !!svc.showCasteForm;
+          document.getElementById('svc-form-title').textContent = '✏️ Service & Rate Edit Karein';
+          document.getElementById('svc-save-btn').textContent = '💾 Update Karein';
+          cancelBtn.classList.remove('lt-hidden');
+          overlay.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (action === 'delete') {
+          if (cfgState.services.length <= 1) return alert('Kam se kam 1 service rakhni zaroori hai.');
+          if (!confirm(`Kya aap "${svc.name}" ko hatana chahte hain?`)) return;
+          cfgState.services = cfgState.services.filter(x => x.id !== id);
+          saveConfigToServer('Service delete ho gayi.');
+        }
+      });
+    })();
 
     /* ===== BUILT-IN LOAN & EMI TRACKER SCRIPT ===== */
     (function () {
@@ -1135,7 +1400,12 @@
       openBtn.addEventListener("click", () => { renderLoans(); overlay.classList.add("lt-open"); });
       closeBtn.addEventListener("click", () => overlay.classList.remove("lt-open"));
       overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("lt-open"); });
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape") overlay.classList.remove("lt-open"); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          overlay.classList.remove("lt-open");
+          document.getElementById('svc-mgr-overlay').classList.remove('lt-open');
+        }
+      });
       document.getElementById("lt-cancel-edit").addEventListener("click", resetForm);
 
       form.addEventListener("submit", (e) => {
