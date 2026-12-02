@@ -9,13 +9,11 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PIN = process.env.ADMIN_PIN || '4567';
 const STAFF_PIN = process.env.STAFF_PIN || '2180';
 
-// Supabase Cloud Config (Free Permanent Storage)
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || 'csc-files';
 const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-// Local Fallback Config (agar Supabase set na ho)
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
@@ -44,9 +42,6 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 }
 });
 
-// ======================================================
-// HELPER FUNCTIONS (Supabase + Local Fallback)
-// ======================================================
 function readLocalJSON(filePath) {
   try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
   catch { return []; }
@@ -54,9 +49,13 @@ function readLocalJSON(filePath) {
 function writeLocalJSON(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
 }
+function safeParseJSON(str, fallback = null) {
+  try { return str ? JSON.parse(str) : fallback; }
+  catch { return fallback; }
+}
 
 async function sbFetch(endpoint, options = {}) {
-  const res = await fetch(`${SUPABASE_URL}${endpoint}`, {
+  return fetch(`${SUPABASE_URL}${endpoint}`, {
     ...options,
     headers: {
       apikey: SUPABASE_KEY,
@@ -64,15 +63,13 @@ async function sbFetch(endpoint, options = {}) {
       ...(options.headers || {})
     }
   });
-  return res;
 }
 
 async function dbGetAllOrders() {
   if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE);
   const res = await sbFetch('/rest/v1/csc_orders?select=data&order=created_at.desc&limit=500');
   if (!res.ok) throw new Error('Supabase orders read error: ' + await res.text());
-  const rows = await res.json();
-  return rows.map(r => r.data);
+  return (await res.json()).map(r => r.data);
 }
 
 async function dbGetOrderById(id) {
@@ -161,8 +158,7 @@ async function dbTrackOrders(rawQuery) {
     `/rest/v1/csc_orders?or=(token_id.ilike.${enc},phone.eq.${enc},customer_email.ilike.${enc})&select=data&order=created_at.desc&limit=50`
   );
   if (!res.ok) return [];
-  const rows = await res.json();
-  return rows.map(r => r.data);
+  return (await res.json()).map(r => r.data);
 }
 
 async function dbFindCustomer(email, phone) {
@@ -216,7 +212,6 @@ async function dbInsertCustomer(customer) {
   if (!res.ok) throw new Error('Customer save error: ' + await res.text());
 }
 
-// Storage Helpers
 async function uploadFilesToStore(files) {
   const result = [];
   for (const f of files || []) {
@@ -236,12 +231,7 @@ async function uploadFilesToStore(files) {
         body: f.buffer
       });
       if (!upRes.ok) throw new Error('File upload failed: ' + await upRes.text());
-      result.push({
-        storedName,
-        originalName: f.originalname,
-        mimetype: f.mimetype,
-        size: f.size
-      });
+      result.push({ storedName, originalName: f.originalname, mimetype: f.mimetype, size: f.size });
     }
   }
   return result;
@@ -304,9 +294,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// ======================================================
-// CUSTOMER SIGNUP & LOGIN (OPTIONAL)
-// ======================================================
+// CUSTOMER SIGNUP & LOGIN
 app.post('/api/customer/signup', async (req, res) => {
   try {
     const name = String((req.body && req.body.name) || '').trim();
@@ -317,12 +305,10 @@ app.post('/api/customer/signup', async (req, res) => {
     if (!name || (!email && !phone) || password.length < 4) {
       return res.status(400).json({ success: false, message: 'Naam, Email/Mobile aur kam se kam 4 digit password daalein.' });
     }
-
     const exists = await dbFindCustomer(email, phone);
     if (exists) {
       return res.status(409).json({ success: false, message: 'Is Email ya Mobile se account pehle se bana hai. Login karein.' });
     }
-
     const newCustomer = {
       id: 'cust_' + Date.now(),
       name,
@@ -331,7 +317,6 @@ app.post('/api/customer/signup', async (req, res) => {
       passwordHash: hashPassword(password),
       createdAt: new Date().toISOString()
     };
-
     await dbInsertCustomer(newCustomer);
     res.json({
       success: true,
@@ -346,16 +331,13 @@ app.post('/api/customer/login', async (req, res) => {
   try {
     const identifier = String((req.body && req.body.identifier) || '').trim().toLowerCase();
     const password = String((req.body && req.body.password) || '').trim();
-
     if (!identifier || !password) {
       return res.status(400).json({ success: false, message: 'Email/Mobile aur Password daalein.' });
     }
-
     const user = await dbFindCustomerByIdentifier(identifier);
     if (!user || !verifyPassword(password, user.passwordHash)) {
       return res.status(401).json({ success: false, message: 'Galat Email/Mobile ya Password!' });
     }
-
     res.json({
       success: true,
       customer: { id: user.id, name: user.name, email: user.email, phone: user.phone }
@@ -365,9 +347,7 @@ app.post('/api/customer/login', async (req, res) => {
   }
 });
 
-// ======================================================
-// 1. Customer: Submit Print Order or CSC Service Request
-// ======================================================
+// SUBMIT ORDER (Print or Structured CSC Service)
 app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   try {
     const customerName = (req.body.customerName || '').trim();
@@ -384,10 +364,13 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
 
     const tokenId = `SC-${maxNum + 1}`;
     const uploadedFiles = await uploadFilesToStore(req.files || []);
+    const estAmt = Number(req.body.estimatedAmount) || 0;
+    const utr = (req.body.utr || '').trim();
 
     const newOrder = {
       id: Date.now().toString(),
       tokenId,
+      billNo: `INV-${tokenId}`,
       orderType: req.body.orderType === 'service' ? 'service' : 'print',
       customerName,
       phone,
@@ -400,12 +383,18 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
       pages: req.body.pages || '1',
       deliveryMode: req.body.deliveryMode || 'Shop Pickup',
       notes: (req.body.notes || '').trim(),
-      estimatedAmount: Number(req.body.estimatedAmount) || 0,
-      utr: (req.body.utr || '').trim(),
+      fullAddress: safeParseJSON(req.body.fullAddress, null),
+      serviceDetails: safeParseJSON(req.body.serviceDetails, null),
+      estimatedAmount: estAmt,
+      paidAmount: utr && estAmt > 0 ? estAmt : 0,
+      paymentStatus: utr ? 'Pending Verify' : 'Unpaid',
+      paymentMode: utr ? 'UPI' : 'Cash / Shop',
+      utr,
       files: uploadedFiles,
       completedFiles: [],
       status: 'Pending',
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      completedAt: null
     };
 
     await dbInsertOrder(newOrder);
@@ -414,6 +403,7 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
       success: true,
       order: {
         tokenId: newOrder.tokenId,
+        billNo: newOrder.billNo,
         customerName: newOrder.customerName,
         phone: newOrder.phone,
         serviceName: newOrder.serviceName,
@@ -427,26 +417,31 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   }
 });
 
-// ======================================================
-// 2. Customer: Track Order Status & Download Completed PDF
-// ======================================================
+// TRACK ORDER & BILL DATA
 app.get('/api/orders/track', async (req, res) => {
   try {
     const rawQuery = (req.query.query || '').trim();
     if (!rawQuery) {
       return res.status(400).json({ success: false, message: 'Token ID, Mobile Number ya Email daalein.' });
     }
-
     const matched = await dbTrackOrders(rawQuery);
     const cleanList = matched.map(o => ({
       tokenId: o.tokenId,
+      billNo: o.billNo || `INV-${o.tokenId}`,
       customerName: o.customerName,
+      phone: o.phone,
       orderType: o.orderType,
       serviceName: o.serviceName,
-      estimatedAmount: o.estimatedAmount,
+      estimatedAmount: o.estimatedAmount || 0,
+      paidAmount: o.paidAmount !== undefined ? o.paidAmount : (o.paymentStatus === 'Paid' ? (o.estimatedAmount || 0) : 0),
+      paymentStatus: o.paymentStatus || (o.utr ? 'Pending Verify' : 'Unpaid'),
+      paymentMode: o.paymentMode || (o.utr ? 'UPI' : 'Cash / Shop'),
+      utr: o.utr || '',
+      fullAddress: o.fullAddress || null,
       status: o.status,
       deliveryMode: o.deliveryMode,
       createdAt: o.createdAt,
+      completedAt: o.completedAt || null,
       completedFiles: (o.completedFiles || []).map(cf => ({
         storedName: cf.storedName,
         originalName: cf.originalName,
@@ -465,26 +460,20 @@ app.get('/api/orders/completed-file/:filename', async (req, res) => {
     const safeName = path.basename(req.params.filename);
     const token = String(req.query.token || '').trim().toUpperCase();
     if (!token) return res.status(400).send('Token Number zaroori hai.');
-
     const order = await dbGetOrderByToken(token);
     if (!order) return res.status(404).send('Order nahi mila.');
-
     const fileMeta = (order.completedFiles || []).find(f => f.storedName === safeName);
     if (!fileMeta) return res.status(403).send('File access allowed nahi hai.');
-
     await sendFileFromStore(res, safeName, fileMeta.originalName || safeName, req.query.view !== '1');
   } catch (err) {
     res.status(500).send('Error: ' + err.message);
   }
 });
 
-// ======================================================
-// 3-6. ADMIN ROUTES
-// ======================================================
+// ADMIN ROUTES
 app.get('/api/admin/orders', requireAdmin, async (req, res) => {
   try {
-    const orders = await dbGetAllOrders();
-    res.json({ success: true, orders });
+    res.json({ success: true, orders: await dbGetAllOrders() });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -494,10 +483,29 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   try {
     const order = await dbGetOrderById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-    if (req.body.status) order.status = req.body.status;
+
+    if (req.body.status) {
+      order.status = req.body.status;
+      if ((req.body.status === 'Completed' || req.body.status === 'Ready') && !order.completedAt) {
+        order.completedAt = new Date().toISOString();
+      }
+    }
     if (req.body.estimatedAmount !== undefined) {
       order.estimatedAmount = Number(req.body.estimatedAmount) || 0;
     }
+    if (req.body.paidAmount !== undefined) {
+      order.paidAmount = Number(req.body.paidAmount) || 0;
+    }
+    if (req.body.paymentStatus) {
+      order.paymentStatus = req.body.paymentStatus;
+      if (req.body.paymentStatus === 'Paid' && (!order.paidAmount || order.paidAmount === 0)) {
+        order.paidAmount = order.estimatedAmount || 0;
+      }
+    }
+    if (req.body.paymentMode) {
+      order.paymentMode = req.body.paymentMode;
+    }
+
     await dbUpdateOrder(order);
     res.json({ success: true, order });
   } catch (err) {
@@ -514,13 +522,13 @@ app.post('/api/admin/orders/:id/completed', requireAdmin, upload.array('files', 
       ...f,
       uploadedAt: new Date().toISOString()
     }));
-
     if (!newFiles.length) {
       return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
     }
 
     order.completedFiles = [...(order.completedFiles || []), ...newFiles];
     order.status = 'Completed';
+    if (!order.completedAt) order.completedAt = new Date().toISOString();
     await dbUpdateOrder(order);
 
     res.json({ success: true, order });
@@ -549,7 +557,6 @@ app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   try {
     const order = await dbGetOrderById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-
     for (const f of [...(order.files || []), ...(order.completedFiles || [])]) {
       await deleteFileFromStore(f.storedName);
     }
@@ -568,11 +575,8 @@ app.get('/api/admin/files/:filename', requireAdmin, async (req, res) => {
   }
 });
 
-// ======================================================
-// 7. SAFE STAFF CHAT BOX API (Documents Safe Sharing)
-// ======================================================
+// SAFE STAFF CHAT BOX API
 let staffChatStore = [];
-
 setInterval(() => {
   const now = Date.now();
   staffChatStore = staffChatStore.filter(m => m.expiresAt > now);
@@ -595,17 +599,14 @@ app.get('/api/staff-chat/list', (req, res) => {
   if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
   const now = Date.now();
   staffChatStore = staffChatStore.filter(m => m.expiresAt > now);
-  const metaList = staffChatStore.map(({ fileData, ...rest }) => rest);
-  res.json({ ok: true, role, messages: metaList });
+  res.json({ ok: true, role, messages: staffChatStore.map(({ fileData, ...rest }) => rest) });
 });
 
 app.post('/api/staff-chat/send', (req, res) => {
   const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
   if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
-
   const { sender, customerName, text, fileName, fileType, fileData, expireMins, viewOnly } = req.body || {};
   if (!text && !fileData) return res.status(400).json({ ok: false, error: 'Message ya file zaroori hai' });
-
   const mins = Math.min(1440, Math.max(5, parseInt(expireMins, 10) || 60));
   const msg = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -632,16 +633,12 @@ app.get('/api/staff-chat/file/:id', (req, res) => {
   const role = getChatRole(String(req.headers['x-chat-pin'] || '').trim());
   if (!role) return res.status(401).json({ ok: false, error: 'Unauthorized' });
   const msg = staffChatStore.find(m => m.id === req.params.id);
-  if (!msg || msg.expiresAt <= Date.now()) {
-    return res.status(404).json({ ok: false, error: 'File expire ya delete ho chuki hai' });
-  }
-
+  if (!msg || msg.expiresAt <= Date.now()) return res.status(404).json({ ok: false, error: 'File expire ya delete ho chuki hai' });
   const viewer = String(req.headers['x-viewer-name'] || role).slice(0, 40);
   const action = req.query.action === 'print' ? 'Printed' : 'Viewed';
   const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   msg.logs.push(`${action} by ${viewer} (${timeStr})`);
   if (msg.logs.length > 15) msg.logs.shift();
-
   res.json({ ok: true, fileName: msg.fileName, fileType: msg.fileType, fileData: msg.fileData, viewOnly: msg.viewOnly });
 });
 
