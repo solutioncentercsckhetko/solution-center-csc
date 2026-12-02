@@ -46,7 +46,7 @@
     }
     .meta { font-size: 0.84rem; color: #dbeafe; margin-top: 4px; }
     .contact-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .btn-call, .btn-wa, .btn-account {
+    .btn-call, .btn-wa, .btn-account, .btn-rate {
       text-decoration: none;
       color: #fff;
       padding: 7px 12px;
@@ -62,6 +62,7 @@
     .btn-call { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); }
     .btn-wa { background: var(--green); }
     .btn-account { background: #f97316; }
+    .btn-rate { background: #0d9488; }
 
     .account-bar { max-width: 1000px; margin: 12px auto 0; padding: 0 14px; }
     .account-bar-inner {
@@ -331,7 +332,7 @@
     .modal.show { display: flex; }
     .modal-card {
       background: #fff;
-      max-width: 480px;
+      max-width: 520px;
       width: 100%;
       border-radius: 14px;
       padding: 20px;
@@ -369,7 +370,6 @@
       border: 2px dashed var(--primary);
     }
 
-    /* Official Bill Print Design */
     .bill-sheet {
       background: #fff;
       border: 2px solid #0f3d7a;
@@ -447,6 +447,7 @@
       <div class="contact-actions">
         <a class="btn-call" href="tel:8757633135">📞 8757633135</a>
         <a class="btn-wa" target="_blank" href="https://wa.me/918757633135?text=Namaste%20Solution%20Center%2C%20mujhe%20CSC%20service%20ke%20baare%20mein%20baat%20karni%20hai.">💬 WhatsApp</a>
+        <button class="btn-rate" onclick="openRateCardModal()">📋 Rate List</button>
         <button class="btn-account" onclick="openAuthModal()" id="topAuthBtn">👤 Login / Signup</button>
       </div>
     </div>
@@ -458,8 +459,8 @@
 
   <main class="container">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
-      <button class="tab-btn" onclick="switchTab('service', this)">🏛️ CSC Seva & Online Form</button>
+      <button class="tab-btn active" id="printTabBtn" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
+      <button class="tab-btn" id="serviceTabBtn" onclick="switchTab('service', this)">🏛️ CSC Seva & Online Form</button>
       <button class="tab-btn" id="trackTabBtn" onclick="switchTab('track', this)">🔍 Status, PDF & Bill</button>
     </div>
 
@@ -483,9 +484,9 @@
             <div class="field">
               <label>Print Type</label>
               <select id="printColor" onchange="calcPrintPrice()">
-                <option value="Black & White (₹5/page)" data-rate="5">Black & White (₹5 / page)</option>
-                <option value="Color Print (₹10/page)" data-rate="10">Color Print (₹10 / page)</option>
-                <option value="Passport Size Photo Sheet (₹30)" data-rate="30">Passport Size Photo Sheet (₹30)</option>
+                <option value="Black & White (₹5/page)" data-type="bw" data-rate="5">Black & White (₹5 / page)</option>
+                <option value="Color Print (₹10/page)" data-type="color" data-rate="10">Color Print (₹10 / page)</option>
+                <option value="Passport Size Photo Sheet (₹30)" data-type="photo" data-rate="30">Passport Size Photo Sheet (₹30)</option>
               </select>
             </div>
             <div class="field">
@@ -565,62 +566,18 @@
       </div>
     </section>
 
-    <!-- CSC SERVICE TAB WITH RATES & FULL FORM -->
+    <!-- CSC SERVICE TAB WITH DYNAMIC SERVICES & RATES -->
     <section id="tab-service" class="tab-panel">
       <div class="card">
-        <h2>CSC Digital Seva — Rate Dekhein aur Form Bharein</h2>
-        <p class="sub">Apni seva chunein, rate dekhein, poora pata aur details bharein — taaki aapka kaam turant bina galti ke ho sake.</p>
-
-        <div class="service-grid" id="serviceGrid">
-          <div class="service-item selected" onclick="selectService(this, 'Jati / Aay / Niwas Praman Patra', 100, true)">
-            <div class="icon">📜</div>
-            <div class="sname">Jati / Aay / Niwas</div>
-            <div class="sdesc">Caste, Income, Residence</div>
-            <span class="srate">Rate: ₹100</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2>CSC Digital Seva — Rate Dekhein aur Form Bharein</h2>
+            <p class="sub" style="margin-bottom:10px;">Apni seva chunein, rate dekhein, poora pata aur details bharein.</p>
           </div>
-          <div class="service-item" onclick="selectService(this, 'PAN Card (New / Correction)', 200, false)">
-            <div class="icon">💳</div>
-            <div class="sname">PAN Card</div>
-            <div class="sdesc">Naya / Sudhar</div>
-            <span class="srate">Rate: ₹200</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Ration / Voter / Ayushman Card', 100, false)">
-            <div class="icon">🪪</div>
-            <div class="sname">Ration / Ayushman</div>
-            <div class="sdesc">Voter ID / E-Shram</div>
-            <span class="srate">Rate: ₹100</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Online Exam / Job Form Fillup', 120, false)">
-            <div class="icon">📝</div>
-            <div class="sname">Online Form</div>
-            <div class="sdesc">Exam, Scholarship, Job</div>
-            <span class="srate">Rate: ₹120 + Fee</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Ticket Booking (Train / Flight)', 50, false)">
-            <div class="icon">🚆</div>
-            <div class="sname">Ticket Booking</div>
-            <div class="sdesc">Train / Bus / Flight</div>
-            <span class="srate">Charge: ₹50 + Ticket</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Banking / PM Kisan / Bill Pay', 50, false)">
-            <div class="icon">🏦</div>
-            <div class="sname">Banking / Bill</div>
-            <div class="sdesc">PM Kisan, Bijli, KYC</div>
-            <span class="srate">Rate: ₹50</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Passport / Driving License', 300, false)">
-            <div class="icon">🚗</div>
-            <div class="sname">DL / Passport</div>
-            <div class="sdesc">Apply & Appointment</div>
-            <span class="srate">Service: ₹300 + Govt Fee</span>
-          </div>
-          <div class="service-item" onclick="selectService(this, 'Anya CSC Seva (Other)', 80, false)">
-            <div class="icon">⚡</div>
-            <div class="sname">Anya Kaam</div>
-            <div class="sdesc">Koi aur digital seva</div>
-            <span class="srate">Starting: ₹80</span>
-          </div>
+          <button type="button" class="btn-mini btn-mini-blue" onclick="openRateCardModal()">📋 Poora Rate Chart Dekhein</button>
         </div>
+
+        <div class="service-grid" id="serviceGrid"></div>
 
         <form id="serviceForm">
           <div class="price-box">
@@ -630,10 +587,10 @@
             </div>
             <div class="amt" id="svcRateDisplay">₹100</div>
           </div>
+          <input type="hidden" id="selectedServiceId" value="svc_1" />
           <input type="hidden" id="selectedServiceName" value="Jati / Aay / Niwas Praman Patra" />
           <input type="hidden" id="selectedServiceRate" value="100" />
 
-          <!-- Basic Details -->
           <div class="grid-2">
             <div class="field">
               <label>Aavedak / Aapka Poora Naam *</label>
@@ -645,50 +602,21 @@
             </div>
           </div>
 
-          <!-- Full Address Box (Har Seva ke liye) -->
           <div class="section-box">
             <div class="section-title">📍 Poora Aawasiya Pata (Address Details)</div>
             <div class="grid-3">
-              <div class="field">
-                <label>Gaon / Mohalla *</label>
-                <input type="text" id="addrVillage" placeholder="Jaise: Khetko" required />
-              </div>
-              <div class="field">
-                <label>Panchayat / Ward *</label>
-                <input type="text" id="addrPanchayat" placeholder="Panchayat ya Ward" required />
-              </div>
-              <div class="field">
-                <label>Post Office (Dakghar) *</label>
-                <input type="text" id="addrPost" placeholder="Dakghar ka naam" required />
-              </div>
-              <div class="field">
-                <label>Thana (Police Station) *</label>
-                <input type="text" id="addrThana" placeholder="Jaise: Peterwar" required />
-              </div>
-              <div class="field">
-                <label>Block (Prakhand) *</label>
-                <input type="text" id="addrBlock" placeholder="Jaise: Peterwar" required />
-              </div>
-              <div class="field">
-                <label>Anumandal (Sub-Division)</label>
-                <input type="text" id="addrSubDiv" placeholder="Jaise: Bermo (Tenughat)" />
-              </div>
-              <div class="field">
-                <label>Jila (District) *</label>
-                <input type="text" id="addrDistrict" placeholder="Jaise: Bokaro" required />
-              </div>
-              <div class="field">
-                <label>Rajya (State) *</label>
-                <input type="text" id="addrState" value="Jharkhand" required />
-              </div>
-              <div class="field">
-                <label>PIN Code *</label>
-                <input type="tel" id="addrPin" placeholder="6 digit PIN" pattern="[0-9]{6}" required />
-              </div>
+              <div class="field"><label>Gaon / Mohalla *</label><input type="text" id="addrVillage" placeholder="Jaise: Khetko" required /></div>
+              <div class="field"><label>Panchayat / Ward *</label><input type="text" id="addrPanchayat" placeholder="Panchayat ya Ward" required /></div>
+              <div class="field"><label>Post Office (Dakghar) *</label><input type="text" id="addrPost" placeholder="Dakghar ka naam" required /></div>
+              <div class="field"><label>Thana (Police Station) *</label><input type="text" id="addrThana" placeholder="Jaise: Peterwar" required /></div>
+              <div class="field"><label>Block (Prakhand) *</label><input type="text" id="addrBlock" placeholder="Jaise: Peterwar" required /></div>
+              <div class="field"><label>Anumandal (Sub-Division)</label><input type="text" id="addrSubDiv" placeholder="Jaise: Bermo (Tenughat)" /></div>
+              <div class="field"><label>Jila (District) *</label><input type="text" id="addrDistrict" placeholder="Jaise: Bokaro" required /></div>
+              <div class="field"><label>Rajya (State) *</label><input type="text" id="addrState" value="Jharkhand" required /></div>
+              <div class="field"><label>PIN Code *</label><input type="tel" id="addrPin" placeholder="6 digit PIN" pattern="[0-9]{6}" required /></div>
             </div>
           </div>
 
-          <!-- Special Jharkhand Prapatra-1(B) Form for Jati / Aay / Niwas -->
           <div class="section-box" id="casteExtraBox">
             <div class="section-title">📜 Jati / Aay / Niwas Prapatra-1(B) Vivaran</div>
             <div class="grid-3">
@@ -701,10 +629,7 @@
                   <option value="Non-Creamy Layer (NCL - Prapatra-11)">Non-Creamy Layer (NCL)</option>
                 </select>
               </div>
-              <div class="field">
-                <label>Janm Tithi (DOB)</label>
-                <input type="date" id="cDob" />
-              </div>
+              <div class="field"><label>Janm Tithi (DOB)</label><input type="date" id="cDob" /></div>
               <div class="field">
                 <label>Ling (Gender)</label>
                 <select id="cGender">
@@ -713,10 +638,7 @@
                   <option value="Transgender">Transgender</option>
                 </select>
               </div>
-              <div class="field">
-                <label>Aadhaar Number (Yadi ho toh)</label>
-                <input type="tel" id="cAadhaar" placeholder="12 digit Aadhaar" maxlength="12" />
-              </div>
+              <div class="field"><label>Aadhaar Number (Yadi ho toh)</label><input type="tel" id="cAadhaar" placeholder="12 digit Aadhaar" maxlength="12" /></div>
               <div class="field">
                 <label>Varg / Koti (Category)</label>
                 <select id="cCategory">
@@ -727,53 +649,22 @@
                   <option value="General / EWS">General / EWS</option>
                 </select>
               </div>
-              <div class="field">
-                <label>Upjati (Sub-Caste)</label>
-                <input type="text" id="cSubCaste" placeholder="Jaise: Teli / Mahto / Oraon" />
-              </div>
-              <div class="field">
-                <label>Dharm (Religion)</label>
-                <input type="text" id="cReligion" placeholder="Jaise: Hindu / Islam / Sarna" />
-              </div>
-              <div class="field">
-                <label>Pita ka Naam *</label>
-                <input type="text" id="cFatherName" placeholder="Father's Name" />
-              </div>
-              <div class="field">
-                <label>Pita ki Jati</label>
-                <input type="text" id="cFatherCaste" placeholder="Father's Caste" />
-              </div>
-              <div class="field">
-                <label>Mata ka Naam *</label>
-                <input type="text" id="cMotherName" placeholder="Mother's Name" />
-              </div>
-              <div class="field">
-                <label>Pati ka Naam (Vivahit Mahila ke liye)</label>
-                <input type="text" id="cHusbandName" placeholder="Husband Name (Optional)" />
-              </div>
-              <div class="field">
-                <label>Pati ki Jati (Yadi lagu ho)</label>
-                <input type="text" id="cHusbandCaste" placeholder="Husband Caste (Optional)" />
-              </div>
+              <div class="field"><label>Upjati (Sub-Caste)</label><input type="text" id="cSubCaste" placeholder="Jaise: Teli / Mahto / Oraon" /></div>
+              <div class="field"><label>Dharm (Religion)</label><input type="text" id="cReligion" placeholder="Jaise: Hindu / Islam / Sarna" /></div>
+              <div class="field"><label>Pita ka Naam</label><input type="text" id="cFatherName" placeholder="Father's Name" /></div>
+              <div class="field"><label>Pita ki Jati</label><input type="text" id="cFatherCaste" placeholder="Father's Caste" /></div>
+              <div class="field"><label>Mata ka Naam</label><input type="text" id="cMotherName" placeholder="Mother's Name" /></div>
+              <div class="field"><label>Pati ka Naam (Vivahit Mahila ke liye)</label><input type="text" id="cHusbandName" placeholder="Husband Name (Optional)" /></div>
+              <div class="field"><label>Pati ki Jati (Yadi lagu ho)</label><input type="text" id="cHusbandCaste" placeholder="Husband Caste (Optional)" /></div>
             </div>
-
             <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
               <div style="font-size:0.84rem; font-weight:700; color:#475569; margin-bottom:8px;">
                 🌾 Khatiyan / Vanshavali Vivaran (Jati/Niwas ke liye — Yadi pata ho toh bharein):
               </div>
               <div class="grid-3">
-                <div class="field">
-                  <label>Mauza / Khata No. / Plot No.</label>
-                  <input type="text" id="cKhatiyanPlot" placeholder="Mauza, Khata, Plot No." />
-                </div>
-                <div class="field">
-                  <label>Khatiyani Raiyat ka Naam & Survey Varsh</label>
-                  <input type="text" id="cRaiyatName" placeholder="Raiyat Naam (Haal/Sabik Survey)" />
-                </div>
-                <div class="field">
-                  <label>Vanshavali (1st → 2nd → 3rd → 4th Peedhi)</label>
-                  <input type="text" id="cVanshavali" placeholder="Dada → Pita → Aavedak" />
-                </div>
+                <div class="field"><label>Mauza / Khata No. / Plot No.</label><input type="text" id="cKhatiyanPlot" placeholder="Mauza, Khata, Plot No." /></div>
+                <div class="field"><label>Khatiyani Raiyat ka Naam & Survey Varsh</label><input type="text" id="cRaiyatName" placeholder="Raiyat Naam (Haal/Sabik Survey)" /></div>
+                <div class="field"><label>Vanshavali (1st → 2nd → 3rd → 4th Peedhi)</label><input type="text" id="cVanshavali" placeholder="Dada → Pita → Aavedak" /></div>
               </div>
             </div>
           </div>
@@ -821,7 +712,7 @@
         <h2>Apne Kaam ka Status, Completed PDF & Bill Dekhein</h2>
         <p class="sub">Apna <strong>Token Number</strong> (jaise SC-1001), <strong>Mobile Number</strong>, ya <strong>Gmail</strong> daalein:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya Mobile ya Gmail" style="flex:1; min-width:200px;" />
+          <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya Mobile ya Gmail" style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter')trackOrder()" />
           <button class="btn-submit" style="width:auto; padding:10px 22px;" onclick="trackOrder()">Check Karein</button>
         </div>
         <div id="trackResults"></div>
@@ -849,6 +740,17 @@
       </div>
     </section>
   </main>
+
+  <!-- Rate List Modal -->
+  <div class="modal" id="rateCardModal">
+    <div class="modal-card" style="text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="color:var(--primary);">📋 Solution Center — Live Rate List</h3>
+        <button onclick="document.getElementById('rateCardModal').classList.remove('show')" style="border:none; background:#e2e8f0; border-radius:6px; padding:4px 10px; font-size:1rem; cursor:pointer;">&times;</button>
+      </div>
+      <div id="rateCardContent"></div>
+    </div>
+  </div>
 
   <!-- Customer Login / Signup Modal -->
   <div class="modal" id="authModal">
@@ -898,7 +800,7 @@
     </div>
   </div>
 
-  <!-- Auto-Generated Official Bill Modal -->
+  <!-- Official Bill Modal -->
   <div class="modal" id="billModal">
     <div class="bill-sheet" id="billPrintArea">
       <div class="bill-head">
@@ -969,9 +871,22 @@
   <script>
     const CUSTOMER_KEY = 'sc_customer_session_v1';
     const SAVED_TOKENS_KEY = 'sc_saved_tokens_v1';
-    const LOCAL_ACCOUNTS_KEY = 'sc_local_accounts_v1';
     let authMode = 'login';
     let lastTrackedOrders = [];
+
+    let siteConfig = {
+      printRates: { bw: 5, color: 10, photo: 30 },
+      services: [
+        { id: 'svc_1', icon: '📜', name: 'Jati / Aay / Niwas Praman Patra', shortName: 'Jati / Aay / Niwas', desc: 'Caste, Income, Residence', rate: 100, rateLabel: 'Rate: ₹100', showCasteForm: true },
+        { id: 'svc_2', icon: '💳', name: 'PAN Card (New / Correction)', shortName: 'PAN Card', desc: 'Naya / Sudhar', rate: 200, rateLabel: 'Rate: ₹200', showCasteForm: false },
+        { id: 'svc_3', icon: '🪪', name: 'Ration / Voter / Ayushman Card', shortName: 'Ration / Ayushman', desc: 'Voter ID / E-Shram', rate: 100, rateLabel: 'Rate: ₹100', showCasteForm: false },
+        { id: 'svc_4', icon: '📝', name: 'Online Exam / Job Form Fillup', shortName: 'Online Form', desc: 'Exam, Scholarship, Job', rate: 120, rateLabel: 'Rate: ₹120 + Fee', showCasteForm: false },
+        { id: 'svc_5', icon: '🚆', name: 'Ticket Booking (Train / Flight)', shortName: 'Ticket Booking', desc: 'Train / Bus / Flight', rate: 50, rateLabel: 'Charge: ₹50 + Ticket', showCasteForm: false },
+        { id: 'svc_6', icon: '🏦', name: 'Banking / PM Kisan / Bill Pay', shortName: 'Banking / Bill', desc: 'PM Kisan, Bijli, KYC', rate: 50, rateLabel: 'Rate: ₹50', showCasteForm: false },
+        { id: 'svc_7', icon: '🚗', name: 'Passport / Driving License', shortName: 'DL / Passport', desc: 'Apply & Appointment', rate: 300, rateLabel: 'Service: ₹300 + Govt Fee', showCasteForm: false },
+        { id: 'svc_8', icon: '⚡', name: 'Anya CSC Seva (Other)', shortName: 'Anya Kaam', desc: 'Koi aur digital seva', rate: 80, rateLabel: 'Starting: ₹80', showCasteForm: false }
+      ]
+    };
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -980,6 +895,105 @@
       const s = String(url || '').trim();
       if (s.startsWith('/') || s.startsWith('https://') || s.startsWith('http://')) return s;
       return '#';
+    }
+
+    async function loadSiteServices() {
+      renderServicesGrid();
+      try {
+        const res = await fetch('/api/services');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.services) && data.services.length) {
+          siteConfig = { printRates: data.printRates || siteConfig.printRates, services: data.services };
+          applyPrintRates();
+          renderServicesGrid(document.getElementById('selectedServiceId').value);
+        }
+      } catch {}
+    }
+
+    function applyPrintRates() {
+      const pr = siteConfig.printRates;
+      const sel = document.getElementById('printColor');
+      sel.options[0].value = `Black & White (₹${pr.bw}/page)`;
+      sel.options[0].dataset.rate = pr.bw;
+      sel.options[0].textContent = `Black & White (₹${pr.bw} / page)`;
+
+      sel.options[1].value = `Color Print (₹${pr.color}/page)`;
+      sel.options[1].dataset.rate = pr.color;
+      sel.options[1].textContent = `Color Print (₹${pr.color} / page)`;
+
+      sel.options[2].value = `Passport Size Photo Sheet (₹${pr.photo})`;
+      sel.options[2].dataset.rate = pr.photo;
+      sel.options[2].textContent = `Passport Size Photo Sheet (₹${pr.photo})`;
+      calcPrintPrice();
+    }
+
+    function renderServicesGrid(preserveId) {
+      const grid = document.getElementById('serviceGrid');
+      const list = siteConfig.services;
+      let activeIdx = list.findIndex(s => s.id === preserveId);
+      if (activeIdx === -1) activeIdx = 0;
+
+      grid.innerHTML = list.map((s, idx) => `
+        <div class="service-item ${idx === activeIdx ? 'selected' : ''}" onclick="selectServiceByIndex(this, ${idx})">
+          <div class="icon">${escapeHtml(s.icon || '⚡')}</div>
+          <div class="sname">${escapeHtml(s.shortName || s.name)}</div>
+          <div class="sdesc">${escapeHtml(s.desc || '')}</div>
+          <span class="srate">${escapeHtml(s.rateLabel || ('Rate: ₹' + s.rate))}</span>
+        </div>
+      `).join('');
+
+      if (list.length > 0) {
+        const activeSvc = list[activeIdx];
+        document.getElementById('selectedServiceId').value = activeSvc.id;
+        document.getElementById('selectedServiceName').value = activeSvc.name;
+        document.getElementById('selectedServiceRate').value = activeSvc.rate;
+        document.getElementById('svcSelectedLabel').textContent = activeSvc.name;
+        document.getElementById('svcRateDisplay').textContent = '₹' + activeSvc.rate;
+        document.getElementById('casteExtraBox').style.display = activeSvc.showCasteForm ? 'block' : 'none';
+      }
+    }
+
+    function selectServiceByIndex(el, idx) {
+      const s = siteConfig.services[idx];
+      if (!s) return;
+      document.querySelectorAll('.service-item').forEach(i => i.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      document.getElementById('selectedServiceId').value = s.id;
+      document.getElementById('selectedServiceName').value = s.name;
+      document.getElementById('selectedServiceRate').value = s.rate;
+      document.getElementById('svcSelectedLabel').textContent = s.name;
+      document.getElementById('svcRateDisplay').textContent = '₹' + s.rate;
+      document.getElementById('casteExtraBox').style.display = s.showCasteForm ? 'block' : 'none';
+    }
+
+    function openRateCardModal() {
+      const pr = siteConfig.printRates;
+      const rowsHtml = siteConfig.services.map((s, idx) => `
+        <tr>
+          <td>${escapeHtml(s.icon)} ${escapeHtml(s.name)}</td>
+          <td style="font-weight:700; color:#166534;">${escapeHtml(s.rateLabel || ('₹' + s.rate))}</td>
+          <td><button class="btn-mini btn-mini-blue" onclick="chooseFromRateCard(${idx})">Chunein</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('rateCardContent').innerHTML = `
+        <div style="background:#fff7ed; border:1px solid #fed7aa; padding:8px 12px; border-radius:8px; font-size:0.84rem; margin-bottom:10px;">
+          <strong>🖨️ Print Rates:</strong> B&W: <b>₹${pr.bw}/pg</b> • Color: <b>₹${pr.color}/pg</b> • Passport Photo: <b>₹${pr.photo}</b>
+        </div>
+        <table class="bill-table">
+          <thead><tr><th>CSC Seva</th><th>Rate</th><th>Action</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      document.getElementById('rateCardModal').classList.add('show');
+    }
+
+    function chooseFromRateCard(idx) {
+      document.getElementById('rateCardModal').classList.remove('show');
+      switchTab('service', document.getElementById('serviceTabBtn'));
+      const cards = document.querySelectorAll('#serviceGrid .service-item');
+      selectServiceByIndex(cards[idx], idx);
+      document.getElementById('serviceForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function getCustomer() {
@@ -1017,7 +1031,6 @@
       const cust = getCustomer();
       const bar = document.getElementById('accountBarInner');
       const topBtn = document.getElementById('topAuthBtn');
-
       if (cust) {
         topBtn.textContent = '👤 ' + cust.name.split(' ')[0];
         bar.innerHTML = `
@@ -1088,30 +1101,22 @@
         const name = document.getElementById('authName').value.trim();
         const email = document.getElementById('authEmail').value.trim().toLowerCase();
         const phone = document.getElementById('authPhone').value.trim();
-        try {
-          const res = await fetch('/api/customer/signup', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, phone, password })
-          });
-          if (res.status !== 404) {
-            const data = await res.json();
-            if (!data.success) return alert(data.message || 'Signup fail hua');
-            setCustomer(data.customer); closeAuthModal(); alert('Account ban gaya aur login ho gaya!'); return;
-          }
-        } catch {}
+        const res = await fetch('/api/customer/signup', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, phone, password })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.message || 'Signup fail hua');
+        setCustomer(data.customer); closeAuthModal(); alert('Account ban gaya aur login ho gaya!');
       } else {
         const identifier = document.getElementById('authIdentifier').value.trim().toLowerCase();
-        try {
-          const res = await fetch('/api/customer/login', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier, password })
-          });
-          if (res.status !== 404) {
-            const data = await res.json();
-            if (!data.success) return alert(data.message || 'Galat Email/Mobile ya Password');
-            setCustomer(data.customer); closeAuthModal(); return;
-          }
-        } catch {}
+        const res = await fetch('/api/customer/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.message || 'Galat Email/Mobile ya Password');
+        setCustomer(data.customer); closeAuthModal();
       }
     }
     function customerLogout() { setCustomer(null); }
@@ -1130,6 +1135,7 @@
         new QRCode(document.getElementById('svcUpiQr'), { text: upiUri, width: 95, height: 95 });
         new QRCode(document.getElementById('mainUpiQr'), { text: upiUri, width: 135, height: 135 });
       }
+      loadSiteServices();
       calcPrintPrice();
       renderAccountUI();
       renderSavedTokens();
@@ -1146,22 +1152,14 @@
 
     function calcPrintPrice() {
       const sel = document.getElementById('printColor');
-      const rate = Number(sel.options[sel.selectedIndex].dataset.rate || 5);
+      const opt = sel.options[sel.selectedIndex];
+      const rate = Number(opt.dataset.rate || 5);
+      const isPhoto = opt.dataset.type === 'photo';
       const pages = Math.max(1, Number(document.getElementById('printPages').value) || 1);
       const copies = Math.max(1, Number(document.getElementById('printCopies').value) || 1);
-      const total = rate === 30 ? 30 * copies : rate * pages * copies;
+      const total = isPhoto ? rate * copies : rate * pages * copies;
       document.getElementById('estAmtDisplay').textContent = '₹' + total;
       return total;
-    }
-
-    function selectService(el, name, rate, showCasteForm) {
-      document.querySelectorAll('.service-item').forEach(i => i.classList.remove('selected'));
-      el.classList.add('selected');
-      document.getElementById('selectedServiceName').value = name;
-      document.getElementById('selectedServiceRate').value = rate;
-      document.getElementById('svcSelectedLabel').textContent = name;
-      document.getElementById('svcRateDisplay').textContent = '₹' + rate;
-      document.getElementById('casteExtraBox').style.display = showCasteForm ? 'block' : 'none';
     }
 
     function showSuccess(order) {
@@ -1273,6 +1271,7 @@
         e.target.reset();
         document.getElementById('addrState').value = 'Jharkhand';
         document.getElementById('svcFileList').textContent = '';
+        renderServicesGrid();
         renderAccountUI();
         showSuccess(data.order);
       } catch (err) {
