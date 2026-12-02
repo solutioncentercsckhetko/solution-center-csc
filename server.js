@@ -6,55 +6,280 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_PIN = process.env.ADMIN_PIN || '4567'; // Owner / Admin PIN
-const STAFF_PIN = process.env.STAFF_PIN || '2180'; // Staff ka PIN
+const ADMIN_PIN = process.env.ADMIN_PIN || '4567';
+const STAFF_PIN = process.env.STAFF_PIN || '2180';
 
-// Agar Render Persistent Disk lagayein toh DATA_ROOT env variable set kar sakte hain
-const BASE_STORAGE_DIR = process.env.DATA_ROOT || __dirname;
-const UPLOAD_DIR = path.join(BASE_STORAGE_DIR, 'uploads');
-const DATA_DIR = path.join(BASE_STORAGE_DIR, 'data');
+// Supabase Cloud Config (Free Permanent Storage)
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || 'csc-files';
+const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+// Local Fallback Config (agar Supabase set na ho)
+const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const DATA_DIR = path.join(__dirname, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const CUSTOMERS_FILE = path.join(DATA_DIR, 'customers.json');
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
-if (!fs.existsSync(CUSTOMERS_FILE)) fs.writeFileSync(CUSTOMERS_FILE, '[]', 'utf8');
+if (!USE_SUPABASE) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
+  if (!fs.existsSync(CUSTOMERS_FILE)) fs.writeFileSync(CUSTOMERS_FILE, '[]', 'utf8');
+}
 
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// File upload setup (Max 20MB per file, up to 5 files)
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const safeExt = path.extname(file.originalname).replace(/[^a-zA-Z0-9.]/g, '');
-    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`;
-    cb(null, uniqueName);
-  }
-});
-
 const upload = multer({
-  storage,
+  storage: USE_SUPABASE
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+        filename: (req, file, cb) => {
+          const safeExt = path.extname(file.originalname).replace(/[^a-zA-Z0-9.]/g, '');
+          cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`);
+        }
+      }),
   limits: { fileSize: 20 * 1024 * 1024 }
 });
 
-function readJSON(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return [];
-  }
+// ======================================================
+// HELPER FUNCTIONS (Supabase + Local Fallback)
+// ======================================================
+function readLocalJSON(filePath) {
+  try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
+  catch { return []; }
 }
-
-function writeJSON(filePath, data) {
+function writeLocalJSON(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
 }
 
-const readOrders = () => readJSON(ORDERS_FILE);
-const writeOrders = (orders) => writeJSON(ORDERS_FILE, orders);
-const readCustomers = () => readJSON(CUSTOMERS_FILE);
-const writeCustomers = (customers) => writeJSON(CUSTOMERS_FILE, customers);
+async function sbFetch(endpoint, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      ...(options.headers || {})
+    }
+  });
+  return res;
+}
+
+async function dbGetAllOrders() {
+  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE);
+  const res = await sbFetch('/rest/v1/csc_orders?select=data&order=created_at.desc&limit=500');
+  if (!res.ok) throw new Error('Supabase orders read error: ' + await res.text());
+  const rows = await res.json();
+  return rows.map(r => r.data);
+}
+
+async function dbGetOrderById(id) {
+  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE).find(o => o.id === id) || null;
+  const res = await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(id)}&select=data&limit=1`);
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? rows[0].data : null;
+}
+
+async function dbGetOrderByToken(token) {
+  if (!USE_SUPABASE) {
+    const t = token.toUpperCase();
+    return readLocalJSON(ORDERS_FILE).find(o => (o.tokenId || '').toUpperCase() === t) || null;
+  }
+  const cleanT = token.replace(/[(),]/g, '');
+  const res = await sbFetch(`/rest/v1/csc_orders?token_id=ilike.${encodeURIComponent(cleanT)}&select=data&limit=1`);
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? rows[0].data : null;
+}
+
+async function dbInsertOrder(order) {
+  if (!USE_SUPABASE) {
+    const orders = readLocalJSON(ORDERS_FILE);
+    orders.unshift(order);
+    writeLocalJSON(ORDERS_FILE, orders);
+    return;
+  }
+  const res = await sbFetch('/rest/v1/csc_orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      id: order.id,
+      token_id: order.tokenId,
+      phone: order.phone,
+      customer_email: order.customerEmail || '',
+      status: order.status,
+      data: order,
+      created_at: order.createdAt
+    })
+  });
+  if (!res.ok) throw new Error('Supabase insert error: ' + await res.text());
+}
+
+async function dbUpdateOrder(order) {
+  if (!USE_SUPABASE) {
+    const orders = readLocalJSON(ORDERS_FILE);
+    const idx = orders.findIndex(o => o.id === order.id);
+    if (idx !== -1) {
+      orders[idx] = order;
+      writeLocalJSON(ORDERS_FILE, orders);
+    }
+    return;
+  }
+  const res = await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(order.id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ status: order.status, data: order })
+  });
+  if (!res.ok) throw new Error('Supabase update error: ' + await res.text());
+}
+
+async function dbDeleteOrder(id) {
+  if (!USE_SUPABASE) {
+    const orders = readLocalJSON(ORDERS_FILE).filter(o => o.id !== id);
+    writeLocalJSON(ORDERS_FILE, orders);
+    return;
+  }
+  await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+async function dbTrackOrders(rawQuery) {
+  if (!USE_SUPABASE) {
+    const qUpper = rawQuery.toUpperCase();
+    const qLower = rawQuery.toLowerCase();
+    return readLocalJSON(ORDERS_FILE).filter(o =>
+      (o.tokenId && o.tokenId.toUpperCase() === qUpper) ||
+      (o.phone && o.phone === rawQuery) ||
+      (o.customerEmail && o.customerEmail.toLowerCase() === qLower)
+    ).slice(0, 50);
+  }
+  const cleanQ = rawQuery.replace(/[(),]/g, '');
+  const enc = encodeURIComponent(cleanQ);
+  const res = await sbFetch(
+    `/rest/v1/csc_orders?or=(token_id.ilike.${enc},phone.eq.${enc},customer_email.ilike.${enc})&select=data&order=created_at.desc&limit=50`
+  );
+  if (!res.ok) return [];
+  const rows = await res.json();
+  return rows.map(r => r.data);
+}
+
+async function dbFindCustomer(email, phone) {
+  if (!USE_SUPABASE) {
+    return readLocalJSON(CUSTOMERS_FILE).find(c =>
+      (email && c.email === email) || (phone && c.phone === phone)
+    ) || null;
+  }
+  const conds = [];
+  if (email) conds.push(`email.ilike.${encodeURIComponent(email.replace(/[(),]/g, ''))}`);
+  if (phone) conds.push(`phone.eq.${encodeURIComponent(phone.replace(/[(),]/g, ''))}`);
+  if (!conds.length) return null;
+  const res = await sbFetch(`/rest/v1/csc_customers?or=(${conds.join(',')})&select=data&limit=1`);
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? rows[0].data : null;
+}
+
+async function dbFindCustomerByIdentifier(identifier) {
+  if (!USE_SUPABASE) {
+    return readLocalJSON(CUSTOMERS_FILE).find(c =>
+      (c.email && c.email.toLowerCase() === identifier) || (c.phone && c.phone === identifier)
+    ) || null;
+  }
+  const clean = identifier.replace(/[(),]/g, '');
+  const enc = encodeURIComponent(clean);
+  const res = await sbFetch(`/rest/v1/csc_customers?or=(email.ilike.${enc},phone.eq.${enc})&select=data&limit=1`);
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? rows[0].data : null;
+}
+
+async function dbInsertCustomer(customer) {
+  if (!USE_SUPABASE) {
+    const customers = readLocalJSON(CUSTOMERS_FILE);
+    customers.push(customer);
+    writeLocalJSON(CUSTOMERS_FILE, customers);
+    return;
+  }
+  const res = await sbFetch('/rest/v1/csc_customers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      id: customer.id,
+      email: customer.email || '',
+      phone: customer.phone || '',
+      data: customer,
+      created_at: customer.createdAt
+    })
+  });
+  if (!res.ok) throw new Error('Customer save error: ' + await res.text());
+}
+
+// Storage Helpers
+async function uploadFilesToStore(files) {
+  const result = [];
+  for (const f of files || []) {
+    if (!USE_SUPABASE) {
+      result.push({
+        storedName: f.filename,
+        originalName: f.originalname,
+        mimetype: f.mimetype,
+        size: f.size
+      });
+    } else {
+      const safeExt = path.extname(f.originalname).replace(/[^a-zA-Z0-9.]/g, '');
+      const storedName = `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`;
+      const upRes = await sbFetch(`/storage/v1/object/${SUPABASE_BUCKET}/${encodeURIComponent(storedName)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': f.mimetype || 'application/octet-stream' },
+        body: f.buffer
+      });
+      if (!upRes.ok) throw new Error('File upload failed: ' + await upRes.text());
+      result.push({
+        storedName,
+        originalName: f.originalname,
+        mimetype: f.mimetype,
+        size: f.size
+      });
+    }
+  }
+  return result;
+}
+
+async function sendFileFromStore(res, storedName, originalName, asDownload) {
+  const safeName = path.basename(storedName);
+  const dispName = String(originalName || safeName).replace(/["\r\n]/g, '_');
+
+  if (!USE_SUPABASE) {
+    const filePath = path.join(UPLOAD_DIR, safeName);
+    if (!fs.existsSync(filePath)) return res.status(404).send('File not found');
+    if (asDownload) return res.download(filePath, dispName);
+    return res.sendFile(filePath);
+  }
+
+  const dlRes = await sbFetch(`/storage/v1/object/${SUPABASE_BUCKET}/${encodeURIComponent(safeName)}`);
+  if (!dlRes.ok) return res.status(404).send('File not found');
+
+  const contentType = dlRes.headers.get('content-type') || 'application/octet-stream';
+  const buf = Buffer.from(await dlRes.arrayBuffer());
+  res.setHeader('Content-Type', contentType);
+  res.setHeader(
+    'Content-Disposition',
+    `${asDownload ? 'attachment' : 'inline'}; filename="${dispName}"; filename*=UTF-8''${encodeURIComponent(originalName || safeName)}`
+  );
+  res.send(buf);
+}
+
+async function deleteFileFromStore(storedName) {
+  const safeName = path.basename(storedName);
+  if (!USE_SUPABASE) {
+    const filePath = path.join(UPLOAD_DIR, safeName);
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    return;
+  }
+  await sbFetch(`/storage/v1/object/${SUPABASE_BUCKET}/${encodeURIComponent(safeName)}`, { method: 'DELETE' });
+}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -82,88 +307,90 @@ function requireAdmin(req, res, next) {
 // ======================================================
 // CUSTOMER SIGNUP & LOGIN (OPTIONAL)
 // ======================================================
-app.post('/api/customer/signup', (req, res) => {
-  const name = String((req.body && req.body.name) || '').trim();
-  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
-  const phone = String((req.body && req.body.phone) || '').trim();
-  const password = String((req.body && req.body.password) || '').trim();
+app.post('/api/customer/signup', async (req, res) => {
+  try {
+    const name = String((req.body && req.body.name) || '').trim();
+    const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+    const phone = String((req.body && req.body.phone) || '').trim();
+    const password = String((req.body && req.body.password) || '').trim();
 
-  if (!name || (!email && !phone) || password.length < 4) {
-    return res.status(400).json({ success: false, message: 'Naam, Email/Mobile aur kam se kam 4 digit password daalein.' });
+    if (!name || (!email && !phone) || password.length < 4) {
+      return res.status(400).json({ success: false, message: 'Naam, Email/Mobile aur kam se kam 4 digit password daalein.' });
+    }
+
+    const exists = await dbFindCustomer(email, phone);
+    if (exists) {
+      return res.status(409).json({ success: false, message: 'Is Email ya Mobile se account pehle se bana hai. Login karein.' });
+    }
+
+    const newCustomer = {
+      id: 'cust_' + Date.now(),
+      name,
+      email,
+      phone,
+      passwordHash: hashPassword(password),
+      createdAt: new Date().toISOString()
+    };
+
+    await dbInsertCustomer(newCustomer);
+    res.json({
+      success: true,
+      customer: { id: newCustomer.id, name: newCustomer.name, email: newCustomer.email, phone: newCustomer.phone }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
-
-  const customers = readCustomers();
-  const exists = customers.some(c => (email && c.email === email) || (phone && c.phone === phone));
-  if (exists) {
-    return res.status(409).json({ success: false, message: 'Is Email ya Mobile se account pehle se bana hai. Login karein.' });
-  }
-
-  const newCustomer = {
-    id: 'cust_' + Date.now(),
-    name,
-    email,
-    phone,
-    passwordHash: hashPassword(password),
-    createdAt: new Date().toISOString()
-  };
-
-  customers.push(newCustomer);
-  writeCustomers(customers);
-
-  res.json({
-    success: true,
-    customer: { id: newCustomer.id, name: newCustomer.name, email: newCustomer.email, phone: newCustomer.phone }
-  });
 });
 
-app.post('/api/customer/login', (req, res) => {
-  const identifier = String((req.body && req.body.identifier) || '').trim().toLowerCase();
-  const password = String((req.body && req.body.password) || '').trim();
+app.post('/api/customer/login', async (req, res) => {
+  try {
+    const identifier = String((req.body && req.body.identifier) || '').trim().toLowerCase();
+    const password = String((req.body && req.body.password) || '').trim();
 
-  if (!identifier || !password) {
-    return res.status(400).json({ success: false, message: 'Email/Mobile aur Password daalein.' });
+    if (!identifier || !password) {
+      return res.status(400).json({ success: false, message: 'Email/Mobile aur Password daalein.' });
+    }
+
+    const user = await dbFindCustomerByIdentifier(identifier);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ success: false, message: 'Galat Email/Mobile ya Password!' });
+    }
+
+    res.json({
+      success: true,
+      customer: { id: user.id, name: user.name, email: user.email, phone: user.phone }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
-
-  const customers = readCustomers();
-  const user = customers.find(c =>
-    (c.email && c.email.toLowerCase() === identifier) || (c.phone && c.phone === identifier)
-  );
-
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    return res.status(401).json({ success: false, message: 'Galat Email/Mobile ya Password!' });
-  }
-
-  res.json({
-    success: true,
-    customer: { id: user.id, name: user.name, email: user.email, phone: user.phone }
-  });
 });
 
 // ======================================================
 // 1. Customer: Submit Print Order or CSC Service Request
 // ======================================================
-app.post('/api/orders', upload.array('files', 5), (req, res) => {
+app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   try {
-    const orders = readOrders();
+    const customerName = (req.body.customerName || '').trim();
+    const phone = (req.body.phone || '').trim();
+    if (!customerName || !phone) {
+      return res.status(400).json({ success: false, message: 'Naam aur Mobile Number zaroori hai.' });
+    }
+
+    const orders = await dbGetAllOrders();
     const maxNum = orders.reduce((max, o) => {
       const n = parseInt((o.tokenId || '').replace('SC-', ''), 10);
       return !isNaN(n) && n > max ? n : max;
     }, 1000);
 
     const tokenId = `SC-${maxNum + 1}`;
-    const uploadedFiles = (req.files || []).map(f => ({
-      storedName: f.filename,
-      originalName: f.originalname,
-      mimetype: f.mimetype,
-      size: f.size
-    }));
+    const uploadedFiles = await uploadFilesToStore(req.files || []);
 
     const newOrder = {
       id: Date.now().toString(),
       tokenId,
       orderType: req.body.orderType === 'service' ? 'service' : 'print',
-      customerName: (req.body.customerName || '').trim(),
-      phone: (req.body.phone || '').trim(),
+      customerName,
+      phone,
       customerEmail: (req.body.customerEmail || '').trim().toLowerCase(),
       serviceName: (req.body.serviceName || 'Document Print').trim(),
       printColor: req.body.printColor || '',
@@ -181,12 +408,7 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
       createdAt: new Date().toISOString()
     };
 
-    if (!newOrder.customerName || !newOrder.phone) {
-      return res.status(400).json({ success: false, message: 'Naam aur Mobile Number zaroori hai.' });
-    }
-
-    orders.unshift(newOrder);
-    writeOrders(orders);
+    await dbInsertOrder(newOrder);
 
     res.json({
       success: true,
@@ -206,25 +428,17 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
 });
 
 // ======================================================
-// 2. Customer: Track Order Status by Token ID, Phone, or Email
+// 2. Customer: Track Order Status & Download Completed PDF
 // ======================================================
-app.get('/api/orders/track', (req, res) => {
-  const rawQuery = (req.query.query || '').trim();
-  if (!rawQuery) {
-    return res.status(400).json({ success: false, message: 'Token ID, Mobile Number ya Email daalein.' });
-  }
-  const qUpper = rawQuery.toUpperCase();
-  const qLower = rawQuery.toLowerCase();
+app.get('/api/orders/track', async (req, res) => {
+  try {
+    const rawQuery = (req.query.query || '').trim();
+    if (!rawQuery) {
+      return res.status(400).json({ success: false, message: 'Token ID, Mobile Number ya Email daalein.' });
+    }
 
-  const orders = readOrders();
-  const matched = orders
-    .filter(o =>
-      (o.tokenId && o.tokenId.toUpperCase() === qUpper) ||
-      (o.phone && o.phone === rawQuery) ||
-      (o.customerEmail && o.customerEmail.toLowerCase() === qLower)
-    )
-    .slice(0, 50)
-    .map(o => ({
+    const matched = await dbTrackOrders(rawQuery);
+    const cleanList = matched.map(o => ({
       tokenId: o.tokenId,
       customerName: o.customerName,
       orderType: o.orderType,
@@ -240,112 +454,118 @@ app.get('/api/orders/track', (req, res) => {
       }))
     }));
 
-  res.json({ success: true, orders: matched });
+    res.json({ success: true, orders: cleanList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
-// Customer: Download Completed PDF (Verified by Token ID)
-app.get('/api/orders/completed-file/:filename', (req, res) => {
-  const safeName = path.basename(req.params.filename);
-  const token = String(req.query.token || '').trim().toUpperCase();
-  if (!token) return res.status(400).send('Token Number zaroori hai.');
+app.get('/api/orders/completed-file/:filename', async (req, res) => {
+  try {
+    const safeName = path.basename(req.params.filename);
+    const token = String(req.query.token || '').trim().toUpperCase();
+    if (!token) return res.status(400).send('Token Number zaroori hai.');
 
-  const orders = readOrders();
-  const order = orders.find(o => (o.tokenId || '').toUpperCase() === token);
-  if (!order) return res.status(404).send('Order nahi mila.');
+    const order = await dbGetOrderByToken(token);
+    if (!order) return res.status(404).send('Order nahi mila.');
 
-  const fileMeta = (order.completedFiles || []).find(f => f.storedName === safeName);
-  if (!fileMeta) return res.status(403).send('File access allowed nahi hai.');
+    const fileMeta = (order.completedFiles || []).find(f => f.storedName === safeName);
+    if (!fileMeta) return res.status(403).send('File access allowed nahi hai.');
 
-  const filePath = path.join(UPLOAD_DIR, safeName);
-  if (!fs.existsSync(filePath)) return res.status(404).send('File server par nahi mili.');
-
-  if (req.query.view === '1') {
-    return res.sendFile(filePath);
+    await sendFileFromStore(res, safeName, fileMeta.originalName || safeName, req.query.view !== '1');
+  } catch (err) {
+    res.status(500).send('Error: ' + err.message);
   }
-  res.download(filePath, fileMeta.originalName || safeName);
 });
 
 // ======================================================
 // 3-6. ADMIN ROUTES
 // ======================================================
-app.get('/api/admin/orders', requireAdmin, (req, res) => {
-  const orders = readOrders();
-  res.json({ success: true, orders });
-});
-
-app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
-  const orders = readOrders();
-  const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-  if (req.body.status) orders[idx].status = req.body.status;
-  if (req.body.estimatedAmount !== undefined) {
-    orders[idx].estimatedAmount = Number(req.body.estimatedAmount) || 0;
+app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+  try {
+    const orders = await dbGetAllOrders();
+    res.json({ success: true, orders });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
-  writeOrders(orders);
-  res.json({ success: true, order: orders[idx] });
 });
 
-// Admin: Upload Completed PDF / File for Customer
-app.post('/api/admin/orders/:id/completed', requireAdmin, upload.array('files', 5), (req, res) => {
-  const orders = readOrders();
-  const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-
-  const newFiles = (req.files || []).map(f => ({
-    storedName: f.filename,
-    originalName: f.originalname,
-    mimetype: f.mimetype,
-    size: f.size,
-    uploadedAt: new Date().toISOString()
-  }));
-
-  if (!newFiles.length) {
-    return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
+app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+  try {
+    const order = await dbGetOrderById(req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+    if (req.body.status) order.status = req.body.status;
+    if (req.body.estimatedAmount !== undefined) {
+      order.estimatedAmount = Number(req.body.estimatedAmount) || 0;
+    }
+    await dbUpdateOrder(order);
+    res.json({ success: true, order });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
-
-  orders[idx].completedFiles = [...(orders[idx].completedFiles || []), ...newFiles];
-  orders[idx].status = 'Completed';
-  writeOrders(orders);
-
-  res.json({ success: true, order: orders[idx] });
 });
 
-// Admin: Delete a specific Completed File
-app.delete('/api/admin/orders/:id/completed/:filename', requireAdmin, (req, res) => {
-  const orders = readOrders();
-  const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+app.post('/api/admin/orders/:id/completed', requireAdmin, upload.array('files', 5), async (req, res) => {
+  try {
+    const order = await dbGetOrderById(req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
 
-  const safeName = path.basename(req.params.filename);
-  orders[idx].completedFiles = (orders[idx].completedFiles || []).filter(f => f.storedName !== safeName);
-  const filePath = path.join(UPLOAD_DIR, safeName);
-  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    const newFiles = (await uploadFilesToStore(req.files || [])).map(f => ({
+      ...f,
+      uploadedAt: new Date().toISOString()
+    }));
 
-  writeOrders(orders);
-  res.json({ success: true, order: orders[idx] });
-});
+    if (!newFiles.length) {
+      return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
+    }
 
-app.delete('/api/admin/orders/:id', requireAdmin, (req, res) => {
-  const orders = readOrders();
-  const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-  const [removed] = orders.splice(idx, 1);
-  [...(removed.files || []), ...(removed.completedFiles || [])].forEach(f => {
-    const filePath = path.join(UPLOAD_DIR, path.basename(f.storedName));
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  });
-  writeOrders(orders);
-  res.json({ success: true });
-});
+    order.completedFiles = [...(order.completedFiles || []), ...newFiles];
+    order.status = 'Completed';
+    await dbUpdateOrder(order);
 
-app.get('/api/admin/files/:filename', requireAdmin, (req, res) => {
-  const safeName = path.basename(req.params.filename);
-  const filePath = path.join(UPLOAD_DIR, safeName);
-  if (!fs.existsSync(filePath)) return res.status(404).send('File not found');
-  if (req.query.download === '1') {
-    return res.download(filePath, req.query.name || safeName);
+    res.json({ success: true, order });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
-  res.sendFile(filePath);
+});
+
+app.delete('/api/admin/orders/:id/completed/:filename', requireAdmin, async (req, res) => {
+  try {
+    const order = await dbGetOrderById(req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+
+    const safeName = path.basename(req.params.filename);
+    order.completedFiles = (order.completedFiles || []).filter(f => f.storedName !== safeName);
+    await deleteFileFromStore(safeName);
+    await dbUpdateOrder(order);
+
+    res.json({ success: true, order });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+  try {
+    const order = await dbGetOrderById(req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+
+    for (const f of [...(order.files || []), ...(order.completedFiles || [])]) {
+      await deleteFileFromStore(f.storedName);
+    }
+    await dbDeleteOrder(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/admin/files/:filename', requireAdmin, async (req, res) => {
+  try {
+    await sendFileFromStore(res, req.params.filename, req.query.name || req.params.filename, req.query.download === '1');
+  } catch (err) {
+    res.status(500).send('Error: ' + err.message);
+  }
 });
 
 // ======================================================
@@ -442,8 +662,8 @@ app.delete('/api/staff-chat/clear', (req, res) => {
 app.listen(PORT, () => {
   console.log(`\n================================================`);
   console.log(` Solution Center CSC Portal chal raha hai!`);
+  console.log(` Storage Mode  : ${USE_SUPABASE ? 'Supabase Cloud (Permanent Free)' : 'Local Disk'}`);
   console.log(` Customer Site : http://localhost:${PORT}`);
   console.log(` Owner Admin   : http://localhost:${PORT}/admin.html`);
-  console.log(` Staff Chat    : http://localhost:${PORT}/staff-chat.html`);
   console.log(`================================================\n`);
 });
