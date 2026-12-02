@@ -18,12 +18,29 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const CUSTOMERS_FILE = path.join(DATA_DIR, 'customers.json');
+const SERVICES_FILE = path.join(DATA_DIR, 'services.json');
+
+const DEFAULT_CONFIG = {
+  id: 'CONFIG_SERVICES',
+  printRates: { bw: 5, color: 10, photo: 30 },
+  services: [
+    { id: 'svc_1', icon: '📜', name: 'Jati / Aay / Niwas Praman Patra', shortName: 'Jati / Aay / Niwas', desc: 'Caste, Income, Residence', rate: 100, rateLabel: 'Rate: ₹100', showCasteForm: true },
+    { id: 'svc_2', icon: '💳', name: 'PAN Card (New / Correction)', shortName: 'PAN Card', desc: 'Naya / Sudhar', rate: 200, rateLabel: 'Rate: ₹200', showCasteForm: false },
+    { id: 'svc_3', icon: '🪪', name: 'Ration / Voter / Ayushman Card', shortName: 'Ration / Ayushman', desc: 'Voter ID / E-Shram', rate: 100, rateLabel: 'Rate: ₹100', showCasteForm: false },
+    { id: 'svc_4', icon: '📝', name: 'Online Exam / Job Form Fillup', shortName: 'Online Form', desc: 'Exam, Scholarship, Job', rate: 120, rateLabel: 'Rate: ₹120 + Fee', showCasteForm: false },
+    { id: 'svc_5', icon: '🚆', name: 'Ticket Booking (Train / Flight)', shortName: 'Ticket Booking', desc: 'Train / Bus / Flight', rate: 50, rateLabel: 'Charge: ₹50 + Ticket', showCasteForm: false },
+    { id: 'svc_6', icon: '🏦', name: 'Banking / PM Kisan / Bill Pay', shortName: 'Banking / Bill', desc: 'PM Kisan, Bijli, KYC', rate: 50, rateLabel: 'Rate: ₹50', showCasteForm: false },
+    { id: 'svc_7', icon: '🚗', name: 'Passport / Driving License', shortName: 'DL / Passport', desc: 'Apply & Appointment', rate: 300, rateLabel: 'Service: ₹300 + Govt Fee', showCasteForm: false },
+    { id: 'svc_8', icon: '⚡', name: 'Anya CSC Seva (Other)', shortName: 'Anya Kaam', desc: 'Koi aur digital seva', rate: 80, rateLabel: 'Starting: ₹80', showCasteForm: false }
+  ]
+};
 
 if (!USE_SUPABASE) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
   if (!fs.existsSync(CUSTOMERS_FILE)) fs.writeFileSync(CUSTOMERS_FILE, '[]', 'utf8');
+  if (!fs.existsSync(SERVICES_FILE)) fs.writeFileSync(SERVICES_FILE, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf8');
 }
 
 app.use(express.json({ limit: '15mb' }));
@@ -42,9 +59,9 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 }
 });
 
-function readLocalJSON(filePath) {
+function readLocalJSON(filePath, fallback = []) {
   try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
-  catch { return []; }
+  catch { return fallback; }
 }
 function writeLocalJSON(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
@@ -65,15 +82,63 @@ async function sbFetch(endpoint, options = {}) {
   });
 }
 
+// SERVICES & RATES CONFIG (Supabase csc_orders mein id=CONFIG_SERVICES ya local services.json)
+async function dbGetServicesConfig() {
+  if (!USE_SUPABASE) {
+    const cfg = readLocalJSON(SERVICES_FILE, null);
+    return cfg && Array.isArray(cfg.services) ? cfg : DEFAULT_CONFIG;
+  }
+  const res = await sbFetch(`/rest/v1/csc_orders?id=eq.CONFIG_SERVICES&select=data&limit=1`);
+  if (!res.ok) return DEFAULT_CONFIG;
+  const rows = await res.json();
+  if (rows[0] && rows[0].data && Array.isArray(rows[0].data.services)) {
+    return rows[0].data;
+  }
+  return DEFAULT_CONFIG;
+}
+
+async function dbSaveServicesConfig(cfg) {
+  const nowIso = new Date().toISOString();
+  const payload = {
+    id: 'CONFIG_SERVICES',
+    printRates: cfg.printRates || DEFAULT_CONFIG.printRates,
+    services: Array.isArray(cfg.services) ? cfg.services : DEFAULT_CONFIG.services,
+    updatedAt: nowIso
+  };
+  if (!USE_SUPABASE) {
+    writeLocalJSON(SERVICES_FILE, payload);
+    return payload;
+  }
+  const res = await sbFetch('/rest/v1/csc_orders?on_conflict=id', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify({
+      id: 'CONFIG_SERVICES',
+      token_id: 'SYSTEM_CONFIG',
+      phone: 'SYSTEM',
+      customer_email: '',
+      status: 'SYSTEM',
+      data: payload,
+      created_at: nowIso
+    })
+  });
+  if (!res.ok) throw new Error('Services save error: ' + await res.text());
+  return payload;
+}
+
 async function dbGetAllOrders() {
-  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE);
-  const res = await sbFetch('/rest/v1/csc_orders?select=data&order=created_at.desc&limit=500');
+  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE, []);
+  const res = await sbFetch('/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&select=data&order=created_at.desc&limit=500');
   if (!res.ok) throw new Error('Supabase orders read error: ' + await res.text());
-  return (await res.json()).map(r => r.data);
+  return (await res.json()).map(r => r.data).filter(o => o && o.id !== 'CONFIG_SERVICES');
 }
 
 async function dbGetOrderById(id) {
-  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE).find(o => o.id === id) || null;
+  if (id === 'CONFIG_SERVICES') return null;
+  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE, []).find(o => o.id === id) || null;
   const res = await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(id)}&select=data&limit=1`);
   if (!res.ok) return null;
   const rows = await res.json();
@@ -83,10 +148,10 @@ async function dbGetOrderById(id) {
 async function dbGetOrderByToken(token) {
   if (!USE_SUPABASE) {
     const t = token.toUpperCase();
-    return readLocalJSON(ORDERS_FILE).find(o => (o.tokenId || '').toUpperCase() === t) || null;
+    return readLocalJSON(ORDERS_FILE, []).find(o => (o.tokenId || '').toUpperCase() === t) || null;
   }
   const cleanT = token.replace(/[(),]/g, '');
-  const res = await sbFetch(`/rest/v1/csc_orders?token_id=ilike.${encodeURIComponent(cleanT)}&select=data&limit=1`);
+  const res = await sbFetch(`/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&token_id=ilike.${encodeURIComponent(cleanT)}&select=data&limit=1`);
   if (!res.ok) return null;
   const rows = await res.json();
   return rows[0] ? rows[0].data : null;
@@ -94,7 +159,7 @@ async function dbGetOrderByToken(token) {
 
 async function dbInsertOrder(order) {
   if (!USE_SUPABASE) {
-    const orders = readLocalJSON(ORDERS_FILE);
+    const orders = readLocalJSON(ORDERS_FILE, []);
     orders.unshift(order);
     writeLocalJSON(ORDERS_FILE, orders);
     return;
@@ -117,7 +182,7 @@ async function dbInsertOrder(order) {
 
 async function dbUpdateOrder(order) {
   if (!USE_SUPABASE) {
-    const orders = readLocalJSON(ORDERS_FILE);
+    const orders = readLocalJSON(ORDERS_FILE, []);
     const idx = orders.findIndex(o => o.id === order.id);
     if (idx !== -1) {
       orders[idx] = order;
@@ -135,7 +200,7 @@ async function dbUpdateOrder(order) {
 
 async function dbDeleteOrder(id) {
   if (!USE_SUPABASE) {
-    const orders = readLocalJSON(ORDERS_FILE).filter(o => o.id !== id);
+    const orders = readLocalJSON(ORDERS_FILE, []).filter(o => o.id !== id);
     writeLocalJSON(ORDERS_FILE, orders);
     return;
   }
@@ -146,7 +211,7 @@ async function dbTrackOrders(rawQuery) {
   if (!USE_SUPABASE) {
     const qUpper = rawQuery.toUpperCase();
     const qLower = rawQuery.toLowerCase();
-    return readLocalJSON(ORDERS_FILE).filter(o =>
+    return readLocalJSON(ORDERS_FILE, []).filter(o =>
       (o.tokenId && o.tokenId.toUpperCase() === qUpper) ||
       (o.phone && o.phone === rawQuery) ||
       (o.customerEmail && o.customerEmail.toLowerCase() === qLower)
@@ -155,7 +220,7 @@ async function dbTrackOrders(rawQuery) {
   const cleanQ = rawQuery.replace(/[(),]/g, '');
   const enc = encodeURIComponent(cleanQ);
   const res = await sbFetch(
-    `/rest/v1/csc_orders?or=(token_id.ilike.${enc},phone.eq.${enc},customer_email.ilike.${enc})&select=data&order=created_at.desc&limit=50`
+    `/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&or=(token_id.ilike.${enc},phone.eq.${enc},customer_email.ilike.${enc})&select=data&order=created_at.desc&limit=50`
   );
   if (!res.ok) return [];
   return (await res.json()).map(r => r.data);
@@ -163,7 +228,7 @@ async function dbTrackOrders(rawQuery) {
 
 async function dbFindCustomer(email, phone) {
   if (!USE_SUPABASE) {
-    return readLocalJSON(CUSTOMERS_FILE).find(c =>
+    return readLocalJSON(CUSTOMERS_FILE, []).find(c =>
       (email && c.email === email) || (phone && c.phone === phone)
     ) || null;
   }
@@ -179,7 +244,7 @@ async function dbFindCustomer(email, phone) {
 
 async function dbFindCustomerByIdentifier(identifier) {
   if (!USE_SUPABASE) {
-    return readLocalJSON(CUSTOMERS_FILE).find(c =>
+    return readLocalJSON(CUSTOMERS_FILE, []).find(c =>
       (c.email && c.email.toLowerCase() === identifier) || (c.phone && c.phone === identifier)
     ) || null;
   }
@@ -193,7 +258,7 @@ async function dbFindCustomerByIdentifier(identifier) {
 
 async function dbInsertCustomer(customer) {
   if (!USE_SUPABASE) {
-    const customers = readLocalJSON(CUSTOMERS_FILE);
+    const customers = readLocalJSON(CUSTOMERS_FILE, []);
     customers.push(customer);
     writeLocalJSON(CUSTOMERS_FILE, customers);
     return;
@@ -294,7 +359,56 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// ======================================================
+// SERVICES & RATES API
+// ======================================================
+app.get('/api/services', async (req, res) => {
+  try {
+    const cfg = await dbGetServicesConfig();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, printRates: cfg.printRates, services: cfg.services });
+  } catch (err) {
+    res.json({ success: true, printRates: DEFAULT_CONFIG.printRates, services: DEFAULT_CONFIG.services });
+  }
+});
+
+app.put('/api/admin/services', requireAdmin, async (req, res) => {
+  try {
+    const { printRates, services } = req.body || {};
+    if (!Array.isArray(services) || !services.length) {
+      return res.status(400).json({ success: false, message: 'Kam se kam ek service honi zaroori hai.' });
+    }
+    const cleaned = {
+      printRates: {
+        bw: Math.max(1, Number(printRates && printRates.bw) || 5),
+        color: Math.max(1, Number(printRates && printRates.color) || 10),
+        photo: Math.max(1, Number(printRates && printRates.photo) || 30)
+      },
+      services: services.map((s, idx) => {
+        const rate = Math.max(0, Number(s.rate) || 0);
+        const name = String(s.name || 'CSC Service').trim();
+        return {
+          id: String(s.id || ('svc_' + Date.now() + '_' + idx)),
+          icon: String(s.icon || '⚡').trim().slice(0, 8),
+          name,
+          shortName: String(s.shortName || name).trim().slice(0, 32),
+          desc: String(s.desc || '').trim().slice(0, 60),
+          rate,
+          rateLabel: String(s.rateLabel || `Rate: ₹${rate}`).trim().slice(0, 40),
+          showCasteForm: Boolean(s.showCasteForm)
+        };
+      })
+    };
+    const saved = await dbSaveServicesConfig(cleaned);
+    res.json({ success: true, printRates: saved.printRates, services: saved.services });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ======================================================
 // CUSTOMER SIGNUP & LOGIN
+// ======================================================
 app.post('/api/customer/signup', async (req, res) => {
   try {
     const name = String((req.body && req.body.name) || '').trim();
@@ -347,7 +461,9 @@ app.post('/api/customer/login', async (req, res) => {
   }
 });
 
-// SUBMIT ORDER (Print or Structured CSC Service)
+// ======================================================
+// ORDERS & TRACKING
+// ======================================================
 app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   try {
     const customerName = (req.body.customerName || '').trim();
@@ -417,7 +533,6 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   }
 });
 
-// TRACK ORDER & BILL DATA
 app.get('/api/orders/track', async (req, res) => {
   try {
     const rawQuery = (req.query.query || '').trim();
@@ -490,21 +605,15 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
         order.completedAt = new Date().toISOString();
       }
     }
-    if (req.body.estimatedAmount !== undefined) {
-      order.estimatedAmount = Number(req.body.estimatedAmount) || 0;
-    }
-    if (req.body.paidAmount !== undefined) {
-      order.paidAmount = Number(req.body.paidAmount) || 0;
-    }
+    if (req.body.estimatedAmount !== undefined) order.estimatedAmount = Number(req.body.estimatedAmount) || 0;
+    if (req.body.paidAmount !== undefined) order.paidAmount = Number(req.body.paidAmount) || 0;
     if (req.body.paymentStatus) {
       order.paymentStatus = req.body.paymentStatus;
       if (req.body.paymentStatus === 'Paid' && (!order.paidAmount || order.paidAmount === 0)) {
         order.paidAmount = order.estimatedAmount || 0;
       }
     }
-    if (req.body.paymentMode) {
-      order.paymentMode = req.body.paymentMode;
-    }
+    if (req.body.paymentMode) order.paymentMode = req.body.paymentMode;
 
     await dbUpdateOrder(order);
     res.json({ success: true, order });
@@ -517,20 +626,15 @@ app.post('/api/admin/orders/:id/completed', requireAdmin, upload.array('files', 
   try {
     const order = await dbGetOrderById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-
     const newFiles = (await uploadFilesToStore(req.files || [])).map(f => ({
       ...f,
       uploadedAt: new Date().toISOString()
     }));
-    if (!newFiles.length) {
-      return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
-    }
-
+    if (!newFiles.length) return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
     order.completedFiles = [...(order.completedFiles || []), ...newFiles];
     order.status = 'Completed';
     if (!order.completedAt) order.completedAt = new Date().toISOString();
     await dbUpdateOrder(order);
-
     res.json({ success: true, order });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -541,12 +645,10 @@ app.delete('/api/admin/orders/:id/completed/:filename', requireAdmin, async (req
   try {
     const order = await dbGetOrderById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-
     const safeName = path.basename(req.params.filename);
     order.completedFiles = (order.completedFiles || []).filter(f => f.storedName !== safeName);
     await deleteFileFromStore(safeName);
     await dbUpdateOrder(order);
-
     res.json({ success: true, order });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -654,6 +756,14 @@ app.delete('/api/staff-chat/clear', (req, res) => {
   if (role !== 'admin') return res.status(403).json({ ok: false, error: 'Sirf Admin clear kar sakta hai' });
   staffChatStore = [];
   res.json({ ok: true });
+});
+
+// Multer & global JSON error handler
+app.use((err, req, res, next) => {
+  if (err) {
+    return res.status(400).json({ success: false, message: err.message || 'Request error' });
+  }
+  next();
 });
 
 app.listen(PORT, () => {
