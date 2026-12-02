@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mera Loan & EMI Tracker</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 60px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--text);
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover { opacity: 0.92; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: #fecaca; }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .summary-card .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-card .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .summary-card .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .alert-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .alert-banner.urgent {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .form-actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .loan-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .loan-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .loan-card.closed {
+      opacity: 0.78;
+      background: #f8fafc;
+    }
+
+    .loan-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .loan-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .loan-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-soon { background: #fef3c7; color: #92400e; }
+    .badge-due { background: #fee2e2; color: #991b1b; }
+    .badge-done { background: #e2e8f0; color: #334155; }
+
+    .loan-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .stat-item .k {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-item .v {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .progress-wrap {
+      margin-bottom: 12px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .progress-bar {
+      height: 9px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .loan-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Mera Loan & EMI Tracker</h1>
+        <p>Har loan ki EMI date, jama amount aur baki balance ek jagah dekhein</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline btn-sm" onclick="exportData()">Backup Download</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+          Backup Restore
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- Summary -->
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Total Active Loans</div>
+        <div class="value" id="sumActiveLoans">0</div>
+        <div class="sub" id="sumClosedLoans">0 loan poore ho chuke</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Har Mahine ki Total EMI</div>
+        <div class="value" id="sumMonthlyEmi">₹0</div>
+        <div class="sub">Active loans ka total</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Kul Bacha Hua Amount</div>
+        <div class="value" id="sumRemaining">₹0</div>
+        <div class="sub" id="sumPaidTotal">Ab tak ₹0 jama hua</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Agli EMI Date</div>
+        <div class="value" id="sumNextDate">-</div>
+        <div class="sub" id="sumNextLoanName">Koi active loan nahi</div>
+      </div>
+    </div>
+
+    <!-- Add / Edit Loan Form -->
+    <div class="card">
+      <h2 id="formTitle">Naya Loan Add Karein</h2>
+      <form id="loanForm" onsubmit="saveLoan(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="loanName">Loan ka Naam / Bank *</label>
+            <input type="text" id="loanName" placeholder="Jaise: Bike Loan - HDFC" required />
+          </div>
+          <div class="form-group">
+            <label for="principalAmount">Liya Hua Loan Amount (₹) (Optional)</label>
+            <input type="number" id="principalAmount" min="0" step="1" placeholder="Jaise: 100000" />
+          </div>
+          <div class="form-group">
+            <label for="emiAmount">Har Mahine ki EMI (₹) *</label>
+            <input type="number" id="emiAmount" min="1" step="1" placeholder="Jaise: 4500" required />
+          </div>
+          <div class="form-group">
+            <label for="totalEmis">Total Kitni EMI Hai (Mahine) *</label>
+            <input type="number" id="totalEmis" min="1" step="1" placeholder="Jaise: 24" required />
+          </div>
+          <div class="form-group">
+            <label for="paidEmis">Kitni EMI Bhar Chuke Hain *</label>
+            <input type="number" id="paidEmis" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="nextDueDate">Agli EMI Date *</label>
+            <input type="date" id="nextDueDate" required />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Loan Save Karein</button>
+          <button type="button" class="btn btn-outline hidden" id="cancelEditBtn" onclick="resetForm()">Cancel Edit</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loan List -->
+    <div id="loanList" class="loan-list"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "mera_loan_tracker_v1";
+
+    function loadLoans() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLoans(loans) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+    }
+
+    function formatINR(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatDateReadable(dateStr) {
+      if (!dateStr) return "-";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function getDaysDiff(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const due = new Date(y, m - 1, d);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((due - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function addOneMonth(dateStr, originalDay) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      let nextYear = y;
+      let nextMonth = m + 1;
+      if (nextMonth > 12) {
+        nextMonth = 1;
+        nextYear += 1;
+      }
+      const maxDay = new Date(nextYear, nextMonth, 0).getDate();
+      const targetDay = Math.min(originalDay || d, maxDay);
+      return `${nextYear}-${String(nextMonth).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}`;
+    }
+
+    function subtractOneMonth(dateStr, originalDay) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      let prevYear = y;
+      let prevMonth = m - 1;
+      if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear -= 1;
+      }
+      const maxDay = new Date(prevYear, prevMonth, 0).getDate();
+      const targetDay = Math.min(originalDay || d, maxDay);
+      return `${prevYear}-${String(prevMonth).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}`;
+    }
+
+    function saveLoan(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const name = document.getElementById("loanName").value.trim();
+      const principalAmount = Number(document.getElementById("principalAmount").value || 0);
+      const emiAmount = Number(document.getElementById("emiAmount").value);
+      const totalEmis = Number(document.getElementById("totalEmis").value);
+      const paidEmis = Number(document.getElementById("paidEmis").value);
+      const nextDueDate = document.getElementById("nextDueDate").value;
+
+      if (paidEmis > totalEmis) {
+        alert("Paid EMI, Total EMI se zyada nahi ho sakti!");
+        return;
+      }
+
+      const dueDay = Number(nextDueDate.split("-")[2]);
+      const loans = loadLoans();
+
+      if (editId) {
+        const idx = loans.findIndex(l => l.id === editId);
+        if (idx !== -1) {
+          loans[idx] = {
+            ...loans[idx],
+            name,
+            principalAmount,
+            emiAmount,
+            totalEmis,
+            paidEmis,
+            nextDueDate,
+            dueDay
+          };
+        }
+      } else {
+        loans.push({
+          id: "loan_" + Date.now(),
+          name,
+          principalAmount,
+          emiAmount,
+          totalEmis,
+          paidEmis,
+          nextDueDate,
+          dueDay
+        });
+      }
+
+      saveLoans(loans);
+      resetForm();
+      render();
+    }
+
+    function resetForm() {
+      document.getElementById("loanForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("paidEmis").value = 0;
+      document.getElementById("formTitle").textContent = "Naya Loan Add Karein";
+      document.getElementById("submitBtn").textContent = "Loan Save Karein";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+    }
+
+    function editLoan(id) {
+      const loans = loadLoans();
+      const loan = loans.find(l => l.id === id);
+      if (!loan) return;
+
+      document.getElementById("editId").value = loan.id;
+      document.getElementById("loanName").value = loan.name;
+      document.getElementById("principalAmount").value = loan.principalAmount || "";
+      document.getElementById("emiAmount").value = loan.emiAmount;
+      document.getElementById("totalEmis").value = loan.totalEmis;
+      document.getElementById("paidEmis").value = loan.paidEmis;
+      document.getElementById("nextDueDate").value = loan.nextDueDate;
+
+      document.getElementById("formTitle").textContent = "Loan Edit Karein";
+      document.getElementById("submitBtn").textContent = "Update Karein";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function markEmiPaid(id) {
+      const loans = loadLoans();
+      const loan = loans.find(l => l.id === id);
+      if (!loan || loan.paidEmis >= loan.totalEmis) return;
+
+      loan.paidEmis += 1;
+      if (loan.paidEmis < loan.totalEmis) {
+        loan.nextDueDate = addOneMonth(loan.nextDueDate, loan.dueDay);
+      }
+      saveLoans(loans);
+      render();
+    }
+
+    function undoEmiPaid(id) {
+      const loans = loadLoans();
+      const loan = loans.find(l => l.id === id);
+      if (!loan || loan.paidEmis <= 0) return;
+
+      const wasClosed = loan.paidEmis === loan.totalEmis;
+      loan.paidEmis -= 1;
+      if (!wasClosed) {
+        loan.nextDueDate = subtractOneMonth(loan.nextDueDate, loan.dueDay);
+      }
+      saveLoans(loans);
+      render();
+    }
+
+    function deleteLoan(id) {
+      if (!confirm("Kya aap sach mein yeh loan delete karna chahte hain?")) return;
+      const loans = loadLoans().filter(l => l.id !== id);
+      saveLoans(loans);
+      render();
+    }
+
+    function downloadICS(id) {
+      const loan = loadLoans().find(l => l.id === id);
+      if (!loan) return;
+
+      const dateCompact = loan.nextDueDate.replace(/-/g, "");
+      const remainingEmis = loan.totalEmis - loan.paidEmis;
+      if (remainingEmis <= 0) return;
+
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Mera Loan Tracker//HI",
+        "BEGIN:VEVENT",
+        `UID:${loan.id}@loan-tracker`,
+        `DTSTART;VALUE=DATE:${dateCompact}`,
+        `SUMMARY:EMI Reminder: ${loan.name} (${formatINR(loan.emiAmount)})`,
+        `DESCRIPTION:Har mahine ki EMI: ${formatINR(loan.emiAmount)}.`,
+        `RRULE:FREQ=MONTHLY;COUNT=${remainingEmis}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT12H",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:EMI Reminder: ${loan.name}`,
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${loan.name.replace(/[^a-z0-9]/gi, "_")}_EMI_Reminder.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportData() {
+      const loans = loadLoans();
+      const blob = new Blob([JSON.stringify(loans, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `loan-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error("Invalid file");
+          saveLoans(data);
+          render();
+          alert("Backup successfully restore ho gaya!");
+        } catch {
+          alert("Galat backup file hai.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function getDueBadge(loan) {
+      if (loan.paidEmis >= loan.totalEmis) {
+        return { text: "Loan Poora Hua", cls: "badge-done" };
+      }
+      const diff = getDaysDiff(loan.nextDueDate);
+      if (diff < 0) return { text: `${Math.abs(diff)} din late!`, cls: "badge-due" };
+      if (diff === 0) return { text: "Aaj EMI Date Hai!", cls: "badge-due" };
+      if (diff === 1) return { text: "Kal EMI Date Hai!", cls: "badge-soon" };
+      if (diff <= 5) return { text: `${diff} din bache hain`, cls: "badge-soon" };
+      return { text: `${diff} din bache hain`, cls: "badge-ok" };
+    }
+
+    function render() {
+      const loans = loadLoans();
+      const activeLoans = loans.filter(l => l.paidEmis < l.totalEmis);
+      const closedLoans = loans.filter(l => l.paidEmis >= l.totalEmis);
+
+      // Sort active loans by earliest nextDueDate
+      activeLoans.sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
+      const sortedLoans = [...activeLoans, ...closedLoans];
+
+      // Summary calculations
+      let monthlyEmi = 0;
+      let totalRemaining = 0;
+      let totalPaid = 0;
+
+      loans.forEach(l => {
+        const remEmis = Math.max(0, l.totalEmis - l.paidEmis);
+        if (remEmis > 0) {
+          monthlyEmi += l.emiAmount;
+        }
+        totalRemaining += remEmis * l.emiAmount;
+        totalPaid += l.paidEmis * l.emiAmount;
+      });
+
+      document.getElementById("sumActiveLoans").textContent = activeLoans.length;
+      document.getElementById("sumClosedLoans").textContent = `${closedLoans.length} loan poore ho chuke`;
+      document.getElementById("sumMonthlyEmi").textContent = formatINR(monthlyEmi);
+      document.getElementById("sumRemaining").textContent = formatINR(totalRemaining);
+      document.getElementById("sumPaidTotal").textContent = `Ab tak ${formatINR(totalPaid)} jama hua`;
+
+      const alertBanner = document.getElementById("alertBanner");
+      if (activeLoans.length > 0) {
+        const nextLoan = activeLoans[0];
+        const diff = getDaysDiff(nextLoan.nextDueDate);
+        document.getElementById("sumNextDate").textContent = formatDateReadable(nextLoan.nextDueDate);
+        document.getElementById("sumNextLoanName").textContent = `${nextLoan.name} (${formatINR(nextLoan.emiAmount)})`;
+
+        if (diff <= 5) {
+          alertBanner.style.display = "block";
+          alertBanner.className = diff <= 0 ? "alert-banner urgent" : "alert-banner";
+          const statusMsg =
+            diff < 0 ? `${Math.abs(diff)} din late ho chuki hai` :
+            diff === 0 ? "AAJ due hai" :
+            diff === 1 ? "KAL due hai" :
+            `${diff} din mein due hai`;
+          alertBanner.innerHTML = `<strong>Yaad Dilayein:</strong> <b>${escapeHtml(nextLoan.name)}</b> ki <b>${formatINR(nextLoan.emiAmount)}</b> EMI <b>${statusMsg}</b> (${formatDateReadable(nextLoan.nextDueDate)}).`;
+        } else {
+          alertBanner.style.display = "none";
+        }
+      } else {
+        document.getElementById("sumNextDate").textContent = "-";
+        document.getElementById("sumNextLoanName").textContent = "Koi active loan nahi";
+        alertBanner.style.display = "none";
+      }
+
+      const listEl = document.getElementById("loanList");
+      if (sortedLoans.length === 0) {
+        listEl.innerHTML = `
+          <div class="card empty-state">
+            Abhi koi loan add nahi kiya gaya hai.<br/>
+            Upar diye form se apna pehla loan add karein.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = sortedLoans.map(loan => {
+        const remEmis = Math.max(0, loan.totalEmis - loan.paidEmis);
+        const remAmount = remEmis * loan.emiAmount;
+        const paidAmount = loan.paidEmis * loan.emiAmount;
+        const totalPayable = loan.totalEmis * loan.emiAmount;
+        const percent = Math.round((loan.paidEmis / loan.totalEmis) * 100);
+        const badge = getDueBadge(loan);
+        const isClosed = remEmis === 0;
+
+        return `
+          <div class="loan-card ${isClosed ? "closed" : ""}">
+            <div class="loan-top">
+              <div>
+                <div class="loan-title">${escapeHtml(loan.name)}</div>
+                <div class="loan-note">
+                  ${loan.principalAmount ? `Liya gaya loan: ${formatINR(loan.principalAmount)} • ` : ""}
+                  Total Payable: ${formatINR(totalPayable)}
+                </div>
+              </div>
+              <span class="badge ${badge.cls}">${badge.text}</span>
+            </div>
+
+            <div class="loan-stats">
+              <div class="stat-item">
+                <div class="k">Har Mahine EMI</div>
+                <div class="v">${formatINR(loan.emiAmount)}</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Agli EMI Date</div>
+                <div class="v">${isClosed ? "Completed" : formatDateReadable(loan.nextDueDate)}</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Kitna Bacha Hai</div>
+                <div class="v" style="color:${isClosed ? "#16a34a" : "#dc2626"};">${formatINR(remAmount)}</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Baki EMI</div>
+                <div class="v">${remEmis} / ${loan.totalEmis}</div>
+              </div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-info">
+                <span>Jama Hua: ${formatINR(paidAmount)} (${loan.paidEmis} EMI)</span>
+                <span>${percent}% Poora</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${percent}%; background:${isClosed ? "#16a34a" : "#2563eb"};"></div>
+              </div>
+            </div>
+
+            <div class="loan-actions">
+              ${!isClosed ? `<button class="btn btn-success btn-sm" onclick="markEmiPaid('${loan.id}')">+1 EMI Jama Karein</button>` : ""}
+              ${loan.paidEmis > 0 ? `<button class="btn btn-outline btn-sm" onclick="undoEmiPaid('${loan.id}')">Undo EMI</button>` : ""}
+              ${!isClosed ? `<button class="btn btn-outline btn-sm" onclick="downloadICS('${loan.id}')">Calendar Reminder (.ics)</button>` : ""}
+              <button class="btn btn-outline btn-sm" onclick="editLoan('${loan.id}')">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteLoan('${loan.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
