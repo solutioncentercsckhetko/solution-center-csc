@@ -2,21 +2,24 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_PIN = process.env.ADMIN_PIN || '4567'; // Owner / Admin PIN
-const STAFF_PIN = process.env.STAFF_PIN || '2180'; // Staff ka PIN (Ise badal sakte hain)
+const STAFF_PIN = process.env.STAFF_PIN || '2180'; // Staff ka PIN
 
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
-const DATA_DIR = path.join(__dirname, 'data');
+// Agar Render Persistent Disk lagayein toh DATA_ROOT env variable set kar sakte hain
+const BASE_STORAGE_DIR = process.env.DATA_ROOT || __dirname;
+const UPLOAD_DIR = path.join(BASE_STORAGE_DIR, 'uploads');
+const DATA_DIR = path.join(BASE_STORAGE_DIR, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+const CUSTOMERS_FILE = path.join(DATA_DIR, 'customers.json');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(ORDERS_FILE)) {
-  fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
-}
+if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, '[]', 'utf8');
+if (!fs.existsSync(CUSTOMERS_FILE)) fs.writeFileSync(CUSTOMERS_FILE, '[]', 'utf8');
 
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -36,17 +39,36 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 }
 });
 
-function readOrders() {
+function readJSON(filePath) {
   try {
-    const raw = fs.readFileSync(ORDERS_FILE, 'utf8');
-    return JSON.parse(raw);
-  } catch (err) {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
     return [];
   }
 }
 
-function writeOrders(orders) {
-  fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
+function writeJSON(filePath, data) {
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+}
+
+const readOrders = () => readJSON(ORDERS_FILE);
+const writeOrders = (orders) => writeJSON(ORDERS_FILE, orders);
+const readCustomers = () => readJSON(CUSTOMERS_FILE);
+const writeCustomers = (customers) => writeJSON(CUSTOMERS_FILE, customers);
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, origHash] = String(stored || '').split(':');
+  if (!salt || !origHash) return false;
+  const hashBuf = crypto.scryptSync(String(password), salt, 64);
+  const origBuf = Buffer.from(origHash, 'hex');
+  if (hashBuf.length !== origBuf.length) return false;
+  return crypto.timingSafeEqual(hashBuf, origBuf);
 }
 
 function requireAdmin(req, res, next) {
@@ -57,7 +79,69 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// ======================================================
+// CUSTOMER SIGNUP & LOGIN (OPTIONAL)
+// ======================================================
+app.post('/api/customer/signup', (req, res) => {
+  const name = String((req.body && req.body.name) || '').trim();
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const phone = String((req.body && req.body.phone) || '').trim();
+  const password = String((req.body && req.body.password) || '').trim();
+
+  if (!name || (!email && !phone) || password.length < 4) {
+    return res.status(400).json({ success: false, message: 'Naam, Email/Mobile aur kam se kam 4 digit password daalein.' });
+  }
+
+  const customers = readCustomers();
+  const exists = customers.some(c => (email && c.email === email) || (phone && c.phone === phone));
+  if (exists) {
+    return res.status(409).json({ success: false, message: 'Is Email ya Mobile se account pehle se bana hai. Login karein.' });
+  }
+
+  const newCustomer = {
+    id: 'cust_' + Date.now(),
+    name,
+    email,
+    phone,
+    passwordHash: hashPassword(password),
+    createdAt: new Date().toISOString()
+  };
+
+  customers.push(newCustomer);
+  writeCustomers(customers);
+
+  res.json({
+    success: true,
+    customer: { id: newCustomer.id, name: newCustomer.name, email: newCustomer.email, phone: newCustomer.phone }
+  });
+});
+
+app.post('/api/customer/login', (req, res) => {
+  const identifier = String((req.body && req.body.identifier) || '').trim().toLowerCase();
+  const password = String((req.body && req.body.password) || '').trim();
+
+  if (!identifier || !password) {
+    return res.status(400).json({ success: false, message: 'Email/Mobile aur Password daalein.' });
+  }
+
+  const customers = readCustomers();
+  const user = customers.find(c =>
+    (c.email && c.email.toLowerCase() === identifier) || (c.phone && c.phone === identifier)
+  );
+
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return res.status(401).json({ success: false, message: 'Galat Email/Mobile ya Password!' });
+  }
+
+  res.json({
+    success: true,
+    customer: { id: user.id, name: user.name, email: user.email, phone: user.phone }
+  });
+});
+
+// ======================================================
 // 1. Customer: Submit Print Order or CSC Service Request
+// ======================================================
 app.post('/api/orders', upload.array('files', 5), (req, res) => {
   try {
     const orders = readOrders();
@@ -80,6 +164,7 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
       orderType: req.body.orderType === 'service' ? 'service' : 'print',
       customerName: (req.body.customerName || '').trim(),
       phone: (req.body.phone || '').trim(),
+      customerEmail: (req.body.customerEmail || '').trim().toLowerCase(),
       serviceName: (req.body.serviceName || 'Document Print').trim(),
       printColor: req.body.printColor || '',
       paperSize: req.body.paperSize || '',
@@ -91,6 +176,7 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
       estimatedAmount: Number(req.body.estimatedAmount) || 0,
       utr: (req.body.utr || '').trim(),
       files: uploadedFiles,
+      completedFiles: [],
       status: 'Pending',
       createdAt: new Date().toISOString()
     };
@@ -107,6 +193,7 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
       order: {
         tokenId: newOrder.tokenId,
         customerName: newOrder.customerName,
+        phone: newOrder.phone,
         serviceName: newOrder.serviceName,
         estimatedAmount: newOrder.estimatedAmount,
         status: newOrder.status,
@@ -118,16 +205,25 @@ app.post('/api/orders', upload.array('files', 5), (req, res) => {
   }
 });
 
-// 2. Customer: Track Order Status by Token ID or Phone
+// ======================================================
+// 2. Customer: Track Order Status by Token ID, Phone, or Email
+// ======================================================
 app.get('/api/orders/track', (req, res) => {
-  const q = (req.query.query || '').trim().toUpperCase();
-  if (!q) {
-    return res.status(400).json({ success: false, message: 'Token ID ya Mobile Number daalein.' });
+  const rawQuery = (req.query.query || '').trim();
+  if (!rawQuery) {
+    return res.status(400).json({ success: false, message: 'Token ID, Mobile Number ya Email daalein.' });
   }
+  const qUpper = rawQuery.toUpperCase();
+  const qLower = rawQuery.toLowerCase();
+
   const orders = readOrders();
   const matched = orders
-    .filter(o => o.tokenId.toUpperCase() === q || o.phone === q)
-    .slice(0, 10)
+    .filter(o =>
+      (o.tokenId && o.tokenId.toUpperCase() === qUpper) ||
+      (o.phone && o.phone === rawQuery) ||
+      (o.customerEmail && o.customerEmail.toLowerCase() === qLower)
+    )
+    .slice(0, 50)
     .map(o => ({
       tokenId: o.tokenId,
       customerName: o.customerName,
@@ -136,25 +232,51 @@ app.get('/api/orders/track', (req, res) => {
       estimatedAmount: o.estimatedAmount,
       status: o.status,
       deliveryMode: o.deliveryMode,
-      createdAt: o.createdAt
+      createdAt: o.createdAt,
+      completedFiles: (o.completedFiles || []).map(cf => ({
+        storedName: cf.storedName,
+        originalName: cf.originalName,
+        url: `/api/orders/completed-file/${encodeURIComponent(cf.storedName)}?token=${encodeURIComponent(o.tokenId)}`
+      }))
     }));
 
   res.json({ success: true, orders: matched });
 });
 
-// 3. Admin: Verify PIN & Get All Orders
+// Customer: Download Completed PDF (Verified by Token ID)
+app.get('/api/orders/completed-file/:filename', (req, res) => {
+  const safeName = path.basename(req.params.filename);
+  const token = String(req.query.token || '').trim().toUpperCase();
+  if (!token) return res.status(400).send('Token Number zaroori hai.');
+
+  const orders = readOrders();
+  const order = orders.find(o => (o.tokenId || '').toUpperCase() === token);
+  if (!order) return res.status(404).send('Order nahi mila.');
+
+  const fileMeta = (order.completedFiles || []).find(f => f.storedName === safeName);
+  if (!fileMeta) return res.status(403).send('File access allowed nahi hai.');
+
+  const filePath = path.join(UPLOAD_DIR, safeName);
+  if (!fs.existsSync(filePath)) return res.status(404).send('File server par nahi mili.');
+
+  if (req.query.view === '1') {
+    return res.sendFile(filePath);
+  }
+  res.download(filePath, fileMeta.originalName || safeName);
+});
+
+// ======================================================
+// 3-6. ADMIN ROUTES
+// ======================================================
 app.get('/api/admin/orders', requireAdmin, (req, res) => {
   const orders = readOrders();
   res.json({ success: true, orders });
 });
 
-// 4. Admin: Update Order Status
 app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const orders = readOrders();
   const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) {
-    return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-  }
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
   if (req.body.status) orders[idx].status = req.body.status;
   if (req.body.estimatedAmount !== undefined) {
     orders[idx].estimatedAmount = Number(req.body.estimatedAmount) || 0;
@@ -163,15 +285,52 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   res.json({ success: true, order: orders[idx] });
 });
 
-// 5. Admin: Delete Order & Uploaded Files
+// Admin: Upload Completed PDF / File for Customer
+app.post('/api/admin/orders/:id/completed', requireAdmin, upload.array('files', 5), (req, res) => {
+  const orders = readOrders();
+  const idx = orders.findIndex(o => o.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+
+  const newFiles = (req.files || []).map(f => ({
+    storedName: f.filename,
+    originalName: f.originalname,
+    mimetype: f.mimetype,
+    size: f.size,
+    uploadedAt: new Date().toISOString()
+  }));
+
+  if (!newFiles.length) {
+    return res.status(400).json({ success: false, message: 'Kam se kam ek PDF/File chunein.' });
+  }
+
+  orders[idx].completedFiles = [...(orders[idx].completedFiles || []), ...newFiles];
+  orders[idx].status = 'Completed';
+  writeOrders(orders);
+
+  res.json({ success: true, order: orders[idx] });
+});
+
+// Admin: Delete a specific Completed File
+app.delete('/api/admin/orders/:id/completed/:filename', requireAdmin, (req, res) => {
+  const orders = readOrders();
+  const idx = orders.findIndex(o => o.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
+
+  const safeName = path.basename(req.params.filename);
+  orders[idx].completedFiles = (orders[idx].completedFiles || []).filter(f => f.storedName !== safeName);
+  const filePath = path.join(UPLOAD_DIR, safeName);
+  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+
+  writeOrders(orders);
+  res.json({ success: true, order: orders[idx] });
+});
+
 app.delete('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const orders = readOrders();
   const idx = orders.findIndex(o => o.id === req.params.id);
-  if (idx === -1) {
-    return res.status(404).json({ success: false, message: 'Order nahi mila.' });
-  }
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
   const [removed] = orders.splice(idx, 1);
-  (removed.files || []).forEach(f => {
+  [...(removed.files || []), ...(removed.completedFiles || [])].forEach(f => {
     const filePath = path.join(UPLOAD_DIR, path.basename(f.storedName));
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   });
@@ -179,13 +338,10 @@ app.delete('/api/admin/orders/:id', requireAdmin, (req, res) => {
   res.json({ success: true });
 });
 
-// 6. Admin: View or Download Uploaded File
 app.get('/api/admin/files/:filename', requireAdmin, (req, res) => {
   const safeName = path.basename(req.params.filename);
   const filePath = path.join(UPLOAD_DIR, safeName);
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).send('File not found');
-  }
+  if (!fs.existsSync(filePath)) return res.status(404).send('File not found');
   if (req.query.download === '1') {
     return res.download(filePath, req.query.name || safeName);
   }
@@ -197,7 +353,6 @@ app.get('/api/admin/files/:filename', requireAdmin, (req, res) => {
 // ======================================================
 let staffChatStore = [];
 
-// Har 1 minute me expired files auto-delete karein
 setInterval(() => {
   const now = Date.now();
   staffChatStore = staffChatStore.filter(m => m.expiresAt > now);
