@@ -82,7 +82,7 @@ async function sbFetch(endpoint, options = {}) {
   });
 }
 
-// SERVICES & RATES CONFIG (Supabase csc_orders mein id=CONFIG_SERVICES ya local services.json)
+// SERVICES & RATES CONFIG (Stored in Supabase csc_orders with id=CONFIG_SERVICES or local services.json)
 async function dbGetServicesConfig() {
   if (!USE_SUPABASE) {
     const cfg = readLocalJSON(SERVICES_FILE, null);
@@ -199,6 +199,7 @@ async function dbUpdateOrder(order) {
 }
 
 async function dbDeleteOrder(id) {
+  if (id === 'CONFIG_SERVICES') return;
   if (!USE_SUPABASE) {
     const orders = readLocalJSON(ORDERS_FILE, []).filter(o => o.id !== id);
     writeLocalJSON(ORDERS_FILE, orders);
@@ -365,7 +366,6 @@ function requireAdmin(req, res, next) {
 app.get('/api/services', async (req, res) => {
   try {
     const cfg = await dbGetServicesConfig();
-    res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, printRates: cfg.printRates, services: cfg.services });
   } catch (err) {
     res.json({ success: true, printRates: DEFAULT_CONFIG.printRates, services: DEFAULT_CONFIG.services });
@@ -466,8 +466,9 @@ app.post('/api/customer/login', async (req, res) => {
 // ======================================================
 app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   try {
-    const customerName = (req.body.customerName || '').trim();
-    const phone = (req.body.phone || '').trim();
+    const body = req.body || {};
+    const customerName = (body.customerName || '').trim();
+    const phone = (body.phone || '').trim();
     if (!customerName || !phone) {
       return res.status(400).json({ success: false, message: 'Naam aur Mobile Number zaroori hai.' });
     }
@@ -480,27 +481,27 @@ app.post('/api/orders', upload.array('files', 5), async (req, res) => {
 
     const tokenId = `SC-${maxNum + 1}`;
     const uploadedFiles = await uploadFilesToStore(req.files || []);
-    const estAmt = Number(req.body.estimatedAmount) || 0;
-    const utr = (req.body.utr || '').trim();
+    const estAmt = Number(body.estimatedAmount) || 0;
+    const utr = (body.utr || '').trim();
 
     const newOrder = {
       id: Date.now().toString(),
       tokenId,
       billNo: `INV-${tokenId}`,
-      orderType: req.body.orderType === 'service' ? 'service' : 'print',
+      orderType: body.orderType === 'service' ? 'service' : 'print',
       customerName,
       phone,
-      customerEmail: (req.body.customerEmail || '').trim().toLowerCase(),
-      serviceName: (req.body.serviceName || 'Document Print').trim(),
-      printColor: req.body.printColor || '',
-      paperSize: req.body.paperSize || '',
-      printSides: req.body.printSides || '',
-      copies: req.body.copies || '1',
-      pages: req.body.pages || '1',
-      deliveryMode: req.body.deliveryMode || 'Shop Pickup',
-      notes: (req.body.notes || '').trim(),
-      fullAddress: safeParseJSON(req.body.fullAddress, null),
-      serviceDetails: safeParseJSON(req.body.serviceDetails, null),
+      customerEmail: (body.customerEmail || '').trim().toLowerCase(),
+      serviceName: (body.serviceName || 'Document Print').trim(),
+      printColor: body.printColor || '',
+      paperSize: body.paperSize || '',
+      printSides: body.printSides || '',
+      copies: body.copies || '1',
+      pages: body.pages || '1',
+      deliveryMode: body.deliveryMode || 'Shop Pickup',
+      notes: (body.notes || '').trim(),
+      fullAddress: safeParseJSON(body.fullAddress, null),
+      serviceDetails: safeParseJSON(body.serviceDetails, null),
       estimatedAmount: estAmt,
       paidAmount: utr && estAmt > 0 ? estAmt : 0,
       paymentStatus: utr ? 'Pending Verify' : 'Unpaid',
@@ -756,14 +757,6 @@ app.delete('/api/staff-chat/clear', (req, res) => {
   if (role !== 'admin') return res.status(403).json({ ok: false, error: 'Sirf Admin clear kar sakta hai' });
   staffChatStore = [];
   res.json({ ok: true });
-});
-
-// Multer & global JSON error handler
-app.use((err, req, res, next) => {
-  if (err) {
-    return res.status(400).json({ success: false, message: err.message || 'Request error' });
-  }
-  next();
 });
 
 app.listen(PORT, () => {
