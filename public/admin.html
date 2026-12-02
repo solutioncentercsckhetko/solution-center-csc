@@ -765,8 +765,9 @@
       container.innerHTML = list.map(o => {
         const timeStr = new Date(o.createdAt).toLocaleString('en-IN');
         const waMsg = encodeURIComponent(
-          `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. Site: ${LIVE_SITE_URL} | Sampark: 8757633135`
+          `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. PDF download karne ke liye site par Token check karein: ${LIVE_SITE_URL} | Sampark: 8757633135`
         );
+
         const filesHtml = (o.files || []).map(f => {
           const viewUrl = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
           const dlUrl = `${viewUrl}&download=1&name=${encodeURIComponent(f.originalName)}`;
@@ -776,6 +777,18 @@
               <div style="display:flex; gap:5px;">
                 <a class="btn btn-blue" target="_blank" href="${viewUrl}">🖨️ Print</a>
                 <a class="btn btn-light" href="${dlUrl}">⬇️ Save</a>
+              </div>
+            </div>`;
+        }).join('');
+
+        const completedHtml = (o.completedFiles || []).map(cf => {
+          const viewUrl = `/api/admin/files/${encodeURIComponent(cf.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
+          return `
+            <div class="file-row" style="background:#dcfce7; border-color:#86efac;">
+              <span>✅ <strong>Completed PDF (Customer ke liye):</strong> ${escapeHtml(cf.originalName)}</span>
+              <div style="display:flex; gap:5px;">
+                <a class="btn btn-green" target="_blank" href="${viewUrl}">👁️ Dekhein</a>
+                <button class="btn btn-red" onclick="deleteCompletedPdf('${escapeHtml(o.id)}','${escapeHtml(cf.storedName)}')">✖</button>
               </div>
             </div>`;
         }).join('');
@@ -790,6 +803,7 @@
               </div>
               <div style="text-align:right; font-size:0.85rem;">
                 <strong>${escapeHtml(o.customerName)}</strong> — 📞 <a href="tel:${escapeHtml(o.phone)}">${escapeHtml(o.phone)}</a><br>
+                ${o.customerEmail ? `<span style="font-size:0.74rem; color:#475569;">✉️ ${escapeHtml(o.customerEmail)}</span><br>` : ''}
                 <span style="font-size:0.76rem; color:#0f3d7a;">${escapeHtml(o.deliveryMode)}</span>
               </div>
             </div>
@@ -803,6 +817,7 @@
             </div>
 
             ${filesHtml}
+            ${completedHtml}
 
             <div class="actions-row">
               <label style="font-size:0.78rem; font-weight:600;">Status:</label>
@@ -811,11 +826,50 @@
                   `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
                 ).join('')}
               </select>
+              <label class="btn btn-indigo" style="cursor:pointer;">
+                📤 Completed PDF Bhejein
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none;" onchange="uploadCompletedPdf('${escapeHtml(o.id)}', this)" />
+              </label>
               <a class="btn btn-green" target="_blank" href="https://wa.me/91${escapeHtml(o.phone)}?text=${waMsg}">💬 WhatsApp</a>
               <button class="btn btn-red" style="margin-left:auto;" onclick="deleteOrder('${escapeHtml(o.id)}')">🗑️ Delete</button>
             </div>
           </div>`;
       }).join('');
+    }
+
+    async function uploadCompletedPdf(orderId, inputEl) {
+      const files = inputEl.files;
+      if (!files || !files.length) return;
+      const fd = new FormData();
+      for (const f of files) fd.append('files', f);
+
+      try {
+        const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/completed`, {
+          method: 'POST',
+          headers: { 'x-admin-pin': ADMIN_PIN },
+          body: fd
+        });
+        const data = await res.json();
+        inputEl.value = '';
+        if (data.success) {
+          alert('Completed PDF upload ho gaya! Status "Completed" ho gaya aur customer ab website se PDF download kar sakta hai.');
+          loadOrders(false);
+        } else {
+          alert(data.message || 'Upload fail hua');
+        }
+      } catch (err) {
+        inputEl.value = '';
+        alert('Upload error: ' + err.message);
+      }
+    }
+
+    async function deleteCompletedPdf(orderId, filename) {
+      if (!confirm('Kya aap yeh completed file hatana chahte hain?')) return;
+      await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/completed/${encodeURIComponent(filename)}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-pin': ADMIN_PIN }
+      });
+      loadOrders(false);
     }
 
     async function updateStatus(id, status) {
