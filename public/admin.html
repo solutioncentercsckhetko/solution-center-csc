@@ -158,6 +158,7 @@
     .btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12); }
     .btn:active { transform: translateY(0); }
 
+    .btn-xs { padding: 3px 7px; font-size: 0.7rem; border-radius: 6px; }
     .btn-teal { background: #0d9488; color: #fff; }
     .btn-amber { background: #d97706; color: #fff; }
     .btn-orange { background: #f97316; color: #fff; }
@@ -180,7 +181,7 @@
       font-weight: 700;
     }
 
-    .container { max-width: 1180px; margin: 14px auto; padding: 0 14px 40px; }
+    .container { max-width: 1260px; margin: 14px auto; padding: 0 14px 70px; }
 
     .login-box {
       max-width: 370px;
@@ -205,39 +206,140 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .stat-card {
       background: #fff;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border-radius: 10px;
       border-left: 4px solid #0f3d7a;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
       transition: transform 0.18s ease;
     }
     .stat-card:hover { transform: translateY(-2px); }
-    .stat-card h3 { font-size: 1.38rem; color: #0f3d7a; }
-    .stat-card span { font-size: 0.78rem; color: #64748b; }
+    .stat-card h3 { font-size: 1.32rem; color: #0f3d7a; }
+    .stat-card span { font-size: 0.76rem; color: #64748b; }
 
     .filters {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       align-items: center;
       background: #fff;
       padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
     }
+
+    .search-input {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      min-width: 200px;
+      flex: 1;
+      max-width: 280px;
+      outline: none;
+    }
+    .search-input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12); }
+
+    /* Clean Workspace Split & Compact Cards */
+    .workspace-split {
+      display: grid;
+      grid-template-columns: minmax(320px, 41%) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .orders-list-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .workspace-split .orders-list-col {
+      max-height: calc(100vh - 205px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .detail-pane {
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+    }
+
+    /* Compact Order Card (Mini View) */
+    .compact-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #64748b;
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    .compact-card:hover { border-color: #93c5fd; background: #f8fafc; }
+    .compact-card.active-selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14);
+    }
+
+    .compact-card.st-Pending { border-left-color: #f59e0b; }
+    .compact-card.st-Processing { border-left-color: #2563eb; }
+    .compact-card.st-Ready { border-left-color: #7c3aed; }
+    .compact-card.st-Completed { border-left-color: #16a34a; }
+    .compact-card.st-Cancelled { border-left-color: #dc2626; opacity: 0.72; }
+
+    /* Ultra-Minimized 1-line Strip */
+    .compact-card.is-minimized {
+      padding: 6px 10px;
+      background: #f8fafc;
+      opacity: 0.85;
+    }
+
+    .compact-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .compact-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #475569;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .sp-Pending { background: #fef3c7; color: #92400e; }
+    .sp-Processing { background: #dbeafe; color: #1e40af; }
+    .sp-Ready { background: #ede9fe; color: #5b21b6; }
+    .sp-Completed { background: #dcfce7; color: #166534; }
+    .sp-Cancelled { background: #fee2e2; color: #991b1b; }
 
     .order-card {
       background: #fff;
       border-radius: 12px;
       padding: 14px;
-      margin-bottom: 12px;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
     .order-top {
       display: flex;
@@ -251,7 +353,7 @@
     .type-badge {
       padding: 2px 7px;
       border-radius: 5px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #fff;
     }
@@ -279,6 +381,75 @@
       align-items: center;
     }
     select { padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.78rem; }
+
+    .empty-detail-box {
+      background: #fff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      color: #64748b;
+    }
+
+    /* Floating Side Live Orders Mini Widget */
+    .side-live-widget {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 950;
+      width: 310px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      border: 2px solid #2563eb;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+    .side-live-widget.minimized {
+      width: auto;
+      border-radius: 999px;
+      border-color: #0f3d7a;
+    }
+    .side-live-head {
+      background: linear-gradient(135deg, #0f3d7a, #2563eb);
+      color: #fff;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .side-live-body {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #f8fafc;
+    }
+    .side-mini-item {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #f59e0b;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.76rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 920px) {
+      .workspace-split { grid-template-columns: 1fr; }
+      .workspace-split .orders-list-col { max-height: none; overflow: visible; }
+      .detail-pane { position: static; max-height: none; }
+    }
 
     .modal {
       display: none;
@@ -480,17 +651,38 @@
         <div class="stat-card" style="border-color:#16a34a;"><h3 id="stReady">0</h3><span>Ready / Completed</span></div>
       </div>
 
+      <!-- Clean Filter, Search & View Controls -->
       <div class="filters">
-        <strong style="font-size:0.8rem;">Filter:</strong>
+        <input type="text" id="orderSearchInput" class="search-input" placeholder="🔍 Token, Naam, Phone ya Seva khojein..." oninput="onSearchInput(this.value)" />
         <button class="btn btn-blue filter-btn" data-filter="all" onclick="setFilter('all')">Sabhi</button>
         <button class="btn btn-light filter-btn" data-filter="Pending" onclick="setFilter('Pending')">Pending</button>
-        <button class="btn btn-light filter-btn" data-filter="print" onclick="setFilter('print')">Sirf Print</button>
-        <button class="btn btn-light filter-btn" data-filter="service" onclick="setFilter('service')">Sirf CSC Seva</button>
-        <span style="margin-left:auto; font-size:0.76rem; color:#64748b;" id="lastSyncText">Last sync: --</span>
+        <button class="btn btn-light filter-btn" data-filter="print" onclick="setFilter('print')">Print</button>
+        <button class="btn btn-light filter-btn" data-filter="service" onclick="setFilter('service')">CSC Seva</button>
+        <button class="btn btn-light filter-btn" data-filter="Completed" onclick="setFilter('Completed')">Completed</button>
+
+        <div style="margin-left:auto; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-outline" onclick="minimizeAllOrders()" title="Sabhi orders chote karein">➖ Sab Minimize</button>
+          <button type="button" class="btn btn-outline" onclick="expandAllOrders()" title="Sabhi orders kholein">➕ Sab Expand</button>
+          <button type="button" class="btn btn-dark" id="viewModeBtn" onclick="toggleViewMode()">🗂️ Split View</button>
+          <span style="font-size:0.74rem; color:#64748b;" id="lastSyncText">Sync: --</span>
+        </div>
       </div>
 
-      <div id="ordersList"></div>
+      <!-- Workspace (Split View or Compact List View) -->
+      <div id="ordersWorkspace" class="workspace-split">
+        <div id="ordersList" class="orders-list-col"></div>
+        <div id="orderDetailPane" class="detail-pane"></div>
+      </div>
     </div>
+  </div>
+
+  <!-- Floating Side Live Orders Mini Widget -->
+  <div id="sideLiveWidget" class="side-live-widget minimized" style="display:none;">
+    <div class="side-live-head" onclick="toggleSideWidget()">
+      <span id="sideLiveTitle">🔔 Naye / Pending (0)</span>
+      <span id="sideLiveToggleIcon" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:1px 7px; border-radius:999px;">➕ Kholo</span>
+    </div>
+    <div id="sideLiveBody" class="side-live-body" style="display:none;"></div>
   </div>
 
   <!-- QR Poster Modal -->
@@ -526,7 +718,6 @@
         <button type="button" id="svc-mgr-close-btn" class="btn btn-light">✖ Band Karein</button>
       </div>
 
-      <!-- Print Rates Card -->
       <div class="lt-card">
         <h3 style="font-size:0.92rem; margin-bottom:8px; color:#0f3d7a;">🖨️ Online Print Rates (₹)</h3>
         <div class="lt-form-grid">
@@ -548,7 +739,6 @@
         </div>
       </div>
 
-      <!-- Add / Edit CSC Service Form -->
       <div class="lt-card">
         <h3 id="svc-form-title" style="font-size:0.92rem; margin-bottom:8px; color:#0f3d7a;">➕ Nayi CSC Service Add Karein</h3>
         <form id="svc-mgr-form">
@@ -590,7 +780,6 @@
         </form>
       </div>
 
-      <!-- Existing Services List -->
       <div class="lt-card">
         <h3 style="font-size:0.92rem; margin-bottom:10px; color:#0f3d7a;">📋 Sabhi Maujooda CSC Services & Rates</h3>
         <div id="svc-mgr-list"></div>
@@ -687,10 +876,21 @@
     let ADMIN_PIN = sessionStorage.getItem('csc_pin') || '';
     let allOrders = [];
     let currentFilter = 'all';
-    let lastCount = -1;
+    let searchQuery = '';
     let refreshSeconds = 10;
     let timersStarted = false;
     let nextLoanSummaryText = 'Koi upcoming EMI nahi';
+
+    // Clean UI View & Minimize States
+    let viewMode = localStorage.getItem('csc_admin_view') || (window.innerWidth > 920 ? 'split' : 'list');
+    let selectedOrderId = null;
+    let userClosedDetail = false;
+    let minimizedIds = new Set();
+    let expandedListIds = new Set();
+    let knownOrderIds = new Set();
+    let newAlertIds = new Set();
+    let sideWidgetOpen = false;
+    let initialLoaded = false;
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -756,6 +956,8 @@
         sessionStorage.setItem('csc_pin', pin);
         document.getElementById('loginView').style.display = 'none';
         document.getElementById('dashView').style.display = 'block';
+        document.getElementById('sideLiveWidget').style.display = 'block';
+        updateViewModeUI();
         startLiveTimers();
       } else {
         alert('Galat PIN! Kripya sahi Admin PIN daalein.');
@@ -779,6 +981,14 @@
       login();
     }
 
+    function isUserEditingOrder() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = active.tagName;
+      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') return false;
+      return Boolean(active.closest('#ordersWorkspace'));
+    }
+
     async function loadOrders(isFirst) {
       try {
         const res = await fetch('/api/admin/orders', { headers: { 'x-admin-pin': ADMIN_PIN } });
@@ -786,17 +996,46 @@
         const data = await res.json();
         allOrders = data.orders || [];
 
-        if (!isFirst && lastCount !== -1 && allOrders.length > lastCount) {
-          beepSound();
+        if (!initialLoaded) {
+          allOrders.forEach(o => knownOrderIds.add(o.id));
+          initialLoaded = true;
+        } else {
+          let arrivedCount = 0;
+          allOrders.forEach(o => {
+            if (!knownOrderIds.has(o.id)) {
+              knownOrderIds.add(o.id);
+              newAlertIds.add(o.id);
+              arrivedCount++;
+            }
+          });
+          if (arrivedCount > 0) {
+            beepSound();
+            sideWidgetOpen = true; // Auto-open compact side popup when a new order arrives
+          }
         }
-        lastCount = allOrders.length;
-        document.getElementById('lastSyncText').textContent = 'Last sync: ' + new Date().toLocaleTimeString('en-IN');
+
+        document.getElementById('lastSyncText').textContent = 'Sync: ' + new Date().toLocaleTimeString('en-IN');
+        updateStatsAndTicker();
+        renderSideLiveWidget();
+
+        // Don't interrupt if user is typing a bill amount or changing status
+        if (!isFirst && isUserEditingOrder()) {
+          return true;
+        }
+
         renderOrders();
-        updateLiveTicker();
         return true;
       } catch (err) {
         return false;
       }
+    }
+
+    function updateStatsAndTicker() {
+      document.getElementById('stTotal').textContent = allOrders.length;
+      document.getElementById('stPending').textContent = allOrders.filter(o => o.status === 'Pending').length;
+      document.getElementById('stPrint').textContent = allOrders.filter(o => o.orderType === 'print').length;
+      document.getElementById('stReady').textContent = allOrders.filter(o => o.status === 'Ready' || o.status === 'Completed').length;
+      updateLiveTicker();
     }
 
     function setFilter(f) {
@@ -811,6 +1050,178 @@
         }
       });
       renderOrders();
+    }
+
+    function onSearchInput(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      renderOrders();
+    }
+
+    function updateViewModeUI() {
+      const ws = document.getElementById('ordersWorkspace');
+      const btn = document.getElementById('viewModeBtn');
+      const detail = document.getElementById('orderDetailPane');
+      if (viewMode === 'split') {
+        ws.classList.add('workspace-split');
+        detail.style.display = 'block';
+        btn.textContent = '🗂️ Split View';
+      } else {
+        ws.classList.remove('workspace-split');
+        detail.style.display = 'none';
+        detail.innerHTML = '';
+        btn.textContent = '📋 List View';
+      }
+    }
+
+    function toggleViewMode() {
+      viewMode = viewMode === 'split' ? 'list' : 'split';
+      localStorage.setItem('csc_admin_view', viewMode);
+      updateViewModeUI();
+      renderOrders();
+    }
+
+    function getFilteredOrders() {
+      return allOrders.filter(o => {
+        if (currentFilter === 'Pending' && o.status !== 'Pending') return false;
+        if (currentFilter === 'Completed' && o.status !== 'Completed' && o.status !== 'Ready') return false;
+        if ((currentFilter === 'print' || currentFilter === 'service') && o.orderType !== currentFilter) return false;
+
+        if (searchQuery) {
+          const hay = `${o.tokenId || ''} ${o.customerName || ''} ${o.phone || ''} ${o.serviceName || ''}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function minimizeAllOrders() {
+      const list = getFilteredOrders();
+      if (viewMode === 'split') {
+        list.forEach(o => minimizedIds.add(o.id));
+        selectedOrderId = null;
+        userClosedDetail = true;
+      } else {
+        expandedListIds.clear();
+        list.forEach(o => minimizedIds.add(o.id));
+      }
+      renderOrders();
+    }
+
+    function expandAllOrders() {
+      const list = getFilteredOrders();
+      minimizedIds.clear();
+      if (viewMode === 'split') {
+        userClosedDetail = false;
+        if (!selectedOrderId && list.length) selectedOrderId = list[0].id;
+      } else {
+        list.forEach(o => expandedListIds.add(o.id));
+      }
+      renderOrders();
+    }
+
+    function toggleMinimizeCard(id, event) {
+      if (event) event.stopPropagation();
+      if (viewMode === 'list') {
+        if (expandedListIds.has(id)) {
+          expandedListIds.delete(id);
+        } else if (minimizedIds.has(id)) {
+          minimizedIds.delete(id);
+        } else {
+          minimizedIds.add(id);
+        }
+      } else {
+        if (minimizedIds.has(id)) minimizedIds.delete(id);
+        else minimizedIds.add(id);
+      }
+      renderOrders();
+    }
+
+    function openOrder(id) {
+      minimizedIds.delete(id);
+      newAlertIds.delete(id);
+      selectedOrderId = id;
+      userClosedDetail = false;
+      if (viewMode === 'list') {
+        expandedListIds.add(id);
+      }
+      renderSideLiveWidget();
+      renderOrders();
+
+      if (viewMode === 'list') {
+        setTimeout(() => {
+          const el = document.getElementById('orderCard_' + id);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+      }
+    }
+
+    function closeDetailPane() {
+      selectedOrderId = null;
+      userClosedDetail = true;
+      renderOrders();
+    }
+
+    function toggleListCard(id) {
+      minimizedIds.delete(id);
+      newAlertIds.delete(id);
+      if (expandedListIds.has(id)) expandedListIds.delete(id);
+      else expandedListIds.add(id);
+      renderSideLiveWidget();
+      renderOrders();
+    }
+
+    function toggleSideWidget() {
+      sideWidgetOpen = !sideWidgetOpen;
+      renderSideLiveWidget();
+    }
+
+    function renderSideLiveWidget() {
+      const widget = document.getElementById('sideLiveWidget');
+      const body = document.getElementById('sideLiveBody');
+      const title = document.getElementById('sideLiveTitle');
+      const icon = document.getElementById('sideLiveToggleIcon');
+
+      const pendingOrNew = allOrders.filter(o => o.status === 'Pending' || newAlertIds.has(o.id));
+      const newCount = newAlertIds.size;
+
+      if (newCount > 0) {
+        title.textContent = `🔔 ${newCount} Naya Order! (${pendingOrNew.length} Pending)`;
+      } else {
+        title.textContent = `🔔 Pending Orders (${pendingOrNew.length})`;
+      }
+
+      if (!sideWidgetOpen) {
+        widget.classList.add('minimized');
+        body.style.display = 'none';
+        icon.textContent = '➕ Kholo';
+        return;
+      }
+
+      widget.classList.remove('minimized');
+      body.style.display = 'flex';
+      icon.textContent = '➖ Minimize';
+
+      if (!pendingOrNew.length) {
+        body.innerHTML = `<div style="text-align:center; padding:10px; font-size:0.76rem; color:#64748b;">Abhi koi naya ya pending order nahi hai ✅</div>`;
+        return;
+      }
+
+      body.innerHTML = pendingOrNew.slice(0, 8).map(o => {
+        const isNew = newAlertIds.has(o.id);
+        return `
+          <div class="side-mini-item" style="${isNew ? 'background:#fffbeb; border-left-color:#ef4444;' : ''}">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; color:#0f3d7a;">
+                ${escapeHtml(o.tokenId)} ${isNew ? '<span style="color:#dc2626; font-size:0.65rem;">● NEW</span>' : ''}
+              </div>
+              <div style="color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(o.customerName)} • ${escapeHtml(o.serviceName)}
+              </div>
+            </div>
+            <button type="button" class="btn btn-blue btn-xs" onclick="openOrder('${escapeHtml(o.id)}')">👁️ Dekhein</button>
+          </div>
+        `;
+      }).join('');
     }
 
     function formatFullAddress(a) {
@@ -856,132 +1267,216 @@
       });
     }
 
-    function renderOrders() {
-      document.getElementById('stTotal').textContent = allOrders.length;
-      document.getElementById('stPending').textContent = allOrders.filter(o => o.status === 'Pending').length;
-      document.getElementById('stPrint').textContent = allOrders.filter(o => o.orderType === 'print').length;
-      document.getElementById('stReady').textContent = allOrders.filter(o => o.status === 'Ready' || o.status === 'Completed').length;
+    function buildCompactCardHtml(o, isSelected) {
+      const timeStr = new Date(o.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const statusCls = `st-${escapeHtml(o.status || 'Pending')}`;
+      const pillCls = `sp-${escapeHtml(o.status || 'Pending')}`;
+      const isMin = minimizedIds.has(o.id);
+      const isNew = newAlertIds.has(o.id);
 
-      const list = allOrders.filter(o => {
-        if (currentFilter === 'Pending') return o.status === 'Pending';
-        if (currentFilter === 'print' || currentFilter === 'service') return o.orderType === currentFilter;
-        return true;
-      });
+      const clickFn = viewMode === 'split'
+        ? `openOrder('${escapeHtml(o.id)}')`
+        : `toggleListCard('${escapeHtml(o.id)}')`;
 
-      const container = document.getElementById('ordersList');
-      if (!list.length) {
-        container.innerHTML = '<div class="order-card" style="text-align:center; color:#64748b; font-size:0.88rem;">Abhi koi order nahi hai.</div>';
-        return;
+      if (isMin) {
+        return `
+          <div id="orderCard_${escapeHtml(o.id)}" class="compact-card is-minimized ${statusCls} ${isSelected ? 'active-selected' : ''}" onclick="${clickFn}">
+            <div class="compact-top">
+              <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+                <strong style="font-size:0.8rem; color:#0f3d7a;">${escapeHtml(o.tokenId)}</strong>
+                <span style="font-size:0.78rem; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${escapeHtml(o.customerName)} • ${escapeHtml(o.serviceName)}
+                </span>
+              </div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span class="status-pill ${pillCls}">${escapeHtml(o.status)}</span>
+                <button type="button" class="btn btn-light btn-xs" onclick="toggleMinimizeCard('${escapeHtml(o.id)}', event)" title="Restore karein">➕</button>
+              </div>
+            </div>
+          </div>`;
       }
 
-      container.innerHTML = list.map(o => {
-        const timeStr = new Date(o.createdAt).toLocaleString('en-IN');
-        const waMsg = encodeURIComponent(
-          `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. PDF aur Bill download karne ke liye site par Token check karein: ${LIVE_SITE_URL} | Sampark: 8757633135`
-        );
+      return `
+        <div id="orderCard_${escapeHtml(o.id)}" class="compact-card ${statusCls} ${isSelected ? 'active-selected' : ''}" onclick="${clickFn}">
+          <div class="compact-top">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <strong style="font-size:0.88rem; color:#0f3d7a;">${escapeHtml(o.tokenId)}</strong>
+              <span class="type-badge type-${escapeHtml(o.orderType)}">${o.orderType === 'print' ? 'PRINT' : 'CSC'}</span>
+              ${isNew ? `<span style="background:#ef4444; color:#fff; font-size:0.62rem; padding:1px 5px; border-radius:4px; font-weight:700;">NEW</span>` : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span class="status-pill ${pillCls}">${escapeHtml(o.status)}</span>
+              <span style="font-size:0.7rem; color:#64748b;">${escapeHtml(timeStr)}</span>
+              <button type="button" class="btn btn-light btn-xs" onclick="toggleMinimizeCard('${escapeHtml(o.id)}', event)" title="Minimize karein">➖</button>
+            </div>
+          </div>
+          <div class="compact-sub">
+            <span><strong>${escapeHtml(o.customerName)}</strong> • 📞 ${escapeHtml(o.phone)}</span>
+            <span style="font-weight:600; color:#0f3d7a;">${escapeHtml(o.serviceName)}${o.estimatedAmount ? ` • ₹${o.estimatedAmount}` : ''}</span>
+          </div>
+        </div>`;
+    }
 
-        const addrHtml = o.fullAddress
-          ? `<div style="margin-top:6px; padding:7px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:7px; font-size:0.8rem;">
-               <strong>📍 Poora Pata:</strong> ${escapeHtml(formatFullAddress(o.fullAddress))}
-             </div>`
-          : '';
+    function buildOrderDetailHtml(o, isSplitMode) {
+      const timeStr = new Date(o.createdAt).toLocaleString('en-IN');
+      const pillCls = `sp-${escapeHtml(o.status || 'Pending')}`;
+      const waMsg = encodeURIComponent(
+        `Namaste ${o.customerName}, Solution Center (CSC) se message hai. Aapka Token ${o.tokenId} (${o.serviceName}) ab "${o.status}" hai. PDF aur Bill download karne ke liye site par Token check karein: ${LIVE_SITE_URL} | Sampark: 8757633135`
+      );
 
-        const sd = o.serviceDetails;
-        const casteHtml = sd
-          ? `<div style="margin-top:6px; padding:8px 10px; background:#fefce8; border:1px solid #fde047; border-radius:7px; font-size:0.8rem; line-height:1.5;">
-               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
-                 <strong>📜 Form Data (${escapeHtml(sd.certType || '')})</strong>
-                 <button type="button" class="btn btn-outline" onclick="copyOrderDetails('${escapeHtml(o.id)}')">📋 Data Copy</button>
-               </div>
-               <b>DOB:</b> ${escapeHtml(sd.dob || '-')} | <b>Ling:</b> ${escapeHtml(sd.gender || '-')} | <b>Aadhaar:</b> ${escapeHtml(sd.aadhaar || '-')}<br>
-               <b>Category:</b> ${escapeHtml(sd.category || '-')} | <b>Upjati:</b> ${escapeHtml(sd.subCaste || '-')} | <b>Dharm:</b> ${escapeHtml(sd.religion || '-')}<br>
-               <b>Pita:</b> ${escapeHtml(sd.fatherName || '-')} (${escapeHtml(sd.fatherCaste || '-')}) | <b>Mata:</b> ${escapeHtml(sd.motherName || '-')}<br>
-               ${sd.husbandName ? `<b>Pati:</b> ${escapeHtml(sd.husbandName)} (${escapeHtml(sd.husbandCaste || '-')})<br>` : ''}
-               ${(sd.khatiyanPlot || sd.raiyatName || sd.vanshavali) ? `<b>Khatiyan/Plot:</b> ${escapeHtml(sd.khatiyanPlot || '-')} | <b>Raiyat:</b> ${escapeHtml(sd.raiyatName || '-')} | <b>Vanshavali:</b> ${escapeHtml(sd.vanshavali || '-')}` : ''}
-             </div>`
-          : '';
+      const addrHtml = o.fullAddress
+        ? `<div style="margin-top:6px; padding:7px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:7px; font-size:0.8rem;">
+             <strong>📍 Poora Pata:</strong> ${escapeHtml(formatFullAddress(o.fullAddress))}
+           </div>`
+        : '';
 
-        const filesHtml = (o.files || []).map(f => {
-          const viewUrl = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
-          const dlUrl = `${viewUrl}&download=1&name=${encodeURIComponent(f.originalName)}`;
-          return `
-            <div class="file-row">
-              <span>📄 <strong>${escapeHtml(f.originalName)}</strong> (${Math.round(f.size / 1024)} KB)</span>
-              <div style="display:flex; gap:5px;">
-                <a class="btn btn-blue" target="_blank" href="${viewUrl}">🖨️ Print</a>
-                <a class="btn btn-light" href="${dlUrl}">⬇️ Save</a>
-              </div>
-            </div>`;
-        }).join('');
+      const sd = o.serviceDetails;
+      const casteHtml = sd
+        ? `<div style="margin-top:6px; padding:8px 10px; background:#fefce8; border:1px solid #fde047; border-radius:7px; font-size:0.8rem; line-height:1.5;">
+             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+               <strong>📜 Form Data (${escapeHtml(sd.certType || '')})</strong>
+               <button type="button" class="btn btn-outline" onclick="copyOrderDetails('${escapeHtml(o.id)}')">📋 Data Copy</button>
+             </div>
+             <b>DOB:</b> ${escapeHtml(sd.dob || '-')} | <b>Ling:</b> ${escapeHtml(sd.gender || '-')} | <b>Aadhaar:</b> ${escapeHtml(sd.aadhaar || '-')}<br>
+             <b>Category:</b> ${escapeHtml(sd.category || '-')} | <b>Upjati:</b> ${escapeHtml(sd.subCaste || '-')} | <b>Dharm:</b> ${escapeHtml(sd.religion || '-')}<br>
+             <b>Pita:</b> ${escapeHtml(sd.fatherName || '-')} (${escapeHtml(sd.fatherCaste || '-')}) | <b>Mata:</b> ${escapeHtml(sd.motherName || '-')}<br>
+             ${sd.husbandName ? `<b>Pati:</b> ${escapeHtml(sd.husbandName)} (${escapeHtml(sd.husbandCaste || '-')})<br>` : ''}
+             ${(sd.khatiyanPlot || sd.raiyatName || sd.vanshavali) ? `<b>Khatiyan/Plot:</b> ${escapeHtml(sd.khatiyanPlot || '-')} | <b>Raiyat:</b> ${escapeHtml(sd.raiyatName || '-')} | <b>Vanshavali:</b> ${escapeHtml(sd.vanshavali || '-')}` : ''}
+           </div>`
+        : '';
 
-        const completedHtml = (o.completedFiles || []).map(cf => {
-          const viewUrl = `/api/admin/files/${encodeURIComponent(cf.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
-          return `
-            <div class="file-row" style="background:#dcfce7; border-color:#86efac;">
-              <span>✅ <strong>Completed PDF (Customer ke liye):</strong> ${escapeHtml(cf.originalName)}</span>
-              <div style="display:flex; gap:5px;">
-                <a class="btn btn-green" target="_blank" href="${viewUrl}">👁️ Dekhein</a>
-                <button type="button" class="btn btn-red" onclick="deleteCompletedPdf('${escapeHtml(o.id)}','${escapeHtml(cf.storedName)}')">✖</button>
-              </div>
-            </div>`;
-        }).join('');
-
+      const filesHtml = (o.files || []).map(f => {
+        const viewUrl = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
+        const dlUrl = `${viewUrl}&download=1&name=${encodeURIComponent(f.originalName)}`;
         return `
-          <div class="order-card">
-            <div class="order-top">
-              <div>
-                <strong style="font-size:1rem; color:#0f3d7a;">${escapeHtml(o.tokenId)}</strong>
-                <span class="type-badge type-${escapeHtml(o.orderType)}">${o.orderType === 'print' ? 'PRINT' : 'CSC SEVA'}</span>
-                <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">🕒 ${escapeHtml(timeStr)}</div>
-              </div>
-              <div style="text-align:right; font-size:0.85rem;">
-                <strong>${escapeHtml(o.customerName)}</strong> — 📞 <a href="tel:${escapeHtml(o.phone)}">${escapeHtml(o.phone)}</a><br>
-                ${o.customerEmail ? `<span style="font-size:0.74rem; color:#475569;">✉️ ${escapeHtml(o.customerEmail)}</span><br>` : ''}
-                <span style="font-size:0.76rem; color:#0f3d7a;">${escapeHtml(o.deliveryMode)}</span>
-              </div>
-            </div>
-
-            <div style="font-size:0.85rem;">
-              <strong>Seva:</strong> ${escapeHtml(o.serviceName)}
-              ${o.orderType === 'print' ? `<br><strong>Specs:</strong> ${escapeHtml(o.printColor)} | ${escapeHtml(o.paperSize)} | ${escapeHtml(o.printSides)} | Pages: ${escapeHtml(o.pages)} | Copies: ${escapeHtml(o.copies)}` : ''}
-              ${o.utr ? `<br><strong>UPI UTR:</strong> <span style="color:#16a34a; font-weight:700;">${escapeHtml(o.utr)}</span>` : ''}
-              ${o.notes ? `<br><strong>Note:</strong> ${escapeHtml(o.notes)}` : ''}
-            </div>
-
-            ${addrHtml}
-            ${casteHtml}
-            ${filesHtml}
-            ${completedHtml}
-
-            <div style="margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
-              <strong>🧾 Bill:</strong>
-              Total ₹<input type="number" id="billEst_${escapeHtml(o.id)}" value="${o.estimatedAmount || 0}" style="width:72px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
-              Paid ₹<input type="number" id="billPaid_${escapeHtml(o.id)}" value="${o.paidAmount || 0}" style="width:72px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
-              <select id="billPayStatus_${escapeHtml(o.id)}">
-                ${['Unpaid','Pending Verify','Partial','Paid'].map(ps => `<option value="${ps}" ${(o.paymentStatus || 'Unpaid') === ps ? 'selected' : ''}>${ps}</option>`).join('')}
-              </select>
-              <select id="billPayMode_${escapeHtml(o.id)}">
-                ${['Cash','UPI','Cash + UPI'].map(pm => `<option value="${pm}" ${(o.paymentMode || 'Cash') === pm ? 'selected' : ''}>${pm}</option>`).join('')}
-              </select>
-              <button type="button" class="btn btn-blue" onclick="saveBillInfo('${escapeHtml(o.id)}')">💾 Bill Save</button>
-            </div>
-
-            <div class="actions-row">
-              <label style="font-size:0.78rem; font-weight:600;">Status:</label>
-              <select onchange="updateStatus('${escapeHtml(o.id)}', this.value)">
-                ${['Pending','Processing','Ready','Completed','Cancelled'].map(s =>
-                  `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
-                ).join('')}
-              </select>
-              <label class="btn btn-indigo" style="cursor:pointer;">
-                📤 Completed PDF Bhejein
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none;" onchange="uploadCompletedPdf('${escapeHtml(o.id)}', this)" />
-              </label>
-              <a class="btn btn-green" target="_blank" href="https://wa.me/91${escapeHtml(o.phone)}?text=${waMsg}">💬 WhatsApp</a>
-              <button type="button" class="btn btn-red" style="margin-left:auto;" onclick="deleteOrder('${escapeHtml(o.id)}')">🗑️ Delete</button>
+          <div class="file-row">
+            <span>📄 <strong>${escapeHtml(f.originalName)}</strong> (${Math.round(f.size / 1024)} KB)</span>
+            <div style="display:flex; gap:5px;">
+              <a class="btn btn-blue" target="_blank" href="${viewUrl}">🖨️ Print</a>
+              <a class="btn btn-light" href="${dlUrl}">⬇️ Save</a>
             </div>
           </div>`;
       }).join('');
+
+      const completedHtml = (o.completedFiles || []).map(cf => {
+        const viewUrl = `/api/admin/files/${encodeURIComponent(cf.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
+        return `
+          <div class="file-row" style="background:#dcfce7; border-color:#86efac;">
+            <span>✅ <strong>Completed PDF:</strong> ${escapeHtml(cf.originalName)}</span>
+            <div style="display:flex; gap:5px;">
+              <a class="btn btn-green" target="_blank" href="${viewUrl}">👁️ Dekhein</a>
+              <button type="button" class="btn btn-red btn-xs" onclick="deleteCompletedPdf('${escapeHtml(o.id)}','${escapeHtml(cf.storedName)}')">✖</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      const minBtnHtml = isSplitMode
+        ? `<button type="button" class="btn btn-light btn-xs" onclick="closeDetailPane()">➖ Minimize</button>`
+        : `<button type="button" class="btn btn-light btn-xs" onclick="toggleListCard('${escapeHtml(o.id)}')">➖ Minimize</button>`;
+
+      return `
+        <div id="${isSplitMode ? 'detailCardActive' : 'orderCard_' + escapeHtml(o.id)}" class="order-card">
+          <div class="order-top">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:1.05rem; color:#0f3d7a;">${escapeHtml(o.tokenId)}</strong>
+                <span class="type-badge type-${escapeHtml(o.orderType)}">${o.orderType === 'print' ? 'PRINT' : 'CSC SEVA'}</span>
+                <span class="status-pill ${pillCls}">${escapeHtml(o.status)}</span>
+              </div>
+              <div style="font-size:0.75rem; color:#64748b; margin-top:3px;">🕒 ${escapeHtml(timeStr)}</div>
+            </div>
+            <div style="text-align:right; font-size:0.84rem; display:flex; flex-direction:column; align-items:flex-end; gap:3px;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <strong>${escapeHtml(o.customerName)}</strong> — 📞 <a href="tel:${escapeHtml(o.phone)}">${escapeHtml(o.phone)}</a>
+                ${minBtnHtml}
+              </div>
+              ${o.customerEmail ? `<span style="font-size:0.73rem; color:#475569;">✉️ ${escapeHtml(o.customerEmail)}</span>` : ''}
+              <span style="font-size:0.75rem; color:#0f3d7a;">${escapeHtml(o.deliveryMode)}</span>
+            </div>
+          </div>
+
+          <div style="font-size:0.85rem; line-height:1.45;">
+            <strong>Seva:</strong> ${escapeHtml(o.serviceName)}
+            ${o.orderType === 'print' ? `<br><strong>Specs:</strong> ${escapeHtml(o.printColor)} | ${escapeHtml(o.paperSize)} | ${escapeHtml(o.printSides)} | Pages: ${escapeHtml(o.pages)} | Copies: ${escapeHtml(o.copies)}` : ''}
+            ${o.utr ? `<br><strong>UPI UTR:</strong> <span style="color:#16a34a; font-weight:700;">${escapeHtml(o.utr)}</span>` : ''}
+            ${o.notes ? `<br><strong>Note:</strong> ${escapeHtml(o.notes)}` : ''}
+          </div>
+
+          ${addrHtml}
+          ${casteHtml}
+          ${filesHtml}
+          ${completedHtml}
+
+          <div style="margin-top:9px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
+            <strong>🧾 Bill:</strong>
+            Total ₹<input type="number" id="billEst_${escapeHtml(o.id)}" value="${o.estimatedAmount || 0}" style="width:70px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
+            Paid ₹<input type="number" id="billPaid_${escapeHtml(o.id)}" value="${o.paidAmount || 0}" style="width:70px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
+            <select id="billPayStatus_${escapeHtml(o.id)}">
+              ${['Unpaid','Pending Verify','Partial','Paid'].map(ps => `<option value="${ps}" ${(o.paymentStatus || 'Unpaid') === ps ? 'selected' : ''}>${ps}</option>`).join('')}
+            </select>
+            <select id="billPayMode_${escapeHtml(o.id)}">
+              ${['Cash','UPI','Cash + UPI'].map(pm => `<option value="${pm}" ${(o.paymentMode || 'Cash') === pm ? 'selected' : ''}>${pm}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-blue" onclick="saveBillInfo('${escapeHtml(o.id)}')">💾 Bill Save</button>
+          </div>
+
+          <div class="actions-row">
+            <label style="font-size:0.78rem; font-weight:600;">Status:</label>
+            <select onchange="updateStatus('${escapeHtml(o.id)}', this.value)">
+              ${['Pending','Processing','Ready','Completed','Cancelled'].map(s =>
+                `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
+              ).join('')}
+            </select>
+            <label class="btn btn-indigo" style="cursor:pointer;">
+              📤 Completed PDF Bhejein
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none;" onchange="uploadCompletedPdf('${escapeHtml(o.id)}', this)" />
+            </label>
+            <a class="btn btn-green" target="_blank" href="https://wa.me/91${escapeHtml(o.phone)}?text=${waMsg}">💬 WhatsApp</a>
+            <button type="button" class="btn btn-red" style="margin-left:auto;" onclick="deleteOrder('${escapeHtml(o.id)}')">🗑️ Delete</button>
+          </div>
+        </div>`;
+    }
+
+    function renderOrders() {
+      const list = getFilteredOrders();
+      const listEl = document.getElementById('ordersList');
+      const detailEl = document.getElementById('orderDetailPane');
+
+      if (!list.length) {
+        listEl.innerHTML = '<div class="order-card" style="text-align:center; color:#64748b; font-size:0.88rem;">Koi matching order nahi mila.</div>';
+        if (viewMode === 'split') {
+          detailEl.innerHTML = '<div class="empty-detail-box">📭 Abhi koi order display karne ke liye nahi hai.</div>';
+        }
+        return;
+      }
+
+      if (viewMode === 'split') {
+        // Keep selection valid
+        if (!userClosedDetail && (!selectedOrderId || !list.some(x => x.id === selectedOrderId))) {
+          selectedOrderId = list[0].id;
+        }
+        listEl.innerHTML = list.map(o => buildCompactCardHtml(o, o.id === selectedOrderId)).join('');
+
+        const selected = list.find(x => x.id === selectedOrderId);
+        if (selected) {
+          detailEl.innerHTML = buildOrderDetailHtml(selected, true);
+        } else {
+          detailEl.innerHTML = `
+            <div class="empty-detail-box">
+              <div style="font-size:1.4rem; margin-bottom:6px;">👈</div>
+              <strong>Order Detail Minimized hai</strong>
+              <p style="font-size:0.8rem; margin-top:4px;">Left side se kisi bhi order par click karein uski poori jankari aur files dekhne ke liye.</p>
+            </div>`;
+        }
+      } else {
+        detailEl.innerHTML = '';
+        listEl.innerHTML = list.map(o => {
+          if (expandedListIds.has(o.id) && !minimizedIds.has(o.id)) {
+            return buildOrderDetailHtml(o, false);
+          }
+          return buildCompactCardHtml(o, false);
+        }).join('');
+      }
     }
 
     async function saveBillInfo(id) {
@@ -1058,6 +1553,10 @@
         method: 'DELETE',
         headers: { 'x-admin-pin': ADMIN_PIN }
       });
+      if (selectedOrderId === id) selectedOrderId = null;
+      expandedListIds.delete(id);
+      minimizedIds.delete(id);
+      newAlertIds.delete(id);
       loadOrders(false);
     }
 
