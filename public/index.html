@@ -30,6 +30,7 @@
     "@type": "LocalBusiness",
     "name": "Solution Center - CSC Digital Seva Kendra",
     "url": "https://solution-center-csc.onrender.com",
+    "hasMap": "https://share.google/tcmuat7EXgi0LtmVS",
     "telephone": "+918757633135",
     "address": {
       "@type": "PostalAddress",
@@ -86,7 +87,7 @@
     }
     .meta { font-size: 0.84rem; color: #dbeafe; margin-top: 4px; }
     .contact-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .btn-call, .btn-wa, .btn-account, .btn-rate, .btn-share {
+    .btn-call, .btn-wa, .btn-account, .btn-rate, .btn-share, .btn-map {
       text-decoration: none;
       color: #fff;
       padding: 7px 12px;
@@ -100,6 +101,7 @@
       cursor: pointer;
     }
     .btn-call { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); }
+    .btn-map { background: #dc2626; }
     .btn-wa { background: var(--green); }
     .btn-account { background: #f97316; }
     .btn-rate { background: #0d9488; }
@@ -159,6 +161,7 @@
     .btn-mini-light { background: #e2e8f0; color: #1e293b; }
     .btn-mini-green { background: #16a34a; color: #fff; }
     .btn-mini-orange { background: #f97316; color: #fff; }
+    .btn-mini-red { background: #dc2626; color: #fff; }
 
     .container { max-width: 1000px; margin: 14px auto; padding: 0 14px 40px; }
 
@@ -401,6 +404,16 @@
       color: #334155;
       font-weight: 600;
     }
+    .map-banner-actions {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
 
     .modal {
       display: none;
@@ -530,7 +543,8 @@
       </div>
       <div class="contact-actions">
         <a class="btn-call" href="tel:8757633135">📞 8757633135</a>
-        <a class="btn-wa" target="_blank" href="https://wa.me/918757633135?text=Namaste%20Solution%20Center%2C%20mujhe%20CSC%20service%20ke%20baare%20mein%20baat%20karni%20hai.">💬 WhatsApp</a>
+        <a class="btn-map" target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS">📍 Map</a>
+        <a class="btn-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/918757633135?text=Namaste%20Solution%20Center%2C%20mujhe%20CSC%20service%20ke%20baare%20mein%20baat%20karni%20hai.">💬 WhatsApp</a>
         <button class="btn-share" onclick="shareWebsite()">📤 Share</button>
         <button class="btn-rate" onclick="openRateCardModal()">📋 Rate List</button>
         <button class="btn-account" onclick="openAuthModal()" id="topAuthBtn">👤 Login / Signup</button>
@@ -544,7 +558,7 @@
       <div class="trust-item"><strong>1️⃣ File / Form Bhejein</strong><span>Ghar baithe PDF ya Form upload karein</span></div>
       <div class="trust-item"><strong>2️⃣ Token Number Payein</strong><span>Turant apna Token ID aur Rate dekhein</span></div>
       <div class="trust-item"><strong>3️⃣ Zero Wait Pickup / PDF</strong><span>Online PDF download ya Express Pickup</span></div>
-      <div class="trust-item"><strong>📍 Shop Timing & Map</strong><span>8 AM – 8 PM • <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=Solution+Center+CSC+Khetko+Peterwar+Bokaro+Jharkhand+829113" style="color:#c2410c; font-weight:700;">Map Dekhein</a></span></div>
+      <div class="trust-item"><strong>📍 Shop Timing & Map</strong><span>8 AM – 8 PM • <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" style="color:#dc2626; font-weight:700;">Google Map Dekhein</a></span></div>
     </div>
   </div>
 
@@ -835,9 +849,9 @@
       </div>
     </section>
 
-    <!-- Local SEO & Services Info Section -->
+    <!-- Local SEO, Google Map & Review Card -->
     <section class="seo-info-card">
-      <strong style="color:var(--primary); font-size:0.92rem;">🏛️ Solution Center CSC — Khetko, Peterwar, Bokaro (Jharkhand)</strong>
+      <strong style="color:var(--primary); font-size:0.95rem;">🏛️ Solution Center CSC — Khetko, Peterwar, Bokaro (Jharkhand)</strong>
       <p style="margin-top:4px;">
         Khetko, Peterwar, Kasmar, Bermo aur aas-paas ke sabhi gramino aur students ke liye ghar baithe tez aur bharosemand Digital Seva. Bina dukan par line lagaye apna Printout aur Sarkari Form bhejein.
       </p>
@@ -849,6 +863,16 @@
         <span class="seo-tag">📝 Exam / Scholarship Form</span>
         <span class="seo-tag">🚆 Train & Flight Ticket</span>
         <span class="seo-tag">🏦 PM Kisan / Banking KYC</span>
+      </div>
+      <div class="map-banner-actions">
+        <div style="font-size:0.8rem; color:#334155;">
+          <strong>📍 Pata:</strong> 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro - 829113
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn-mini btn-mini-red" target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS">📍 Google Map par Rasta Dekhein</a>
+          <a class="btn-mini btn-mini-orange" target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS">⭐ Google par 5-Star Review Dein</a>
+          <button type="button" class="btn-mini btn-mini-blue" onclick="shareWebsite()">📤 Doston ko Share Karein</button>
+        </div>
       </div>
     </section>
   </main>
@@ -907,6 +931,7 @@
       <p style="font-size:0.84rem;">Kaam poora hone par Status Check mein aapka <strong>Completed PDF</strong> aur <strong>Official Bill</strong> wahin mil jayega.</p>
       <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
         <a id="modalWaLink" target="_blank" class="btn-wa" style="justify-content:center;">💬 WhatsApp par Confirmation Bhejein</a>
+        <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" class="btn-map" style="justify-content:center;">📍 Google Map par Shop Location Dekhein</a>
         <button type="button" class="btn-share" style="justify-content:center;" onclick="shareWebsite()">📤 Doston ko Website Share Karein</button>
         <button class="btn-submit" style="background:#334155;" onclick="document.getElementById('successModal').classList.remove('show')">Theek Hai (Band Karein)</button>
       </div>
@@ -978,7 +1003,8 @@
 
   <footer>
     <strong>Solution Center — CSC Digital Seva Kendra</strong> | CSC ID: 174364420018 | GST: 20DOLPK3921L1ZX<br>
-    293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113 | Helpline: 8757633135
+    293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113 | Helpline: 8757633135 |
+    <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" style="color:var(--primary); font-weight:700;">📍 Google Map</a>
   </footer>
 
   <script>
@@ -1012,7 +1038,7 @@
     }
 
     function shareWebsite() {
-      const shareText = `Ab line mein lagne ki zaroorat nahi! Solution Center CSC (Khetko, Peterwar, Bokaro) par ghar baithe Printout, Passport Photo aur Jati/Aay/Niwas online order karein:\n${SITE_SHARE_URL}\nHelpline: 8757633135`;
+      const shareText = `Ab line mein lagne ki zaroorat nahi! Solution Center CSC (Khetko, Peterwar, Bokaro) par ghar baithe Printout, Passport Photo aur Jati/Aay/Niwas online order karein:\n${SITE_SHARE_URL}\nShop Map: https://share.google/tcmuat7EXgi0LtmVS\nHelpline: 8757633135`;
       if (navigator.share) {
         navigator.share({
           title: 'Solution Center CSC — Online Print & Digital Seva',
@@ -1267,7 +1293,6 @@
       renderAccountUI();
       renderSavedTokens();
 
-      // URL Deep-Link Support (?tab=service or ?token=SC-1001)
       const params = new URLSearchParams(window.location.search);
       const tokenParam = params.get('token');
       const tabParam = params.get('tab');
