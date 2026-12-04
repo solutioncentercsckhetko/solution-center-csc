@@ -6,11 +6,8 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// PIN sirf Render ke Environment Variables se aayega, code mein kabhi na likhein
-const ADMIN_PIN = String(process.env.ADMIN_PIN || '').trim();
-const STAFF_PIN = String(process.env.STAFF_PIN || '')'2180';
-if (!ADMIN_PIN) console.warn('WARNING: ADMIN_PIN set nahi hai, Admin login band rahega.');
-if (!STAFF_PIN) console.warn('WARNING: STAFF_PIN set nahi hai, Staff login band rahega.');
+const ADMIN_PIN = process.env.ADMIN_PIN || '4567';
+const STAFF_PIN = process.env.STAFF_PIN || '2180';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -46,34 +43,10 @@ if (!USE_SUPABASE) {
   if (!fs.existsSync(SERVICES_FILE)) fs.writeFileSync(SERVICES_FILE, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf8');
 }
 
-app.set('trust proxy', 1);
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'same-origin');
-  next();
-});
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Sirf in file types ko upload karne dein (HTML/SVG/JS jaisi khatarnak files band)
-const FILE_TYPES = {
-  '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-  '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp', '.heic': 'image/heic', '.heif': 'image/heif',
-  '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  '.xls': 'application/vnd.ms-excel', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  '.ppt': 'application/vnd.ms-powerpoint', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  '.txt': 'text/plain; charset=utf-8'
-};
-const INLINE_EXT = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'];
-const extOf = name => path.extname(String(name || '')).toLowerCase();
-
 const upload = multer({
-  fileFilter: (req, file, cb) => {
-    if (FILE_TYPES[extOf(file.originalname)]) return cb(null, true);
-    const err = new Error('Ye file type allowed nahi hai. PDF, Photo, Word, Excel ya PowerPoint bhejein.');
-    err.status = 400;
-    cb(err);
-  },
   storage: USE_SUPABASE
     ? multer.memoryStorage()
     : multer.diskStorage({
@@ -158,16 +131,9 @@ async function dbSaveServicesConfig(cfg) {
 
 async function dbGetAllOrders() {
   if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE, []);
-  const all = [];
-  const size = 500;
-  for (let offset = 0; offset < 20000; offset += size) {
-    const res = await sbFetch(`/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&select=data&order=created_at.desc&limit=${size}&offset=${offset}`);
-    if (!res.ok) throw new Error('Supabase orders read error: ' + await res.text());
-    const rows = await res.json();
-    all.push(...rows.map(r => r.data).filter(o => o && o.id !== 'CONFIG_SERVICES'));
-    if (rows.length < size) break;
-  }
-  return all;
+  const res = await sbFetch('/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&select=data&order=created_at.desc&limit=500');
+  if (!res.ok) throw new Error('Supabase orders read error: ' + await res.text());
+  return (await res.json()).map(r => r.data).filter(o => o && o.id !== 'CONFIG_SERVICES');
 }
 
 async function dbGetOrderById(id) {
@@ -180,10 +146,12 @@ async function dbGetOrderById(id) {
 }
 
 async function dbGetOrderByToken(token) {
-  const t = String(token || '').trim().toUpperCase();
-  if (!/^SC-\d{1,9}$/.test(t)) return null;
-  if (!USE_SUPABASE) return readLocalJSON(ORDERS_FILE, []).find(o => (o.tokenId || '').toUpperCase() === t) || null;
-  const res = await sbFetch(`/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&token_id=eq.${t}&select=data&limit=1`);
+  if (!USE_SUPABASE) {
+    const t = token.toUpperCase();
+    return readLocalJSON(ORDERS_FILE, []).find(o => (o.tokenId || '').toUpperCase() === t) || null;
+  }
+  const cleanT = token.replace(/[(),]/g, '');
+  const res = await sbFetch(`/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&token_id=ilike.${encodeURIComponent(cleanT)}&select=data&limit=1`);
   if (!res.ok) return null;
   const rows = await res.json();
   return rows[0] ? rows[0].data : null;
@@ -237,35 +205,25 @@ async function dbDeleteOrder(id) {
     writeLocalJSON(ORDERS_FILE, orders);
     return;
   }
-  const res = await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Supabase delete error: ' + await res.text());
+  await sbFetch(`/rest/v1/csc_orders?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-// Search sirf poore Token, 10 digit Mobile ya poore Email se hoga
-function parseTrackQuery(raw) {
-  const q = String(raw || '').trim();
-  if (/^SC-\d{1,9}$/i.test(q)) return { type: 'token', value: q.toUpperCase() };
-  if (/^[+\d\s-]+$/.test(q)) {
-    const phone = normalizePhone(q);
-    if (phone) return { type: 'phone', value: phone };
-  }
-  if (/^[^\s@*%(),"]+@[^\s@*%(),"]+\.[^\s@*%(),"]+$/.test(q)) return { type: 'email', value: q.toLowerCase() };
-  return null;
-}
-
-async function dbTrackOrders({ type, value }) {
+async function dbTrackOrders(rawQuery) {
   if (!USE_SUPABASE) {
+    const qUpper = rawQuery.toUpperCase();
+    const qLower = rawQuery.toLowerCase();
     return readLocalJSON(ORDERS_FILE, []).filter(o =>
-      (type === 'token' && String(o.tokenId || '').toUpperCase() === value) ||
-      (type === 'phone' && normalizePhone(o.phone) === value) ||
-      (type === 'email' && String(o.customerEmail || '').toLowerCase() === value)
+      (o.tokenId && o.tokenId.toUpperCase() === qUpper) ||
+      (o.phone && o.phone === rawQuery) ||
+      (o.customerEmail && o.customerEmail.toLowerCase() === qLower)
     ).slice(0, 50);
   }
-  const filter = type === 'token' ? `token_id=eq.${value}`
-    : type === 'phone' ? `phone=in.(${value},91${value},%2B91${value},0${value})`
-    : `customer_email=eq.${encodeURIComponent(value)}`;
-  const res = await sbFetch(`/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&${filter}&select=data&order=created_at.desc&limit=50`);
-  if (!res.ok) throw new Error('Search error');
+  const cleanQ = rawQuery.replace(/[(),]/g, '');
+  const enc = encodeURIComponent(cleanQ);
+  const res = await sbFetch(
+    `/rest/v1/csc_orders?id=neq.CONFIG_SERVICES&or=(token_id.ilike.${enc},phone.eq.${enc},customer_email.ilike.${enc})&select=data&order=created_at.desc&limit=50`
+  );
+  if (!res.ok) return [];
   return (await res.json()).map(r => r.data);
 }
 
@@ -276,7 +234,7 @@ async function dbFindCustomer(email, phone) {
     ) || null;
   }
   const conds = [];
-  if (email) conds.push(`email.eq.${encodeURIComponent(email.replace(/[(),*%]/g, ''))}`);
+  if (email) conds.push(`email.ilike.${encodeURIComponent(email.replace(/[(),]/g, ''))}`);
   if (phone) conds.push(`phone.eq.${encodeURIComponent(phone.replace(/[(),]/g, ''))}`);
   if (!conds.length) return null;
   const res = await sbFetch(`/rest/v1/csc_customers?or=(${conds.join(',')})&select=data&limit=1`);
@@ -291,10 +249,9 @@ async function dbFindCustomerByIdentifier(identifier) {
       (c.email && c.email.toLowerCase() === identifier) || (c.phone && c.phone === identifier)
     ) || null;
   }
-  const clean = identifier.replace(/[(),*%]/g, '');
-  if (!clean) return null;
+  const clean = identifier.replace(/[(),]/g, '');
   const enc = encodeURIComponent(clean);
-  const res = await sbFetch(`/rest/v1/csc_customers?or=(email.eq.${enc},phone.eq.${enc})&select=data&limit=1`);
+  const res = await sbFetch(`/rest/v1/csc_customers?or=(email.ilike.${enc},phone.eq.${enc})&select=data&limit=1`);
   if (!res.ok) return null;
   const rows = await res.json();
   return rows[0] ? rows[0].data : null;
@@ -348,27 +305,25 @@ async function uploadFilesToStore(files) {
 
 async function sendFileFromStore(res, storedName, originalName, asDownload) {
   const safeName = path.basename(storedName);
-  const dispName = String(originalName || safeName).replace(/[^\x20-\x7E]|["\\]/g, '_');
-  const ext = extOf(safeName);
-  const contentType = FILE_TYPES[ext] || 'application/octet-stream';
-  const disposition = !asDownload && INLINE_EXT.includes(ext) ? 'inline' : 'attachment';
-  const headers = {
-    'Content-Type': contentType,
-    'Content-Disposition': `${disposition}; filename="${dispName}"; filename*=UTF-8''${encodeURIComponent(originalName || safeName)}`,
-    'Cache-Control': 'private, no-store'
-  };
+  const dispName = String(originalName || safeName).replace(/["\r\n]/g, '_');
 
   if (!USE_SUPABASE) {
     const filePath = path.join(UPLOAD_DIR, safeName);
     if (!fs.existsSync(filePath)) return res.status(404).send('File not found');
-    res.set(headers);
+    if (asDownload) return res.download(filePath, dispName);
     return res.sendFile(filePath);
   }
 
   const dlRes = await sbFetch(`/storage/v1/object/${SUPABASE_BUCKET}/${encodeURIComponent(safeName)}`);
   if (!dlRes.ok) return res.status(404).send('File not found');
+
+  const contentType = dlRes.headers.get('content-type') || 'application/octet-stream';
   const buf = Buffer.from(await dlRes.arrayBuffer());
-  res.set(headers);
+  res.setHeader('Content-Type', contentType);
+  res.setHeader(
+    'Content-Disposition',
+    `${asDownload ? 'attachment' : 'inline'}; filename="${dispName}"; filename*=UTF-8''${encodeURIComponent(originalName || safeName)}`
+  );
   res.send(buf);
 }
 
@@ -397,92 +352,12 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(hashBuf, origBuf);
 }
 
-function normalizePhone(p) {
-  let d = String(p || '').replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return d.length === 10 ? d : '';
-}
-
-// Rate limit (server memory mein)
-const hits = new Map();
-function recentHits(key, windowMs) {
-  const list = (hits.get(key) || []).filter(t => Date.now() - t < windowMs);
-  hits.set(key, list);
-  return list;
-}
-setInterval(() => {
-  for (const [k, list] of hits) if (!list.length || Date.now() - list[list.length - 1] > 3600000) hits.delete(k);
-}, 600000).unref();
-
-const FAIL_WINDOW = 15 * 60000;
-const isLocked = req => recentHits('fail:' + req.ip, FAIL_WINDOW).length >= 10;
-const addFail = req => recentHits('fail:' + req.ip, FAIL_WINDOW).push(Date.now());
-const LOCK_MSG = 'Bahut baar galat PIN/Password. 15 minute baad koshish karein.';
-
-function limit(name, max, windowMs) {
-  return (req, res, next) => {
-    const list = recentHits(`${name}:${req.ip}`, windowMs);
-    if (list.length >= max) return res.status(429).json({ success: false, message: 'Bahut zyada requests. Thodi der baad koshish karein.' });
-    list.push(Date.now());
-    next();
-  };
-}
-
-function samePin(given, real) {
-  if (!real) return false;
-  const h = v => crypto.createHash('sha256').update(String(v)).digest();
-  return crypto.timingSafeEqual(h(given), h(real));
-}
-
-// File links ke liye secure cookie, taaki PIN URL mein na jaaye
-const SESSION_SECRET = crypto.randomBytes(32);
-const SESSION_MS = 12 * 60 * 60000;
-const sign = exp => crypto.createHmac('sha256', SESSION_SECRET).update(String(exp)).digest('hex');
-function setAdminCookie(req, res) {
-  const exp = Date.now() + SESSION_MS;
-  res.setHeader('Set-Cookie', `csc_admin=${exp}.${sign(exp)}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}${req.secure ? '; Secure' : ''}`);
-}
-function hasAdminCookie(req) {
-  const m = /(?:^|;\s*)csc_admin=(\d+)\.([a-f0-9]{64})/.exec(req.headers.cookie || '');
-  if (!m || Number(m[1]) < Date.now()) return false;
-  return crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(sign(m[1])));
-}
-
 function requireAdmin(req, res, next) {
-  const pin = req.headers['x-admin-pin'];
-  if (!pin) {
-    if (req.method === 'GET' && hasAdminCookie(req)) return next();
-    return res.status(401).json({ success: false, message: 'Admin login zaroori hai.' });
-  }
-  if (isLocked(req)) return res.status(429).json({ success: false, message: LOCK_MSG });
-  if (!samePin(pin, ADMIN_PIN)) {
-    addFail(req);
+  const pin = req.headers['x-admin-pin'] || req.query.pin;
+  if (pin !== ADMIN_PIN) {
     return res.status(401).json({ success: false, message: 'Galat Admin PIN!' });
   }
-  setAdminCookie(req, res);
   next();
-}
-
-app.post('/api/admin/logout', (req, res) => {
-  res.setHeader('Set-Cookie', 'csc_admin=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0');
-  res.json({ success: true });
-});
-
-// Payment ledger: kab, kitna, kis mode se jama hua
-const verifiedPaid = o => (o.paymentStatus === 'Pending Verify' ? 0 : Number(o.paidAmount) || 0);
-function ensureLedger(o) {
-  if (Array.isArray(o.payments)) return;
-  const amt = verifiedPaid(o);
-  o.payments = amt ? [{ amount: amt, mode: o.paymentMode || 'Cash', at: o.createdAt }] : [];
-}
-
-// Ek time par ek hi naya order, taaki do customer ko same Token na mile
-let orderQueue = Promise.resolve();
-function withOrderLock(fn) {
-  const run = orderQueue.then(fn);
-  orderQueue = run.catch(() => {});
-  return run;
 }
 
 // ======================================================
@@ -534,7 +409,7 @@ app.put('/api/admin/services', requireAdmin, async (req, res) => {
 // ======================================================
 // CUSTOMER SIGNUP & LOGIN
 // ======================================================
-app.post('/api/customer/signup', limit('signup', 10, 3600000), async (req, res) => {
+app.post('/api/customer/signup', async (req, res) => {
   try {
     const name = String((req.body && req.body.name) || '').trim();
     const email = String((req.body && req.body.email) || '').trim().toLowerCase();
@@ -573,10 +448,8 @@ app.post('/api/customer/login', async (req, res) => {
     if (!identifier || !password) {
       return res.status(400).json({ success: false, message: 'Email/Mobile aur Password daalein.' });
     }
-    if (isLocked(req)) return res.status(429).json({ success: false, message: LOCK_MSG });
     const user = await dbFindCustomerByIdentifier(identifier);
     if (!user || !verifyPassword(password, user.passwordHash)) {
-      addFail(req);
       return res.status(401).json({ success: false, message: 'Galat Email/Mobile ya Password!' });
     }
     res.json({
@@ -591,16 +464,14 @@ app.post('/api/customer/login', async (req, res) => {
 // ======================================================
 // ORDERS & TRACKING
 // ======================================================
-app.post('/api/orders', limit('order', 30, 3600000), upload.array('files', 5), async (req, res) => {
+app.post('/api/orders', upload.array('files', 5), async (req, res) => {
   try {
     const body = req.body || {};
     const customerName = (body.customerName || '').trim();
-    const phone = normalizePhone(body.phone);
+    const phone = (body.phone || '').trim();
     if (!customerName || !phone) {
-      return res.status(400).json({ success: false, message: 'Naam aur sahi 10 digit Mobile Number zaroori hai.' });
+      return res.status(400).json({ success: false, message: 'Naam aur Mobile Number zaroori hai.' });
     }
-
-    const newOrder = await withOrderLock(async () => {
 
     const orders = await dbGetAllOrders();
     const maxNum = orders.reduce((max, o) => {
@@ -610,7 +481,7 @@ app.post('/api/orders', limit('order', 30, 3600000), upload.array('files', 5), a
 
     const tokenId = `SC-${maxNum + 1}`;
     const uploadedFiles = await uploadFilesToStore(req.files || []);
-    const estAmt = Math.max(0, Number(body.estimatedAmount) || 0);
+    const estAmt = Number(body.estimatedAmount) || 0;
     const utr = (body.utr || '').trim();
 
     const newOrder = {
@@ -638,15 +509,12 @@ app.post('/api/orders', limit('order', 30, 3600000), upload.array('files', 5), a
       utr,
       files: uploadedFiles,
       completedFiles: [],
-      payments: [],
       status: 'Pending',
       createdAt: new Date().toISOString(),
       completedAt: null
     };
 
     await dbInsertOrder(newOrder);
-    return newOrder;
-    });
 
     res.json({
       success: true,
@@ -666,15 +534,13 @@ app.post('/api/orders', limit('order', 30, 3600000), upload.array('files', 5), a
   }
 });
 
-app.get('/api/orders/track', limit('track', 60, FAIL_WINDOW), async (req, res) => {
+app.get('/api/orders/track', async (req, res) => {
   try {
     const rawQuery = (req.query.query || '').trim();
     if (!rawQuery) {
       return res.status(400).json({ success: false, message: 'Token ID, Mobile Number ya Email daalein.' });
     }
-    const query = parseTrackQuery(rawQuery);
-    if (!query) return res.status(400).json({ success: false, message: 'Poora Token (jaise SC-1001), 10 digit Mobile ya poora Email daalein.' });
-    const matched = await dbTrackOrders(query);
+    const matched = await dbTrackOrders(rawQuery);
     const cleanList = matched.map(o => ({
       tokenId: o.tokenId,
       billNo: o.billNo || `INV-${o.tokenId}`,
@@ -705,7 +571,7 @@ app.get('/api/orders/track', limit('track', 60, FAIL_WINDOW), async (req, res) =
   }
 });
 
-app.get('/api/orders/completed-file/:filename', limit('file', 60, FAIL_WINDOW), async (req, res) => {
+app.get('/api/orders/completed-file/:filename', async (req, res) => {
   try {
     const safeName = path.basename(req.params.filename);
     const token = String(req.query.token || '').trim().toUpperCase();
@@ -734,33 +600,21 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     const order = await dbGetOrderById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order nahi mila.' });
 
-    const body = req.body || {};
-    const allowed = (v, list) => v === undefined || v === '' || list.includes(v);
-    if (!allowed(body.status, ['Pending', 'Processing', 'Ready', 'Completed', 'Cancelled']) ||
-        !allowed(body.paymentStatus, ['Unpaid', 'Pending Verify', 'Partial', 'Paid']) ||
-        !allowed(body.paymentMode, ['Cash', 'UPI', 'Cash + UPI', 'Cash / Shop'])) {
-      return res.status(400).json({ success: false, message: 'Galat status ya payment value.' });
-    }
-
-    ensureLedger(order);
-    const paidBefore = verifiedPaid(order);
-
-    if (body.status) {
-      order.status = body.status;
-      if ((body.status === 'Completed' || body.status === 'Ready') && !order.completedAt) {
+    if (req.body.status) {
+      order.status = req.body.status;
+      if ((req.body.status === 'Completed' || req.body.status === 'Ready') && !order.completedAt) {
         order.completedAt = new Date().toISOString();
       }
     }
-    if (body.estimatedAmount !== undefined) order.estimatedAmount = Math.max(0, Number(body.estimatedAmount) || 0);
-    if (body.paidAmount !== undefined) order.paidAmount = Math.max(0, Number(body.paidAmount) || 0);
-    if (body.paymentStatus) {
-      order.paymentStatus = body.paymentStatus;
-      if (body.paymentStatus === 'Paid' && !order.paidAmount) order.paidAmount = order.estimatedAmount || 0;
+    if (req.body.estimatedAmount !== undefined) order.estimatedAmount = Number(req.body.estimatedAmount) || 0;
+    if (req.body.paidAmount !== undefined) order.paidAmount = Number(req.body.paidAmount) || 0;
+    if (req.body.paymentStatus) {
+      order.paymentStatus = req.body.paymentStatus;
+      if (req.body.paymentStatus === 'Paid' && (!order.paidAmount || order.paidAmount === 0)) {
+        order.paidAmount = order.estimatedAmount || 0;
+      }
     }
-    if (body.paymentMode) order.paymentMode = body.paymentMode;
-
-    const diff = verifiedPaid(order) - paidBefore;
-    if (diff) order.payments.push({ amount: diff, mode: order.paymentMode || 'Cash', at: new Date().toISOString() });
+    if (req.body.paymentMode) order.paymentMode = req.body.paymentMode;
 
     await dbUpdateOrder(order);
     res.json({ success: true, order });
@@ -832,17 +686,10 @@ setInterval(() => {
 }, 60000);
 
 function getChatRole(pin) {
-  if (samePin(pin, ADMIN_PIN)) return 'admin';
-  if (samePin(pin, STAFF_PIN)) return 'staff';
+  if (pin === ADMIN_PIN) return 'admin';
+  if (pin === STAFF_PIN) return 'staff';
   return null;
 }
-app.use('/api/staff-chat', (req, res, next) => {
-  const pin = String(req.headers['x-chat-pin'] || (req.body && req.body.pin) || '').trim();
-  if (!pin) return next();
-  if (isLocked(req)) return res.status(429).json({ ok: false, error: LOCK_MSG });
-  if (!getChatRole(pin)) addFail(req);
-  next();
-});
 
 app.post('/api/staff-chat/login', (req, res) => {
   const role = getChatRole(String((req.body && req.body.pin) || '').trim());
@@ -910,16 +757,6 @@ app.delete('/api/staff-chat/clear', (req, res) => {
   if (role !== 'admin') return res.status(403).json({ ok: false, error: 'Sirf Admin clear kar sakta hai' });
   staffChatStore = [];
   res.json({ ok: true });
-});
-
-// Upload errors ka saaf message
-app.use((err, req, res, next) => {
-  console.error(err);
-  if (res.headersSent) return next(err);
-  if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ success: false, message: 'File 20 MB se badi hai.' });
-  if (err.code === 'LIMIT_UNEXPECTED_FILE') return res.status(400).json({ success: false, message: 'Ek baar mein 5 se zyada files nahi.' });
-  const status = err.status || 500;
-  res.status(status).json({ success: false, message: status < 500 ? err.message : 'Server error' });
 });
 
 app.listen(PORT, () => {
