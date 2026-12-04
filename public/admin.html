@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Owner Dashboard - Solution Center CSC</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: #f1f5f9; color: #1e293b; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
     .header {
       background: linear-gradient(135deg, #0b2d5c 0%, #0f3d7a 55%, #1d4ed8 100%);
@@ -47,7 +53,7 @@
     .tools-dock {
       background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 8px 16px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
     .dock-label { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-right: 4px; }
 
@@ -68,8 +74,9 @@
       font-size: 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
       line-height: 1.25; transition: transform 0.15s ease, box-shadow 0.15s ease; white-space: nowrap;
     }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12); }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14); }
     .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; box-shadow: none; }
     .btn-xs { padding: 3px 7px; font-size: 0.7rem; border-radius: 6px; }
     .btn-teal { background: #0d9488; color: #fff; }
     .btn-amber { background: #d97706; color: #fff; }
@@ -83,9 +90,18 @@
     .btn-light { background: #e2e8f0; color: #1e293b; }
     .btn-outline { background: #fff; color: #0f3d7a; border: 1px solid #cbd5e1; }
     .btn-glass { background: rgba(255, 255, 255, 0.15); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
+    .btn-smart-print {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
     .btn-badge {
       background: #ef4444; color: #fff; font-size: 0.64rem; padding: 1px 5px;
       border-radius: 999px; display: none; font-weight: 700;
+    }
+    .new-pill {
+      background: #fef08a; color: #854d0e; font-size: 0.6rem; padding: 1px 5px;
+      border-radius: 999px; font-weight: 800;
     }
 
     .container { max-width: 1280px; margin: 14px auto; padding: 0 14px 70px; }
@@ -102,9 +118,9 @@
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .stat-card {
       background: #fff; padding: 10px 13px; border-radius: 10px;
-      border-left: 4px solid #0f3d7a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04); transition: transform 0.18s ease;
+      border-left: 4px solid #0f3d7a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04); transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08); }
     .stat-card.clickable { cursor: pointer; }
     .stat-card h3 { font-size: 1.25rem; color: #0f3d7a; }
     .stat-card span { font-size: 0.74rem; color: #64748b; display: block; }
@@ -210,13 +226,19 @@
     .receipt-table tr:last-child td { border-bottom: none; }
 
     .lt-modal-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(2px);
       z-index: 10000; padding: 14px; overflow-y: auto; align-items: flex-start; justify-content: center;
     }
     .lt-modal-overlay.lt-open { display: flex; }
     .lt-modal-box {
       background: #f3f6fb; color: #0f172a; width: 100%; max-width: 900px;
-      border-radius: 14px; padding: 16px; margin: 16px auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      border-radius: 14px; padding: 16px; margin: 16px auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      animation: modalPop 0.18s ease-out;
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .lt-header {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
@@ -247,6 +269,164 @@
       gap: 8px; padding: 9px 11px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; margin-bottom: 8px;
     }
 
+    /* ===== DIRECT PRINT PORTAL MODAL STYLES ===== */
+    .dp-modal-box {
+      max-width: 1280px;
+      margin: 6px auto;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 24px);
+    }
+    .dp-topbar {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .dp-workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    @media (max-width: 880px) {
+      .dp-workspace { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+    .dp-sidebar {
+      background: #fff;
+      border-right: 1px solid #e2e8f0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .dp-sec-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      font-weight: 700;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 3px;
+      margin-bottom: 6px;
+    }
+    .dp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .dp-choice-btn {
+      padding: 7px 6px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-align: center;
+      transition: 0.15s;
+      color: #1e293b;
+    }
+    .dp-choice-btn.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .dp-slider-row { font-size: 0.75rem; display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+    .dp-slider-row div { display: flex; justify-content: space-between; font-weight: 600; color: #334155; }
+    .dp-slider-row input { width: 100%; accent-color: #2563eb; cursor: pointer; }
+
+    .dp-viewer {
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .dp-viewer-bar {
+      padding: 7px 14px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+    .dp-stage {
+      flex: 1;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+      min-height: 360px;
+    }
+    .dp-drop-zone {
+      border: 2.5px dashed #94a3b8;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 32px 24px;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dp-drop-zone.dragover { border-color: #2563eb; background: #eff6ff; transform: scale(1.02); }
+    .dp-drop-zone h3 { font-size: 1.08rem; color: #0f172a; margin-bottom: 6px; }
+    .dp-drop-zone p { font-size: 0.82rem; color: #475569; line-height: 1.5; margin-bottom: 12px; }
+    .dp-kbd {
+      background: #e2e8f0; padding: 2px 7px; border-radius: 5px;
+      font-weight: 700; color: #0f172a; font-size: 0.78rem;
+    }
+    .dp-canvas-wrap {
+      position: relative;
+      display: none;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      line-height: 0;
+    }
+    .dp-canvas-wrap canvas { max-width: 100%; max-height: 60vh; display: block; }
+    #dp-crop-overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+
+    .dp-queue-bar {
+      padding: 8px 12px;
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .dp-thumb {
+      position: relative; border: 2px solid #cbd5e1; border-radius: 7px; padding: 2px;
+      background: #fff; cursor: pointer; flex-shrink: 0; width: 62px; text-align: center;
+    }
+    .dp-thumb.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+    .dp-thumb img { width: 54px; height: 54px; object-fit: cover; border-radius: 4px; display: block; }
+    .dp-thumb span { font-size: 0.66rem; font-weight: 700; color: #64748b; }
+    .dp-thumb-del {
+      position: absolute; top: -5px; right: -5px; width: 18px; height: 18px;
+      border-radius: 50%; border: none; background: #ef4444; color: #fff;
+      font-size: 11px; font-weight: bold; cursor: pointer; line-height: 1;
+    }
+    #dp-toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px;
+      font-size: 0.82rem; font-weight: 600; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0; pointer-events: none; transition: 0.25s; z-index: 20000;
+    }
+    #dp-toast.show { opacity: 1; bottom: 30px; }
+
+    #dpPrintArea { display: none; }
+
     @media print {
       body * { visibility: hidden; }
       body.print-mode-poster #posterArea, body.print-mode-poster #posterArea * { visibility: visible; }
@@ -257,6 +437,27 @@
       body.print-mode-receipt #receiptArea {
         position: fixed; left: 50%; top: 10px; transform: translateX(-50%);
         width: 100%; max-width: 390px; border: 2px solid #0f172a; box-shadow: none;
+      }
+      body.print-mode-direct { background: #fff !important; }
+      body.print-mode-direct > *:not(#dpPrintArea) { display: none !important; }
+      body.print-mode-direct #dpPrintArea { display: block !important; visibility: visible !important; width: 100%; }
+      body.print-mode-direct #dpPrintArea * { visibility: visible !important; }
+
+      .dp-print-a4 {
+        width: 100%; height: 278mm; display: flex; align-items: center; justify-content: center;
+        page-break-after: always; break-after: page;
+      }
+      .dp-print-a4:last-child { page-break-after: auto; break-after: auto; }
+      .dp-print-a4 img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+      .dp-print-id {
+        width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14mm;
+        padding-top: 15mm; page-break-after: always; break-after: page;
+      }
+      .dp-print-id:last-child { page-break-after: auto; break-after: auto; }
+      .dp-print-id img {
+        width: 92mm; height: 58mm; object-fit: contain;
+        border: 0.5pt solid #94a3b8; border-radius: 3mm; padding: 1mm;
       }
       .no-print { display: none !important; }
     }
@@ -293,6 +494,9 @@
 
     <div class="tools-dock">
       <span class="dock-label">Tools:</span>
+      <button class="btn btn-smart-print" id="dp-open-btn">
+        🖨️ Direct Print <span class="new-pill">WhatsApp</span>
+      </button>
       <button class="btn btn-amber" id="svc-mgr-open-btn">🏷️ Services & Rates</button>
       <button class="btn btn-indigo" id="lt-open-btn">
         💰 Loan & EMI <span id="lt-btn-badge" class="btn-badge">0</span>
@@ -324,7 +528,7 @@
       </div>
 
       <div class="filters">
-        <input type="text" id="orderSearchInput" class="search-input" placeholder="🔍 Token, Naam, Phone ya Seva khojein..." oninput="onSearchInput(this.value)" />
+        <input type="text" id="orderSearchInput" class="search-input" placeholder="🔍 Token, Naam, Phone ya Seva khojein... ( / dabayein)" oninput="onSearchInput(this.value)" />
         <select id="dateFilterSelect" onchange="onDateFilterChange(this.value)" title="Date Filter">
           <option value="all">📅 Sabhi Dates</option>
           <option value="today">📅 Aaj (Today)</option>
@@ -344,6 +548,8 @@
           <button type="button" class="btn btn-outline" onclick="minimizeAllOrders()">➖ Sab Minimize</button>
           <button type="button" class="btn btn-outline" onclick="expandAllOrders()">➕ Sab Expand</button>
           <button type="button" class="btn btn-green" onclick="exportOrdersCsv()">📊 Excel</button>
+          <button type="button" class="btn btn-teal" onclick="copyDailyReport()">📋 Aaj ki Report</button>
+          <button type="button" class="btn btn-amber" onclick="copyDueList()">💰 Udhaar List</button>
           <button type="button" class="btn btn-dark" id="viewModeBtn" onclick="toggleViewMode()">🗂️ Split View</button>
           <span style="font-size:0.74rem; color:#64748b;" id="lastSyncText">Sync: --</span>
         </div>
@@ -408,6 +614,109 @@
       <div class="no-print" style="margin-top:14px; display:flex; gap:8px; justify-content:center;">
         <button class="btn btn-blue" onclick="window.print()">🖨️ Print Receipt</button>
         <button class="btn btn-light" onclick="closeReceiptModal()">Band Karein</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BUILT-IN DIRECT PRINT & SMART SCAN PORTAL MODAL ===== -->
+  <div id="dp-modal-overlay" class="lt-modal-overlay">
+    <div class="lt-modal-box dp-modal-box">
+      <div class="dp-topbar">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:1rem;">🖨️ CSC Direct Print & Smart Scan Portal</strong>
+          <span style="background:#22c55e; color:#052e16; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:99px;">WhatsApp → 1-Click Print</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-light" onclick="document.getElementById('dp-file-input').click()">➕ Photo Add</button>
+          <button type="button" class="btn btn-amber" id="dp-save-jpg" disabled>🖼️ Save JPG</button>
+          <button type="button" class="btn btn-blue" id="dp-save-pdf" disabled>📄 Save PDF</button>
+          <button type="button" class="btn btn-green" id="dp-print-btn" disabled>🖨️ 1-Click Print</button>
+          <button type="button" class="btn btn-red" id="dp-close-btn">✖ Band Karein</button>
+        </div>
+      </div>
+
+      <input type="file" id="dp-file-input" accept="image/*" multiple style="display:none" />
+
+      <div class="dp-workspace">
+        <aside class="dp-sidebar">
+          <div>
+            <div class="dp-sec-title">1. Sidha Karein (Crop & Rotate)</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="btn btn-blue" id="dp-toggle-crop" style="justify-content:center;" disabled>✂️ Kone Set Karein (Crop)</button>
+              <button type="button" class="btn btn-green" id="dp-apply-crop" style="display:none; justify-content:center;">✅ Apply & Sidha Karein</button>
+              <button type="button" class="btn btn-outline" id="dp-auto-corner" style="display:none; justify-content:center;">✨ Auto Corners Pakdein</button>
+              <div class="dp-grid-2">
+                <button type="button" class="btn btn-light" id="dp-rot-l" style="justify-content:center;" disabled>↺ 90° Left</button>
+                <button type="button" class="btn btn-light" id="dp-rot-r" style="justify-content:center;" disabled>↻ 90° Right</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="dp-sec-title">2. Saaf Karein (Scan Filter)</div>
+            <div class="dp-grid-2">
+              <button type="button" class="dp-choice-btn active" data-dp-filter="bw">📄 B&W Clean<br><small>Best Print</small></button>
+              <button type="button" class="dp-choice-btn" data-dp-filter="magic">✨ Magic Color<br><small>Photo/Stamp</small></button>
+              <button type="button" class="dp-choice-btn" data-dp-filter="contrast">🔆 High Contrast<br><small>Dark Text</small></button>
+              <button type="button" class="dp-choice-btn" data-dp-filter="original">🖼️ Original<br><small>No Filter</small></button>
+            </div>
+          </div>
+
+          <div>
+            <div class="dp-sec-title">3. Safai & Brightness</div>
+            <div class="dp-slider-row">
+              <div><span>Brightness</span><span id="dp-val-bright">0</span></div>
+              <input type="range" id="dp-rng-bright" min="-60" max="60" value="0" disabled />
+            </div>
+            <div class="dp-slider-row">
+              <div><span>Contrast</span><span id="dp-val-contrast">10</span></div>
+              <input type="range" id="dp-rng-contrast" min="-40" max="80" value="10" disabled />
+            </div>
+            <div class="dp-slider-row">
+              <div><span>B&W Safai Level</span><span id="dp-val-thresh">12</span></div>
+              <input type="range" id="dp-rng-thresh" min="2" max="30" value="12" disabled />
+            </div>
+          </div>
+
+          <div>
+            <div class="dp-sec-title">4. Print Layout</div>
+            <div class="dp-grid-2">
+              <button type="button" class="dp-choice-btn active" id="dp-lay-a4">📃 Full A4<br><small>1 Page/Sheet</small></button>
+              <button type="button" class="dp-choice-btn" id="dp-lay-id">🪪 ID Card<br><small>Front+Back A4</small></button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-red" id="dp-clear-all" style="justify-content:center; margin-top:auto;" disabled>
+            🗑️ Sab Clear (Naya Customer)
+          </button>
+        </aside>
+
+        <div class="dp-viewer">
+          <div class="dp-viewer-bar">
+            <strong id="dp-status-text" style="color:#0f3d7a;">WhatsApp se Photo Copy karke yahan Ctrl+V dabayein</strong>
+            <span style="color:#64748b;">Tip: Tedhi photo apne aap sidhi ho jayegi</span>
+          </div>
+
+          <div class="dp-stage" id="dp-stage">
+            <div class="dp-drop-zone" id="dp-drop-zone" onclick="document.getElementById('dp-file-input').click()">
+              <h3>📲 WhatsApp Photo / Document Yahan Daalein</h3>
+              <p>
+                Photo ko drag karke yahan chhodein, click karke chunein,<br>
+                ya WhatsApp Web se Copy karke <span class="dp-kbd">Ctrl + V</span> dabayein!
+              </p>
+              <button type="button" class="btn btn-blue">📂 Computer Se File Chunein</button>
+            </div>
+
+            <div class="dp-canvas-wrap" id="dp-canvas-wrapper">
+              <canvas id="dp-main-canvas"></canvas>
+              <canvas id="dp-crop-overlay" style="display:none;"></canvas>
+            </div>
+          </div>
+
+          <div class="dp-queue-bar" id="dp-queue-bar">
+            <span style="font-size:0.78rem; color:#64748b; font-weight:600;">Pages (Queue): 0</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -501,6 +810,10 @@
     </div>
   </div>
 
+  <!-- Direct Print Area & Toast -->
+  <div id="dpPrintArea"></div>
+  <div id="dp-toast"></div>
+
   <script>
     const LIVE_SITE_URL = 'https://solution-center-csc.onrender.com';
     let ADMIN_PIN = sessionStorage.getItem('csc_pin') || '';
@@ -510,6 +823,9 @@
     let searchQuery = '';
     let refreshSeconds = 10;
     let timersStarted = false;
+    let loadError = '';
+    let billDrafts = {};
+    let audioCtx = null;
     let nextLoanSummaryText = 'Koi upcoming EMI nahi';
 
     let viewMode = localStorage.getItem('csc_admin_view') || (window.innerWidth > 920 ? 'split' : 'list');
@@ -524,7 +840,7 @@
     let initialLoaded = false;
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
     function normalizePhone(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
     function getOrderDue(o) {
@@ -608,7 +924,9 @@
     function beepSound() {
       if (!soundEnabled) return;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = audioCtx;
+        if (ctx.state === 'suspended') ctx.resume();
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(880, ctx.currentTime);
@@ -632,7 +950,7 @@
         updateSoundAndNotifyUI();
         startLiveTimers();
       } else {
-        alert('Galat PIN! Kripya sahi Admin PIN daalein.');
+        alert(loadError === 'pin' ? 'Galat PIN! Kripya sahi Admin PIN daalein.' : 'Server se connect nahi ho paya. 30-60 second baad dobara Login dabayein.');
         ADMIN_PIN = '';
       }
     }
@@ -640,7 +958,6 @@
     function logout() { sessionStorage.removeItem('csc_pin'); location.reload(); }
     function manualRefresh() { refreshSeconds = 10; document.getElementById('refreshCountdown').textContent = '🔄 10s'; loadOrders(false); }
 
-    if (ADMIN_PIN) { document.getElementById('pinInput').value = ADMIN_PIN; login(); }
 
     function isUserEditingOrder() {
       const active = document.activeElement;
@@ -649,12 +966,32 @@
       return Boolean(active.closest('#ordersWorkspace'));
     }
 
+    function saveBillDraft(e) {
+      const el = e.target;
+      if (el.id && /^bill(Est|Paid|PayStatus|PayMode)_/.test(el.id)) billDrafts[el.id] = el.value;
+    }
+    document.getElementById('ordersWorkspace').addEventListener('input', saveBillDraft);
+    document.getElementById('ordersWorkspace').addEventListener('change', saveBillDraft);
+    function restoreBillDrafts() {
+      Object.keys(billDrafts).forEach(id => { const el = document.getElementById(id); if (el) el.value = billDrafts[id]; });
+    }
+    function clearBillDrafts(orderId) {
+      ['billEst_', 'billPaid_', 'billPayStatus_', 'billPayMode_'].forEach(p => delete billDrafts[p + orderId]);
+    }
+
     async function loadOrders(isFirst) {
       try {
         const res = await fetch('/api/admin/orders', { headers: { 'x-admin-pin': ADMIN_PIN } });
-        if (res.status === 401) return false;
+        if (res.status === 401) {
+          loadError = 'pin';
+          if (!isFirst) { alert('Session khatam ho gaya, dobara login karein.'); logout(); }
+          return false;
+        }
+        if (!res.ok) throw new Error('Server ' + res.status);
         const data = await res.json();
-        allOrders = data.orders || [];
+        if (!Array.isArray(data.orders)) throw new Error('Galat data');
+        loadError = '';
+        allOrders = data.orders;
 
         if (!initialLoaded) {
           allOrders.forEach(o => knownOrderIds.add(o.id));
@@ -677,7 +1014,12 @@
         if (!isFirst && isUserEditingOrder()) return true;
         renderOrders();
         return true;
-      } catch (err) { return false; }
+      } catch (err) {
+        console.error(err);
+        loadError = 'network';
+        document.getElementById('lastSyncText').textContent = '⚠️ Sync fail - dobara koshish hogi';
+        return false;
+      }
     }
 
     function isSameDay(d1, d2) {
@@ -772,11 +1114,65 @@
       });
     }
 
+    function localDateStr(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function copyText(text, okMsg) {
+      if (!navigator.clipboard) return prompt('Copy karein:', text);
+      navigator.clipboard.writeText(text).then(() => alert(okMsg + '\n\n' + text)).catch(() => prompt('Copy karein:', text));
+    }
+
+    function copyDailyReport() {
+      const now = new Date();
+      const today = allOrders.filter(o => isSameDay(new Date(o.createdAt), now) && o.status !== 'Cancelled');
+      const sum = (list, fn) => list.reduce((t, o) => t + fn(o), 0);
+      const paid = o => Number(o.paidAmount || 0);
+      const byMode = m => sum(today.filter(o => (o.paymentMode || 'Cash') === m), paid);
+      const inr = n => '₹' + n.toLocaleString('en-IN');
+      copyText([
+        `📊 Solution Center CSC - ${now.toLocaleDateString('en-IN')}`,
+        `Aaj ke orders: ${today.length}`,
+        `Total Bill: ${inr(sum(today, o => Number(o.estimatedAmount || 0)))}`,
+        `Jama: ${inr(sum(today, paid))} (Cash ${inr(byMode('Cash'))} | UPI ${inr(byMode('UPI'))} | Cash+UPI ${inr(byMode('Cash + UPI'))})`,
+        `Aaj ka Baki: ${inr(sum(today, getOrderDue))}`,
+        `Kul Udhaar (sabhi dates): ${inr(sum(allOrders, getOrderDue))}`,
+        `Pending orders: ${allOrders.filter(o => o.status === 'Pending').length}`
+      ].join('\n'), 'Aaj ki report copy ho gayi!');
+    }
+
+    function copyDueList() {
+      const map = new Map();
+      allOrders.forEach(o => {
+        const due = getOrderDue(o);
+        if (due <= 0) return;
+        const key = normalizePhone(o.phone) || o.id;
+        const row = map.get(key) || { name: o.customerName, phone: o.phone, due: 0, tokens: [] };
+        row.due += due; row.tokens.push(o.tokenId); map.set(key, row);
+      });
+      if (!map.size) return alert('Koi udhaar baki nahi hai ✅');
+      const rows = [...map.values()].sort((a, b) => b.due - a.due);
+      const total = rows.reduce((t, r) => t + r.due, 0);
+      copyText([`💰 Baki Udhaar List - Total ₹${total.toLocaleString('en-IN')}`,
+        ...rows.map((r, i) => `${i + 1}. ${r.name} (${r.phone}) - ₹${r.due.toLocaleString('en-IN')} [${r.tokens.join(', ')}]`)
+      ].join('\n'), 'Udhaar list copy ho gayi!');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== '/' || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (document.getElementById('dashView').style.display === 'none' || document.querySelector('.lt-open, .modal.show')) return;
+      e.preventDefault();
+      document.getElementById('orderSearchInput').focus();
+    });
+
     function exportOrdersCsv() {
       const list = getFilteredOrders();
       if (!list.length) return alert('Export karne ke liye koi order nahi hai.');
       const headers = ['Date', 'Token ID', 'Type', 'Customer Name', 'Phone', 'Service', 'Status', 'Total (Rs)', 'Paid (Rs)', 'Due (Rs)', 'Payment Status', 'Payment Mode', 'UTR', 'Delivery'];
-      const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const escCsv = v => {
+        let t = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+        return `"${t.replace(/"/g, '""')}"`;
+      };
       const rows = list.map(o => [
         new Date(o.createdAt).toLocaleString('en-IN'), o.tokenId, o.orderType, o.customerName, o.phone,
         o.serviceName, o.status, o.estimatedAmount || 0, o.paidAmount || 0, getOrderDue(o),
@@ -784,7 +1180,7 @@
       ].map(escCsv).join(','));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + [headers.map(escCsv).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `CSC-Orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `CSC-Orders-${localDateStr()}.csv`;
       a.click();
     }
 
@@ -818,6 +1214,12 @@
 
     function openOrder(id) {
       minimizedIds.delete(id); newAlertIds.delete(id); selectedOrderId = id; userClosedDetail = false;
+      if (!getFilteredOrders().some(o => o.id === id)) {
+        searchQuery = ''; dateFilter = 'all';
+        document.getElementById('orderSearchInput').value = '';
+        document.getElementById('dateFilterSelect').value = 'all';
+        setFilter('all');
+      }
       if (viewMode === 'list') expandedListIds.add(id);
       renderSideLiveWidget(); renderOrders();
       if (viewMode === 'list') {
@@ -978,10 +1380,12 @@
              ${(sd.khatiyanPlot || sd.raiyatName || sd.vanshavali) ? `<b>Khatiyan/Plot:</b> ${escapeHtml(sd.khatiyanPlot || '-')} | <b>Raiyat:</b> ${escapeHtml(sd.raiyatName || '-')} | <b>Vanshavali:</b> ${escapeHtml(sd.vanshavali || '-')}` : ''}
            </div>` : '';
 
-      const filesHtml = (o.files || []).map(f => {
+      const filesHtml = (o.files || []).map((f, fIdx) => {
         const viewUrl = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
         const dlUrl = `${viewUrl}&download=1&name=${encodeURIComponent(f.originalName)}`;
-        return `<div class="file-row"><span>📄 <strong>${escapeHtml(f.originalName)}</strong> (${Math.round(f.size / 1024)} KB)</span><div style="display:flex; gap:5px;"><a class="btn btn-blue" target="_blank" href="${viewUrl}">🖨️ Print</a><a class="btn btn-light" href="${dlUrl}">⬇️ Save</a></div></div>`;
+        const isImg = /\.(jpg|jpeg|png|webp|bmp|gif)$/i.test(f.originalName || '');
+        const smartBtn = isImg ? `<button type="button" class="btn btn-smart-print" onclick="openOrderFileInSmartPrint('${escapeHtml(o.id)}', ${fIdx})">✨ Smart Print</button>` : '';
+        return `<div class="file-row"><span>📄 <strong>${escapeHtml(f.originalName)}</strong> (${Math.round(f.size / 1024)} KB)</span><div style="display:flex; gap:5px; flex-wrap:wrap;">${smartBtn}<a class="btn btn-blue" target="_blank" href="${viewUrl}">🖨️ Print</a><a class="btn btn-light" href="${dlUrl}">⬇️ Save</a></div></div>`;
       }).join('');
 
       const completedHtml = (o.completedFiles || []).map(cf => {
@@ -1001,7 +1405,7 @@
                 <strong style="font-size:1.05rem; color:#0f3d7a;">${escapeHtml(o.tokenId)}</strong>
                 <span class="type-badge type-${escapeHtml(o.orderType)}">${o.orderType === 'print' ? 'PRINT' : 'CSC SEVA'}</span>
                 <span class="status-pill ${pillCls}">${escapeHtml(o.status)}</span>
-                ${repeatCount > 1 ? `<button type="button" class="repeat-pill" onclick="filterByPhone('${escapeHtml(o.phone)}')" title="Is customer ke saare orders dekhein">🔁 ${repeatCount} Orders</button>` : ''}
+                ${repeatCount > 1 ? `<button type="button" class="repeat-pill" onclick="filterByPhone('${cleanPh}')" title="Is customer ke saare orders dekhein">🔁 ${repeatCount} Orders</button>` : ''}
               </div>
               <div style="font-size:0.75rem; color:#64748b; margin-top:3px;">🕒 ${escapeHtml(timeStr)}</div>
             </div>
@@ -1023,8 +1427,8 @@
           ${addrHtml}${casteHtml}${filesHtml}${completedHtml}
           <div style="margin-top:9px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
             <strong>🧾 Bill:</strong>
-            Total ₹<input type="number" id="billEst_${escapeHtml(o.id)}" value="${o.estimatedAmount || 0}" style="width:68px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
-            Paid ₹<input type="number" id="billPaid_${escapeHtml(o.id)}" value="${o.paidAmount || 0}" style="width:68px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
+            Total ₹<input type="number" id="billEst_${escapeHtml(o.id)}" value="${Number(o.estimatedAmount) || 0}" style="width:68px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
+            Paid ₹<input type="number" id="billPaid_${escapeHtml(o.id)}" value="${Number(o.paidAmount) || 0}" style="width:68px; padding:4px; border:1px solid #cbd5e1; border-radius:5px;" />
             ${due > 0 ? `<span class="due-tag">Due ₹${due}</span>` : `<span style="color:#16a34a; font-weight:700; font-size:0.72rem;">✅ Clear</span>`}
             <select id="billPayStatus_${escapeHtml(o.id)}">${['Unpaid','Pending Verify','Partial','Paid'].map(ps => `<option value="${ps}" ${(o.paymentStatus || 'Unpaid') === ps ? 'selected' : ''}>${ps}</option>`).join('')}</select>
             <select id="billPayMode_${escapeHtml(o.id)}">${['Cash','UPI','Cash + UPI'].map(pm => `<option value="${pm}" ${(o.paymentMode || 'Cash') === pm ? 'selected' : ''}>${pm}</option>`).join('')}</select>
@@ -1063,10 +1467,12 @@
         detailEl.innerHTML = selected
           ? buildOrderDetailHtml(selected, true, phoneCounts)
           : `<div class="empty-detail-box"><div style="font-size:1.4rem; margin-bottom:6px;">👈</div><strong>Order Detail Minimized hai</strong><p style="font-size:0.8rem; margin-top:4px;">Left side se kisi bhi order par click karein uski poori jankari aur files dekhne ke liye.</p></div>`;
+        restoreBillDrafts();
       } else {
         detailEl.innerHTML = '';
         listEl.innerHTML = list.map(o => (expandedListIds.has(o.id) && !minimizedIds.has(o.id)) ? buildOrderDetailHtml(o, false, phoneCounts) : buildCompactCardHtml(o, false)).join('');
       }
+      restoreBillDrafts();
     }
 
     async function saveBillInfo(id) {
@@ -1081,7 +1487,7 @@
           body: JSON.stringify({ estimatedAmount, paidAmount, paymentStatus, paymentMode })
         });
         const data = await res.json();
-        if (data.success) { alert('Bill update ho gaya! Customer ab Status Check mein naya Bill dekh/print kar sakta hai.'); loadOrders(false); }
+        if (data.success) { clearBillDrafts(id); alert('Bill update ho gaya! Customer ab Status Check mein naya Bill dekh/print kar sakta hai.'); loadOrders(false); }
         else alert(data.message || 'Bill save fail hua');
       } catch (err) { alert('Error: ' + err.message); }
     }
@@ -1100,24 +1506,34 @@
       } catch (err) { inputEl.value = ''; alert('Upload error: ' + err.message); }
     }
 
+    async function adminRequest(url, options, failMsg) {
+      try {
+        const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), 'x-admin-pin': ADMIN_PIN } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) { alert(data.message || failMsg); return false; }
+        return true;
+      } catch (err) { alert(failMsg + ' (' + err.message + ')'); return false; }
+    }
+
     async function deleteCompletedPdf(orderId, filename) {
       if (!confirm('Kya aap yeh completed file hatana chahte hain?')) return;
-      await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/completed/${encodeURIComponent(filename)}`, { method: 'DELETE', headers: { 'x-admin-pin': ADMIN_PIN } });
+      await adminRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/completed/${encodeURIComponent(filename)}`, { method: 'DELETE' }, 'File delete nahi hui');
       loadOrders(false);
     }
 
     async function updateStatus(id, status) {
-      await fetch(`/api/admin/orders/${encodeURIComponent(id)}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-admin-pin': ADMIN_PIN }, body: JSON.stringify({ status })
-      });
+      await adminRequest(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }, 'Status update nahi hua');
+      if (document.activeElement) document.activeElement.blur();
       loadOrders(false);
     }
 
     async function deleteOrder(id) {
       if (!confirm('Kya aap is order aur iski files ko delete karna chahte hain?')) return;
-      await fetch(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'x-admin-pin': ADMIN_PIN } });
-      if (selectedOrderId === id) selectedOrderId = null;
-      expandedListIds.delete(id); minimizedIds.delete(id); newAlertIds.delete(id);
+      const ok = await adminRequest(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'Order delete nahi hua');
+      if (ok) {
+        if (selectedOrderId === id) selectedOrderId = null;
+        expandedListIds.delete(id); minimizedIds.delete(id); newAlertIds.delete(id); clearBillDrafts(id);
+      }
       loadOrders(false);
     }
 
@@ -1126,7 +1542,7 @@
       box.innerHTML = '';
       document.getElementById('siteUrlText').textContent = LIVE_SITE_URL;
       if (window.QRCode) new QRCode(box, { text: LIVE_SITE_URL, width: 180, height: 180 });
-      document.body.classList.remove('print-mode-receipt');
+      document.body.classList.remove('print-mode-receipt', 'print-mode-direct');
       document.body.classList.add('print-mode-poster');
       document.getElementById('qrModal').classList.add('show');
     }
@@ -1166,7 +1582,7 @@
       const qrBox = document.getElementById('receiptQr');
       qrBox.innerHTML = '';
       if (window.QRCode) new QRCode(qrBox, { text: LIVE_SITE_URL, width: 64, height: 64 });
-      document.body.classList.remove('print-mode-poster');
+      document.body.classList.remove('print-mode-poster', 'print-mode-direct');
       document.body.classList.add('print-mode-receipt');
       document.getElementById('receiptModal').classList.add('show');
     }
@@ -1187,6 +1603,7 @@
       const rateInput = document.getElementById('svc-rate');
       const rateLabelInput = document.getElementById('svc-rate-label');
       let cfgState = { printRates: { bw: 5, color: 10, photo: 30 }, services: [] };
+      let cfgLoaded = false;
 
       rateInput.addEventListener('input', () => {
         const val = rateLabelInput.value.trim();
@@ -1197,11 +1614,14 @@
       });
 
       async function loadServicesConfig() {
+        cfgLoaded = false;
         try {
-          const res = await fetch('/api/services');
+          const res = await fetch('/api/services', { cache: 'no-store' });
           const data = await res.json();
+          cfgLoaded = !!data.success;
           if (data.success) cfgState = { printRates: data.printRates || { bw: 5, color: 10, photo: 30 }, services: data.services || [] };
         } catch {}
+        if (!cfgLoaded) alert('Services load nahi hui. Window band karke dobara kholein.');
         document.getElementById('pr-bw').value = cfgState.printRates.bw;
         document.getElementById('pr-color').value = cfgState.printRates.color;
         document.getElementById('pr-photo').value = cfgState.printRates.photo;
@@ -1209,12 +1629,13 @@
       }
 
       async function saveConfigToServer(successMsg) {
+        if (!cfgLoaded) { alert('Services load nahi hui, isliye save roka gaya (purana data bachane ke liye).'); return loadServicesConfig(); }
         try {
           const res = await fetch('/api/admin/services', {
             method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-admin-pin': ADMIN_PIN }, body: JSON.stringify(cfgState)
           });
           const data = await res.json();
-          if (!data.success) return alert(data.message || 'Save fail hua');
+          if (!data.success) { alert(data.message || 'Save fail hua'); return loadServicesConfig(); }
           cfgState = { printRates: data.printRates, services: data.services };
           renderServicesList();
           if (successMsg) alert(successMsg);
@@ -1433,11 +1854,11 @@
               </div>
               <div class="lt-progress-bar"><div class="lt-progress-fill" style="width:${pct}%;background:${isClosed ? "#16a34a" : "#2563eb"};"></div></div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                ${!isClosed ? `<button type="button" class="btn btn-green" data-action="pay" data-id="${l.id}">+1 EMI Jama</button>` : ""}
-                ${l.paidEmis > 0 ? `<button type="button" class="btn btn-light" data-action="undo" data-id="${l.id}">Undo</button>` : ""}
-                ${!isClosed ? `<button type="button" class="btn btn-outline" data-action="ics" data-id="${l.id}">📅 Reminder (.ics)</button>` : ""}
-                <button type="button" class="btn btn-outline" data-action="edit" data-id="${l.id}">✏️ Edit</button>
-                <button type="button" class="btn btn-red" data-action="delete" data-id="${l.id}">🗑️</button>
+                ${!isClosed ? `<button type="button" class="btn btn-green" data-action="pay" data-id="${escapeHtml(l.id)}">+1 EMI Jama</button>` : ""}
+                ${l.paidEmis > 0 ? `<button type="button" class="btn btn-light" data-action="undo" data-id="${escapeHtml(l.id)}">Undo</button>` : ""}
+                ${!isClosed ? `<button type="button" class="btn btn-outline" data-action="ics" data-id="${escapeHtml(l.id)}">📅 Reminder (.ics)</button>` : ""}
+                <button type="button" class="btn btn-outline" data-action="edit" data-id="${escapeHtml(l.id)}">✏️ Edit</button>
+                <button type="button" class="btn btn-red" data-action="delete" data-id="${escapeHtml(l.id)}">🗑️</button>
               </div>
             </div>`;
         }).join("");
@@ -1447,7 +1868,13 @@
       closeBtn.addEventListener("click", () => overlay.classList.remove("lt-open"));
       overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("lt-open"); });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") { overlay.classList.remove("lt-open"); document.getElementById('svc-mgr-overlay').classList.remove('lt-open'); closeQrModal(); closeReceiptModal(); }
+        if (e.key === "Escape") {
+          overlay.classList.remove("lt-open");
+          document.getElementById('svc-mgr-overlay').classList.remove('lt-open');
+          document.getElementById('dp-modal-overlay').classList.remove('lt-open');
+          closeQrModal();
+          closeReceiptModal();
+        }
       });
       document.getElementById("lt-cancel-edit").addEventListener("click", resetForm);
 
@@ -1489,7 +1916,7 @@
           if (confirm("Kya aap sach mein yeh loan delete karna chahte hain?")) { saveLoans(loans.filter(l => l.id !== id)); renderLoans(); updateStatsAndTicker(); }
         } else if (action === "ics") {
           const rem = loan.totalEmis - loan.paidEmis; if (rem <= 0) return;
-          const ics = ["BEGIN:VCALENDAR","VERSION:2.0","BEGIN:VEVENT",`UID:${loan.id}@loan-tracker`,`DTSTART;VALUE=DATE:${loan.nextDueDate.replace(/-/g, "")}`,`SUMMARY:EMI Reminder: ${loan.name} (${formatINR(loan.emiAmount)})`,`RRULE:FREQ=MONTHLY;COUNT=${rem}`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+          const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Solution Center CSC//Loan Tracker//EN","BEGIN:VEVENT",`UID:${loan.id}@loan-tracker`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`,`DTSTART;VALUE=DATE:${loan.nextDueDate.replace(/-/g, "")}`,`SUMMARY:EMI Reminder: ${loan.name} (${formatINR(loan.emiAmount)})`,`RRULE:FREQ=MONTHLY;COUNT=${rem}`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
           const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
           a.download = `${loan.name.replace(/[^a-z0-9]/gi, "_")}_EMI.ics`; a.click();
         }
@@ -1497,7 +1924,7 @@
 
       document.getElementById("lt-export-btn").addEventListener("click", () => {
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(loadLoans(), null, 2)], { type: "application/json" }));
-        a.download = `loan-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+        a.download = `loan-backup-${localDateStr()}.json`; a.click();
       });
       document.getElementById("lt-import-file").addEventListener("change", (e) => {
         const file = e.target.files[0]; if (!file) return;
@@ -1509,6 +1936,660 @@
         r.readAsText(file); e.target.value = "";
       });
       renderLoans();
+    })();
+
+    if (ADMIN_PIN) { document.getElementById('pinInput').value = ADMIN_PIN; login(); }
+
+    /* ===== BUILT-IN DIRECT PRINT & SMART SCAN PORTAL SCRIPT ===== */
+    (function () {
+      const overlay = document.getElementById('dp-modal-overlay');
+      const openBtn = document.getElementById('dp-open-btn');
+      const closeBtn = document.getElementById('dp-close-btn');
+      const fileInput = document.getElementById('dp-file-input');
+      const stage = document.getElementById('dp-stage');
+      const dropZone = document.getElementById('dp-drop-zone');
+      const canvasWrapper = document.getElementById('dp-canvas-wrapper');
+      const mainCanvas = document.getElementById('dp-main-canvas');
+      const mainCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+      const cropOverlay = document.getElementById('dp-crop-overlay');
+      const cropCtx = cropOverlay.getContext('2d');
+
+      let dpPages = [];
+      let dpActiveIdx = -1;
+      let dpLayout = 'a4';
+      let dpCropping = false;
+      let dpDragIdx = -1;
+
+      function dpToast(msg) {
+        const t = document.getElementById('dp-toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2800);
+      }
+
+      openBtn.addEventListener('click', () => {
+        overlay.classList.add('lt-open');
+      });
+      closeBtn.addEventListener('click', () => {
+        overlay.classList.remove('lt-open');
+      });
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('lt-open');
+      });
+
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('print-mode-direct');
+      });
+
+      // Global function for Order Files "✨ Smart Print" button
+      window.openOrderFileInSmartPrint = function (orderId, fileIdx) {
+        const o = allOrders.find(x => x.id === orderId);
+        if (!o || !o.files || !o.files[fileIdx]) return;
+        const f = o.files[fileIdx];
+        const url = `/api/admin/files/${encodeURIComponent(f.storedName)}?pin=${encodeURIComponent(ADMIN_PIN)}`;
+        overlay.classList.add('lt-open');
+        dpToast('⏳ Customer ki photo load ho rahi hai...');
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => dpAddPage(img, f.originalName || 'Customer_Doc');
+        img.onerror = () => dpToast('❌ Photo load nahi ho saki.');
+        img.src = url;
+      };
+
+      // Drag & Drop & Paste (Ctrl+V active when Direct Print modal is open)
+      fileInput.addEventListener('change', (e) => {
+        dpHandleFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        stage.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        stage.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+      });
+      stage.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files.length) dpHandleFiles(e.dataTransfer.files);
+      });
+
+      window.addEventListener('paste', (e) => {
+        if (!overlay.classList.contains('lt-open')) return;
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        const files = [];
+        for (let item of items) {
+          if (item.type.indexOf('image') !== -1) files.push(item.getAsFile());
+        }
+        if (files.length) {
+          dpHandleFiles(files);
+          dpToast('📋 WhatsApp se Photo Paste ho gayi!');
+        }
+      });
+
+      function dpHandleFiles(fileList) {
+        Array.from(fileList).forEach(file => {
+          if (!file.type.startsWith('image/')) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => dpAddPage(img, file.name || 'Document');
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function dpAddPage(img, name) {
+        const maxDim = 2000;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const origCanvas = document.createElement('canvas');
+        origCanvas.width = w; origCanvas.height = h;
+        origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+        const corners = dpDetectCorners(origCanvas);
+        const pageObj = {
+          id: Date.now() + Math.random(),
+          name,
+          origCanvas,
+          warpedCanvas: null,
+          finalCanvas: document.createElement('canvas'),
+          corners,
+          filter: 'bw',
+          brightness: 0,
+          contrast: 10,
+          thresh: 12
+        };
+        dpWarpPerspective(pageObj);
+        dpApplyFilter(pageObj);
+        dpPages.push(pageObj);
+        dpSelectPage(dpPages.length - 1);
+        dpToast('✅ Auto-Straighten & Clean ho gaya!');
+      }
+
+      function dpSelectPage(idx) {
+        if (idx < 0 || idx >= dpPages.length) return;
+        dpActiveIdx = idx;
+        dpCropping = false;
+        dpUpdateUI();
+        dpRenderActive();
+        dpRenderQueue();
+      }
+
+      function dpUpdateUI() {
+        const has = dpPages.length > 0;
+        dropZone.style.display = has ? 'none' : 'block';
+        canvasWrapper.style.display = has ? 'block' : 'none';
+        ['dp-save-jpg', 'dp-save-pdf', 'dp-print-btn', 'dp-toggle-crop', 'dp-rot-l', 'dp-rot-r',
+         'dp-rng-bright', 'dp-rng-contrast', 'dp-rng-thresh', 'dp-clear-all']
+          .forEach(id => document.getElementById(id).disabled = !has);
+
+        if (!has) {
+          document.getElementById('dp-status-text').textContent = 'WhatsApp se Photo Copy karke yahan Ctrl+V dabayein';
+          return;
+        }
+        const p = dpPages[dpActiveIdx];
+        document.getElementById('dp-status-text').textContent = `Page ${dpActiveIdx + 1} / ${dpPages.length} — ${dpCropping ? '4 Green Dots Khinch Kar Kone Set Karein' : 'Print Ready Preview'}`;
+
+        document.querySelectorAll('.dp-choice-btn[data-dp-filter]').forEach(b => {
+          b.classList.toggle('active', b.dataset.dpFilter === p.filter);
+        });
+        document.getElementById('dp-rng-bright').value = p.brightness;
+        document.getElementById('dp-val-bright').textContent = p.brightness;
+        document.getElementById('dp-rng-contrast').value = p.contrast;
+        document.getElementById('dp-val-contrast').textContent = p.contrast;
+        document.getElementById('dp-rng-thresh').value = p.thresh;
+        document.getElementById('dp-val-thresh').textContent = p.thresh;
+
+        document.getElementById('dp-toggle-crop').style.display = dpCropping ? 'none' : 'inline-flex';
+        document.getElementById('dp-apply-crop').style.display = dpCropping ? 'inline-flex' : 'none';
+        document.getElementById('dp-auto-corner').style.display = dpCropping ? 'inline-flex' : 'none';
+        cropOverlay.style.display = dpCropping ? 'block' : 'none';
+      }
+
+      function dpRenderActive() {
+        if (dpActiveIdx < 0) return;
+        const p = dpPages[dpActiveIdx];
+        if (dpCropping) {
+          mainCanvas.width = p.origCanvas.width; mainCanvas.height = p.origCanvas.height;
+          mainCtx.drawImage(p.origCanvas, 0, 0);
+          cropOverlay.width = p.origCanvas.width; cropOverlay.height = p.origCanvas.height;
+          dpDrawCropHandles();
+        } else {
+          mainCanvas.width = p.finalCanvas.width; mainCanvas.height = p.finalCanvas.height;
+          mainCtx.drawImage(p.finalCanvas, 0, 0);
+        }
+      }
+
+      function dpRenderQueue() {
+        const bar = document.getElementById('dp-queue-bar');
+        if (!dpPages.length) {
+          bar.innerHTML = '<span style="font-size:0.78rem; color:#64748b; font-weight:600;">Pages (Queue): 0</span>';
+          return;
+        }
+        bar.innerHTML = '';
+        dpPages.forEach((p, idx) => {
+          const card = document.createElement('div');
+          card.className = 'dp-thumb' + (idx === dpActiveIdx ? ' active' : '');
+          card.onclick = () => dpSelectPage(idx);
+
+          const img = document.createElement('img');
+          img.src = p.finalCanvas.toDataURL('image/jpeg', 0.5);
+
+          const lbl = document.createElement('span');
+          lbl.textContent = `Page ${idx + 1}`;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'dp-thumb-del';
+          del.textContent = '×';
+          del.onclick = (e) => {
+            e.stopPropagation();
+            dpPages.splice(idx, 1);
+            dpActiveIdx = dpPages.length ? Math.min(idx, dpPages.length - 1) : -1;
+            dpCropping = false;
+            dpUpdateUI();
+            if (dpActiveIdx >= 0) dpRenderActive();
+            dpRenderQueue();
+          };
+          card.append(img, lbl, del);
+          bar.appendChild(card);
+        });
+      }
+
+      // Sidebar Controls Wiring
+      document.getElementById('dp-toggle-crop').addEventListener('click', () => {
+        if (dpActiveIdx < 0) return;
+        dpCropping = true; dpUpdateUI(); dpRenderActive();
+      });
+      document.getElementById('dp-apply-crop').addEventListener('click', () => {
+        if (dpActiveIdx < 0) return;
+        const p = dpPages[dpActiveIdx];
+        dpWarpPerspective(p); dpApplyFilter(p);
+        dpCropping = false; dpUpdateUI(); dpRenderActive(); dpRenderQueue();
+        dpToast('✨ Document Sidha ho gaya!');
+      });
+      document.getElementById('dp-auto-corner').addEventListener('click', () => {
+        if (dpActiveIdx < 0) return;
+        dpPages[dpActiveIdx].corners = dpDetectCorners(dpPages[dpActiveIdx].origCanvas);
+        dpDrawCropHandles();
+        dpToast('✨ Auto Corners detect ho gaye!');
+      });
+      document.getElementById('dp-rot-l').addEventListener('click', () => dpRotate(-90));
+      document.getElementById('dp-rot-r').addEventListener('click', () => dpRotate(90));
+      document.getElementById('dp-clear-all').addEventListener('click', () => {
+        dpPages = []; dpActiveIdx = -1; dpCropping = false;
+        dpUpdateUI(); dpRenderQueue();
+        dpToast('🗑️ Clear ho gaya!');
+      });
+
+      document.querySelectorAll('.dp-choice-btn[data-dp-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (dpActiveIdx < 0) return;
+          dpPages[dpActiveIdx].filter = btn.dataset.dpFilter;
+          dpApplyFilter(dpPages[dpActiveIdx]);
+          dpUpdateUI(); dpRenderActive(); dpRenderQueue();
+        });
+      });
+
+      let dpSliderTimer = null;
+      ['dp-rng-bright', 'dp-rng-contrast', 'dp-rng-thresh'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          if (dpActiveIdx < 0) return;
+          const p = dpPages[dpActiveIdx];
+          p.brightness = parseInt(document.getElementById('dp-rng-bright').value, 10);
+          p.contrast = parseInt(document.getElementById('dp-rng-contrast').value, 10);
+          p.thresh = parseInt(document.getElementById('dp-rng-thresh').value, 10);
+          document.getElementById('dp-val-bright').textContent = p.brightness;
+          document.getElementById('dp-val-contrast').textContent = p.contrast;
+          document.getElementById('dp-val-thresh').textContent = p.thresh;
+          clearTimeout(dpSliderTimer);
+          dpSliderTimer = setTimeout(() => { dpApplyFilter(p); dpRenderActive(); dpRenderQueue(); }, 80);
+        });
+      });
+
+      document.getElementById('dp-lay-a4').addEventListener('click', () => {
+        dpLayout = 'a4';
+        document.getElementById('dp-lay-a4').classList.add('active');
+        document.getElementById('dp-lay-id').classList.remove('active');
+      });
+      document.getElementById('dp-lay-id').addEventListener('click', () => {
+        dpLayout = 'id';
+        document.getElementById('dp-lay-id').classList.add('active');
+        document.getElementById('dp-lay-a4').classList.remove('active');
+        dpToast('🪪 ID Card Mode: Front + Back 1 A4 page par');
+      });
+
+      // Crop Overlay Drawing & Pointer Drag
+      function dpDrawCropHandles() {
+        const p = dpPages[dpActiveIdx];
+        const w = cropOverlay.width, h = cropOverlay.height;
+        cropCtx.clearRect(0, 0, w, h);
+        cropCtx.fillStyle = 'rgba(0,0,0,0.45)';
+        cropCtx.fillRect(0, 0, w, h);
+
+        cropCtx.save();
+        cropCtx.globalCompositeOperation = 'destination-out';
+        cropCtx.beginPath();
+        p.corners.forEach((pt, i) => i === 0 ? cropCtx.moveTo(pt.x, pt.y) : cropCtx.lineTo(pt.x, pt.y));
+        cropCtx.closePath();
+        cropCtx.fill();
+        cropCtx.restore();
+
+        const lw = Math.max(3, w / 240);
+        cropCtx.strokeStyle = '#22c55e';
+        cropCtx.lineWidth = lw;
+        cropCtx.beginPath();
+        p.corners.forEach((pt, i) => i === 0 ? cropCtx.moveTo(pt.x, pt.y) : cropCtx.lineTo(pt.x, pt.y));
+        cropCtx.closePath();
+        cropCtx.stroke();
+
+        const r = Math.max(14, w / 45);
+        p.corners.forEach(pt => {
+          cropCtx.beginPath();
+          cropCtx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+          cropCtx.fillStyle = '#22c55e';
+          cropCtx.fill();
+          cropCtx.lineWidth = lw;
+          cropCtx.strokeStyle = '#fff';
+          cropCtx.stroke();
+        });
+      }
+
+      function dpCoords(e) {
+        const rect = cropOverlay.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (cropOverlay.width / rect.width),
+          y: (e.clientY - rect.top) * (cropOverlay.height / rect.height)
+        };
+      }
+
+      cropOverlay.addEventListener('pointerdown', (e) => {
+        if (!dpCropping || dpActiveIdx < 0) return;
+        const pos = dpCoords(e);
+        const p = dpPages[dpActiveIdx];
+        const hitR = Math.max(35, cropOverlay.width / 18);
+        let best = -1, bestD = Infinity;
+        p.corners.forEach((pt, i) => {
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < hitR && d < bestD) { bestD = d; best = i; }
+        });
+        if (best !== -1) { dpDragIdx = best; cropOverlay.setPointerCapture(e.pointerId); }
+      });
+      cropOverlay.addEventListener('pointermove', (e) => {
+        if (dpDragIdx === -1) return;
+        const pos = dpCoords(e);
+        dpPages[dpActiveIdx].corners[dpDragIdx] = {
+          x: Math.max(0, Math.min(cropOverlay.width, pos.x)),
+          y: Math.max(0, Math.min(cropOverlay.height, pos.y))
+        };
+        dpDrawCropHandles();
+      });
+      cropOverlay.addEventListener('pointerup', () => { dpDragIdx = -1; });
+      cropOverlay.addEventListener('pointercancel', () => { dpDragIdx = -1; });
+
+      // Auto Corner Detection + Perspective Warp + Filters
+      function dpDetectCorners(canvas) {
+        const w = canvas.width, h = canvas.height;
+        const def = [
+          { x: Math.round(w * 0.01), y: Math.round(h * 0.01) },
+          { x: Math.round(w * 0.99), y: Math.round(h * 0.01) },
+          { x: Math.round(w * 0.99), y: Math.round(h * 0.99) },
+          { x: Math.round(w * 0.01), y: Math.round(h * 0.99) }
+        ];
+        const sw = 240, sh = Math.max(10, Math.round((h / w) * sw));
+        const tmp = document.createElement('canvas');
+        tmp.width = sw; tmp.height = sh;
+        tmp.getContext('2d').drawImage(canvas, 0, 0, sw, sh);
+        const data = tmp.getContext('2d').getImageData(0, 0, sw, sh).data;
+        const gray = new Float32Array(sw * sh);
+        for (let i = 0; i < sw * sh; i++) gray[i] = 0.299 * data[i*4] + 0.587 * data[i*4+1] + 0.114 * data[i*4+2];
+
+        let bSum = 0, bCnt = 0, cSum = 0, cCnt = 0;
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            if (x < 6 || x >= sw - 6 || y < 6 || y >= sh - 6) { bSum += gray[y*sw+x]; bCnt++; }
+            if (x >= sw*0.3 && x < sw*0.7 && y >= sh*0.3 && y < sh*0.7) { cSum += gray[y*sw+x]; cCnt++; }
+          }
+        }
+        const bgMean = bSum / bCnt, docMean = cSum / cCnt;
+        if (docMean - bgMean < 28) return def;
+
+        const thresh = (docMean + bgMean) * 0.5;
+        const mask = new Uint8Array(sw * sh);
+        for (let i = 0; i < sw * sh; i++) mask[i] = gray[i] > thresh ? 1 : 0;
+
+        const visited = new Uint8Array(sw * sh);
+        const queue = new Int32Array(sw * sh);
+        let bestComp = [];
+        for (let i = 0; i < sw * sh; i++) {
+          if (mask[i] && !visited[i]) {
+            let head = 0, tail = 0;
+            queue[tail++] = i; visited[i] = 1;
+            const comp = [];
+            while (head < tail) {
+              const curr = queue[head++]; comp.push(curr);
+              const cx = curr % sw, cy = (curr / sw) | 0;
+              const nbs = [cx > 0 ? curr - 1 : -1, cx < sw - 1 ? curr + 1 : -1, cy > 0 ? curr - sw : -1, cy < sh - 1 ? curr + sw : -1];
+              for (let n of nbs) {
+                if (n >= 0 && mask[n] && !visited[n]) { visited[n] = 1; queue[tail++] = n; }
+              }
+            }
+            if (comp.length > bestComp.length) bestComp = comp;
+          }
+        }
+        const ratio = bestComp.length / (sw * sh);
+        if (ratio < 0.18 || ratio > 0.94) return def;
+
+        let tl = null, tr = null, br = null, bl = null;
+        let minS = Infinity, maxS = -Infinity, minD = Infinity, maxD = -Infinity;
+        for (let idx of bestComp) {
+          const x = idx % sw, y = (idx / sw) | 0, s = x + y, d = x - y;
+          if (s < minS) { minS = s; tl = { x, y }; }
+          if (s > maxS) { maxS = s; br = { x, y }; }
+          if (d > maxD) { maxD = d; tr = { x, y }; }
+          if (d < minD) { minD = d; bl = { x, y }; }
+        }
+        const sx = w / sw, sy = h / sh;
+        return [
+          { x: Math.round(tl.x * sx), y: Math.round(tl.y * sy) },
+          { x: Math.round(tr.x * sx), y: Math.round(tr.y * sy) },
+          { x: Math.round(br.x * sx), y: Math.round(br.y * sy) },
+          { x: Math.round(bl.x * sx), y: Math.round(bl.y * sy) }
+        ];
+      }
+
+      function dpSolve8x8(A, b) {
+        const n = 8, M = A.map((row, i) => [...row, b[i]]);
+        for (let i = 0; i < n; i++) {
+          let maxR = i;
+          for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxR][i])) maxR = k;
+          [M[i], M[maxR]] = [M[maxR], M[i]];
+          const div = M[i][i] || 1e-10;
+          for (let j = i; j <= n; j++) M[i][j] /= div;
+          for (let k = 0; k < n; k++) {
+            if (k !== i) {
+              const f = M[k][i];
+              for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+            }
+          }
+        }
+        return M.map(r => r[n]);
+      }
+
+      function dpWarpPerspective(p) {
+        const [tl, tr, br, bl] = p.corners;
+        let outW = Math.max(50, Math.round(Math.max(Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(br.x - bl.x, br.y - bl.y))));
+        let outH = Math.max(50, Math.round(Math.max(Math.hypot(bl.x - tl.x, bl.y - tl.y), Math.hypot(br.x - tr.x, br.y - tr.y))));
+        const maxOut = 1800;
+        if (outW > maxOut || outH > maxOut) {
+          const r = Math.min(maxOut / outW, maxOut / outH);
+          outW = Math.round(outW * r); outH = Math.round(outH * r);
+        }
+        const srcW = p.origCanvas.width, srcH = p.origCanvas.height;
+        const srcData = p.origCanvas.getContext('2d').getImageData(0, 0, srcW, srcH).data;
+        const warped = document.createElement('canvas');
+        warped.width = outW; warped.height = outH;
+        const wCtx = warped.getContext('2d');
+        const dstImg = wCtx.createImageData(outW, outH);
+        const dstData = dstImg.data;
+
+        const dstPts = [[0,0],[outW,0],[outW,outH],[0,outH]];
+        const srcPts = [[tl.x,tl.y],[tr.x,tr.y],[br.x,br.y],[bl.x,bl.y]];
+        const A = [], b = [];
+        for (let i = 0; i < 4; i++) {
+          const [u, v] = dstPts[i], [x, y] = srcPts[i];
+          A.push([u, v, 1, 0, 0, 0, -u*x, -v*x]); b.push(x);
+          A.push([0, 0, 0, u, v, 1, -u*y, -v*y]); b.push(y);
+        }
+        const h = dpSolve8x8(A, b);
+
+        for (let v = 0; v < outH; v++) {
+          for (let u = 0; u < outW; u++) {
+            const den = h[6]*u + h[7]*v + 1;
+            const sx = (h[0]*u + h[1]*v + h[2]) / den;
+            const sy = (h[3]*u + h[4]*v + h[5]) / den;
+            const di = (v * outW + u) * 4;
+            const x0 = Math.floor(sx), y0 = Math.floor(sy);
+            if (x0 >= 0 && x0 < srcW - 1 && y0 >= 0 && y0 < srcH - 1) {
+              const fx = sx - x0, fy = sy - y0;
+              const i00 = (y0 * srcW + x0) * 4, i10 = i00 + 4, i01 = i00 + srcW * 4, i11 = i01 + 4;
+              for (let c = 0; c < 3; c++) {
+                dstData[di + c] = (1-fx)*(1-fy)*srcData[i00+c] + fx*(1-fy)*srcData[i10+c] + (1-fx)*fy*srcData[i01+c] + fx*fy*srcData[i11+c];
+              }
+              dstData[di + 3] = 255;
+            } else {
+              const cx = Math.max(0, Math.min(srcW - 1, Math.round(sx)));
+              const cy = Math.max(0, Math.min(srcH - 1, Math.round(sy)));
+              const si = (cy * srcW + cx) * 4;
+              dstData[di] = srcData[si]; dstData[di+1] = srcData[si+1]; dstData[di+2] = srcData[si+2]; dstData[di+3] = 255;
+            }
+          }
+        }
+        wCtx.putImageData(dstImg, 0, 0);
+        p.warpedCanvas = warped;
+      }
+
+      function dpRotate(deg) {
+        if (dpActiveIdx < 0) return;
+        const p = dpPages[dpActiveIdx], src = p.origCanvas;
+        const rot = document.createElement('canvas');
+        rot.width = src.height; rot.height = src.width;
+        const rCtx = rot.getContext('2d');
+        rCtx.translate(rot.width / 2, rot.height / 2);
+        rCtx.rotate((deg * Math.PI) / 180);
+        rCtx.drawImage(src, -src.width / 2, -src.height / 2);
+
+        const oldW = src.width, oldH = src.height;
+        p.corners = p.corners.map(pt => deg === 90 ? { x: oldH - pt.y, y: pt.x } : { x: pt.y, y: oldW - pt.x });
+        p.corners = deg === 90 ? [p.corners[3], p.corners[0], p.corners[1], p.corners[2]] : [p.corners[1], p.corners[2], p.corners[3], p.corners[0]];
+        p.origCanvas = rot;
+        dpWarpPerspective(p); dpApplyFilter(p);
+        dpRenderActive(); dpRenderQueue();
+      }
+
+      function dpApplyFilter(p) {
+        const src = p.warpedCanvas;
+        const w = src.width, h = src.height;
+        p.finalCanvas.width = w; p.finalCanvas.height = h;
+        const sData = src.getContext('2d').getImageData(0, 0, w, h).data;
+        const fCtx = p.finalCanvas.getContext('2d');
+        const outImg = fCtx.createImageData(w, h);
+        const out = outImg.data;
+        const bright = p.brightness, cVal = p.contrast * 1.5;
+        const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+
+        if (p.filter === 'bw') {
+          const gray = new Float32Array(w * h);
+          for (let i = 0; i < w * h; i++) {
+            let g = 0.299 * sData[i*4] + 0.587 * sData[i*4+1] + 0.114 * sData[i*4+2];
+            g = cFactor * (g - 128) + 128 + bright;
+            gray[i] = Math.max(0, Math.min(255, g));
+          }
+          const sw = w + 1, sat = new Float64Array(sw * (h + 1));
+          for (let y = 1; y <= h; y++) {
+            let rowSum = 0;
+            for (let x = 1; x <= w; x++) {
+              rowSum += gray[(y - 1) * w + (x - 1)];
+              sat[y * sw + x] = sat[(y - 1) * sw + x] + rowSum;
+            }
+          }
+          const r = Math.max(12, Math.round(Math.min(w, h) / 28)), C = p.thresh;
+          for (let y = 0; y < h; y++) {
+            const y1 = Math.max(0, y - r), y2 = Math.min(h - 1, y + r);
+            for (let x = 0; x < w; x++) {
+              const x1 = Math.max(0, x - r), x2 = Math.min(w - 1, x + r);
+              const cnt = (x2 - x1 + 1) * (y2 - y1 + 1);
+              const sum = sat[(y2+1)*sw+(x2+1)] - sat[y1*sw+(x2+1)] - sat[(y2+1)*sw+x1] + sat[y1*sw+x1];
+              const diff = gray[y*w+x] - (sum / cnt - C);
+              let pix = 255;
+              if (diff < -6) pix = 0;
+              else if (diff < 6) pix = Math.round(((diff + 6) / 12) * 255);
+              const idx = (y * w + x) * 4;
+              out[idx] = out[idx+1] = out[idx+2] = pix; out[idx+3] = 255;
+            }
+          }
+        } else {
+          const extraC = p.filter === 'contrast' ? 45 : (p.filter === 'magic' ? 25 : 0);
+          const eff = (259 * (cVal + extraC + 255)) / (255 * (259 - (cVal + extraC)));
+          for (let i = 0; i < w * h * 4; i += 4) {
+            let r = sData[i], g = sData[i+1], b = sData[i+2];
+            if (p.filter === 'original') {
+              r = cFactor*(r-128)+128+bright; g = cFactor*(g-128)+128+bright; b = cFactor*(b-128)+128+bright;
+            } else {
+              const boost = p.filter === 'magic' ? 14 : 0;
+              r = eff*(r-128)+128+bright+boost; g = eff*(g-128)+128+bright+boost; b = eff*(b-128)+128+bright+boost;
+              if (p.filter === 'magic' && r > 195 && g > 195 && b > 195) r = g = b = 255;
+            }
+            out[i] = Math.max(0, Math.min(255, r)); out[i+1] = Math.max(0, Math.min(255, g));
+            out[i+2] = Math.max(0, Math.min(255, b)); out[i+3] = 255;
+          }
+        }
+        fCtx.putImageData(outImg, 0, 0);
+      }
+
+      // Export & Print Actions
+      document.getElementById('dp-save-jpg').addEventListener('click', () => {
+        if (dpActiveIdx < 0) return;
+        const a = document.createElement('a');
+        a.download = `CSC_Scan_Page${dpActiveIdx + 1}.jpg`;
+        a.href = dpPages[dpActiveIdx].finalCanvas.toDataURL('image/jpeg', 0.94);
+        a.click();
+        dpToast('🖼️ JPG Save ho gayi!');
+      });
+
+      document.getElementById('dp-print-btn').addEventListener('click', dpTriggerDirectPrint);
+
+      function dpTriggerDirectPrint() {
+        if (!dpPages.length) return;
+        const area = document.getElementById('dpPrintArea');
+        area.innerHTML = '';
+        if (dpLayout === 'id') {
+          for (let i = 0; i < dpPages.length; i += 2) {
+            const div = document.createElement('div');
+            div.className = 'dp-print-id';
+            const img1 = document.createElement('img');
+            img1.src = dpPages[i].finalCanvas.toDataURL('image/jpeg', 0.95);
+            div.appendChild(img1);
+            if (dpPages[i + 1]) {
+              const img2 = document.createElement('img');
+              img2.src = dpPages[i + 1].finalCanvas.toDataURL('image/jpeg', 0.95);
+              div.appendChild(img2);
+            }
+            area.appendChild(div);
+          }
+        } else {
+          dpPages.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'dp-print-a4';
+            const img = document.createElement('img');
+            img.src = p.finalCanvas.toDataURL('image/jpeg', 0.95);
+            div.appendChild(img);
+            area.appendChild(div);
+          });
+        }
+        document.body.classList.remove('print-mode-poster', 'print-mode-receipt');
+        document.body.classList.add('print-mode-direct');
+        setTimeout(() => window.print(), 150);
+      }
+
+      document.getElementById('dp-save-pdf').addEventListener('click', () => {
+        if (!dpPages.length) return;
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          dpToast('⚠️ Offline Mode: Print me "Save as PDF" chunein');
+          dpTriggerDirectPrint();
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = 210, pageH = 297, margin = 10;
+
+        if (dpLayout === 'id') {
+          for (let i = 0; i < dpPages.length; i += 2) {
+            if (i > 0) pdf.addPage();
+            [dpPages[i], dpPages[i + 1]].forEach((p, n) => {
+              if (!p) return;
+              const boxW = 86, boxH = 56, c = p.finalCanvas;
+              const k = Math.min(boxW / c.width, boxH / c.height);
+              const dw = c.width * k, dh = c.height * k;
+              pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - dw) / 2, 25 + n * (boxH + 15), dw, dh);
+            });
+          }
+        } else {
+          dpPages.forEach((p, idx) => {
+            if (idx > 0) pdf.addPage();
+            const cw = p.finalCanvas.width, ch = p.finalCanvas.height;
+            const r = Math.min((pageW - margin * 2) / cw, (pageH - margin * 2) / ch);
+            const dw = cw * r, dh = ch * r;
+            pdf.addImage(p.finalCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - dw) / 2, (pageH - dh) / 2, dw, dh);
+          });
+        }
+        pdf.save(`CSC_Document_${Date.now()}.pdf`);
+        dpToast('📄 PDF Download ho gayi!');
+      });
     })();
   </script>
 </body>
