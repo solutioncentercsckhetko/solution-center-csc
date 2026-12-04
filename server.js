@@ -8,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 // PIN sirf Render ke Environment Variables se aayega, code mein kabhi na likhein
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '').trim();
-const STAFF_PIN = String(process.env.STAFF_PIN || '').trim();
+const STAFF_PIN = String(process.env.STAFF_PIN || '')'2180';
 if (!ADMIN_PIN) console.warn('WARNING: ADMIN_PIN set nahi hai, Admin login band rahega.');
 if (!STAFF_PIN) console.warn('WARNING: STAFF_PIN set nahi hai, Staff login band rahega.');
 
