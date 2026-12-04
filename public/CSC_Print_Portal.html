@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSC Smart Print & Document Portal</title>
+  <!-- PDF banane ke liye jsPDF library (Online hone par PDF direct download hoga) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --success-hover: #166534;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+    .brand span {
+      background: #22c55e; color: #052e16; font-size: 0.72rem;
+      font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
+      gap: 6px; transition: 0.15s; background: #e2e8f0; color: var(--text);
+    }
+    .btn:hover { background: #cbd5e1; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Main Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar Controls */
+    .sidebar {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+    }
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 8px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .filter-btn {
+      padding: 8px; border: 2px solid var(--border); border-radius: 8px;
+      background: #fff; cursor: pointer; font-weight: 600; font-size: 0.82rem;
+      text-align: center; transition: 0.15s;
+    }
+    .filter-btn.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .slider-row { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; }
+    .slider-row div { display: flex; justify-content: space-between; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    /* Right Canvas Area */
+    .viewer-panel {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 580px;
+    }
+
+    .viewer-topbar {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: auto;
+    }
+
+    /* Empty Drop Zone */
+    .drop-zone {
+      border: 3px dashed #94a3b8;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.95);
+      padding: 40px 30px;
+      text-align: center;
+      max-width: 520px;
+      width: 100%;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: scale(1.02);
+    }
+    .drop-zone h2 { font-size: 1.25rem; margin-bottom: 8px; color: #0f172a; }
+    .drop-zone p { font-size: 0.9rem; color: #475569; margin-bottom: 16px; line-height: 1.5; }
+    .shortcut-badge {
+      display: inline-block; background: #e2e8f0; padding: 3px 8px;
+      border-radius: 5px; font-weight: 700; color: #0f172a; font-size: 0.82rem;
+    }
+
+    /* Interactive Canvas Wrapper */
+    .canvas-wrapper {
+      position: relative;
+      display: none;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+      background: #fff;
+      line-height: 0;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 68vh;
+      display: block;
+    }
+    #cropOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Page Queue */
+    .queue-bar {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .thumb-card {
+      position: relative;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      background: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+      width: 72px;
+      text-align: center;
+    }
+    .thumb-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(29,78,216,0.2); }
+    .thumb-card img { width: 62px; height: 62px; object-fit: cover; border-radius: 4px; display: block; }
+    .thumb-card span { font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+    .thumb-del {
+      position: absolute; top: -6px; right: -6px; width: 20px; height: 20px;
+      border-radius: 50%; border: none; background: #ef4444; color: #fff;
+      font-size: 12px; font-weight: bold; cursor: pointer; line-height: 1;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+      transition: 0.25s; z-index: 9999;
+    }
+    #toast.show { opacity: 1; transform: translateY(-6px); }
+
+    /* Print Area (Screen par hidden, Print karte waqt visible) */
+    #printArea { display: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 8mm; }
+      body { background: #fff !important; }
+      header, .workspace, #toast { display: none !important; }
+      #printArea { display: block !important; width: 100%; }
+
+      .print-page-a4 {
+        width: 100%;
+        height: 278mm;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page-a4:last-child { page-break-after: auto; break-after: auto; }
+      .print-page-a4 img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      /* ID Card Print Layout (Front + Back on 1 A4) */
+      .print-page-id {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14mm;
+        padding-top: 15mm;
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page-id:last-child { page-break-after: auto; break-after: auto; }
+      .print-page-id img {
+        width: 92mm;
+        height: 58mm;
+        object-fit: contain;
+        border: 0.5pt solid #94a3b8;
+        border-radius: 3mm;
+        padding: 1mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>🖨️ CSC Smart Print Portal</h1>
+      <span>1-Click Scan & Print</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="document.getElementById('fileInput').click()">➕ Photo / Doc Add Karein</button>
+      <button class="btn btn-amber" id="btnSaveJpg" onclick="saveCurrentJPG()" disabled>🖼️ Save JPG</button>
+      <button class="btn btn-primary" id="btnSavePdf" onclick="saveAllPDF()" disabled>📄 Save PDF</button>
+      <button class="btn btn-success" id="btnPrint" onclick="directPrint()" disabled>🖨️ 1-Click Direct Print</button>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" accept="image/*" multiple style="display:none" />
+
+  <div class="workspace">
+    <!-- Left Control Panel -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">1. Sidha Karein (Crop & Rotate)</div>
+        <div class="control-group">
+          <button class="btn btn-primary" id="btnToggleCrop" onclick="toggleCropMode()" disabled>
+            ✂️ Kone Set Karein (Crop / Straighten)
+          </button>
+          <button class="btn btn-success" id="btnApplyCrop" onclick="applyCrop()" style="display:none">
+            ✅ Apply & Sidha Karein
+          </button>
+          <button class="btn btn-sm" id="btnAutoCorner" onclick="autoDetectCorners()" style="display:none">
+            ✨ Auto Corners Pakdein
+          </button>
+          <div class="btn-grid">
+            <button class="btn btn-sm" id="btnRotL" onclick="rotateActive(-90)" disabled>↺ 90° Left</button>
+            <button class="btn btn-sm" id="btnRotR" onclick="rotateActive(90)" disabled>↻ 90° Right</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">2. Saaf Karein (Scan Filter)</div>
+        <div class="btn-grid">
+          <button class="filter-btn active" data-filter="bw" onclick="setFilter('bw')">📄 B&W Clean<br><small>(Best Print)</small></button>
+          <button class="filter-btn" data-filter="magic" onclick="setFilter('magic')">✨ Magic Color<br><small>(Photo/Doc)</small></button>
+          <button class="filter-btn" data-filter="contrast" onclick="setFilter('contrast')">🔆 High Contrast<br><small>(Dark Text)</small></button>
+          <button class="filter-btn" data-filter="original" onclick="setFilter('original')">🖼️ Original<br><small>(No Filter)</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">3. Brightness / Safai Adjust</div>
+        <div class="control-group">
+          <div class="slider-row">
+            <div><span>Brightness (Ujala)</span><span id="valBright">0</span></div>
+            <input type="range" id="rngBright" min="-60" max="60" value="0" oninput="onSliderChange()" disabled />
+          </div>
+          <div class="slider-row">
+            <div><span>Contrast (Gehrai)</span><span id="valContrast">10</span></div>
+            <input type="range" id="rngContrast" min="-40" max="80" value="10" oninput="onSliderChange()" disabled />
+          </div>
+          <div class="slider-row">
+            <div><span>B&W Safai Level</span><span id="valThresh">12</span></div>
+            <input type="range" id="rngThresh" min="2" max="30" value="12" oninput="onSliderChange()" disabled />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">4. Print Layout Chunein</div>
+        <div class="btn-grid">
+          <button class="filter-btn active" id="layA4" onclick="setLayout('a4')">📃 Full A4 Page<br><small>(1 Page/Sheet)</small></button>
+          <button class="filter-btn" id="layID" onclick="setLayout('id')">🪪 ID Card Mode<br><small>(Front+Back A4)</small></button>
+        </div>
+      </div>
+
+      <button class="btn btn-danger btn-sm" id="btnClearAll" onclick="clearAllPages()" disabled>
+        🗑️ Sab Clear Karein (Naya Customer)
+      </button>
+    </aside>
+
+    <!-- Right Preview Panel -->
+    <main class="viewer-panel">
+      <div class="viewer-topbar">
+        <div id="statusText" style="font-weight:600; font-size:0.9rem; color:#334155;">
+          Customer ki photo upload karein ya WhatsApp se Copy karke Ctrl+V dabayein
+        </div>
+        <div style="font-size:0.8rem; color:#64748b;">
+          Tip: WhatsApp Web me photo Right Click → Copy → Yahan <b>Ctrl+V</b>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="stage">
+        <!-- Empty State -->
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <h2>📲 WhatsApp Photo / Document Yahan Daalein</h2>
+          <p>
+            Photo ko drag karke yahan chhodein, click karke select karein,<br>
+            ya seedha keyboard se <span class="shortcut-badge">Ctrl + V</span> dabakar paste karein!
+          </p>
+          <button class="btn btn-primary" type="button">📂 Computer Se File Chunein</button>
+        </div>
+
+        <!-- Active Canvas -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="mainCanvas"></canvas>
+          <canvas id="cropOverlay" style="display:none;"></canvas>
+        </div>
+      </div>
+
+      <!-- Multi-Page Queue -->
+      <div class="queue-bar" id="queueBar">
+        <span style="font-size:0.82rem; color:#64748b; font-weight:600;">Pages (Queue): 0</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="printArea"></div>
+  <div id="toast"></div>
+
+  <script>
+    // Global State
+    let pages = []; // Array of page objects
+    let activeIdx = -1;
+    let printLayout = 'a4'; // 'a4' or 'id'
+    let isCropping = false;
+    let dragCornerIdx = -1;
+
+    const mainCanvas = document.getElementById('mainCanvas');
+    const mainCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+    const cropOverlay = document.getElementById('cropOverlay');
+    const cropCtx = cropOverlay.getContext('2d');
+    const dropZone = document.getElementById('dropZone');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    // Toast Helper
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // File Input & Drag-Drop & Ctrl+V Paste
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(ev => {
+      document.getElementById('stage').addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      document.getElementById('stage').addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      });
+    });
+    document.getElementById('stage').addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    // WhatsApp Web Ctrl+V Paste Support
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      const files = [];
+      for (let item of items) {
+        if (item.type.indexOf('image') !== -1) {
+          files.push(item.getAsFile());
+        }
+      }
+      if (files.length) {
+        handleFiles(files);
+        showToast('📋 WhatsApp se Photo Paste ho gayi!');
+      }
+    });
+
+    function handleFiles(fileList) {
+      Array.from(fileList).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => addPage(img, file.name || 'Document');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function addPage(img, name) {
+      // Max dimension 2000px for super fast processing & crisp 300dpi A4 print
+      const maxDim = 2000;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      const origCanvas = document.createElement('canvas');
+      origCanvas.width = w;
+      origCanvas.height = h;
+      origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+      // Auto-detect corners for crooked documents
+      const corners = detectDocumentCorners(origCanvas);
+
+      const pageObj = {
+        id: Date.now() + Math.random(),
+        name,
+        origCanvas,       // Current rotated original
+        warpedCanvas: null, // Straightened version
+        finalCanvas: document.createElement('canvas'), // Filtered print-ready version
+        corners,          // 4 corners [{x,y}...] in origCanvas coordinates
+        filter: 'bw',     // Default B&W clean for CSC document printing
+        brightness: 0,
+        contrast: 10,
+        thresh: 12
+      };
+
+      // Immediately straighten using detected corners
+      warpPerspective(pageObj);
+      applyFilterToPage(pageObj);
+
+      pages.push(pageObj);
+      selectPage(pages.length - 1);
+      showToast('✅ Document Auto-Straighten & Clean ho gaya!');
+    }
+
+    function selectPage(idx) {
+      if (idx < 0 || idx >= pages.length) return;
+      activeIdx = idx;
+      isCropping = false;
+      updateUIState();
+      renderActivePage();
+      renderQueue();
+    }
+
+    function clearAllPages() {
+      pages = [];
+      activeIdx = -1;
+      isCropping = false;
+      updateUIState();
+      renderQueue();
+      showToast('🗑️ Sab clear ho gaya. Naya document daalein.');
+    }
+
+    function deletePage(idx, e) {
+      e.stopPropagation();
+      pages.splice(idx, 1);
+      if (pages.length === 0) {
+        activeIdx = -1;
+      } else {
+        activeIdx = Math.min(idx, pages.length - 1);
+      }
+      isCropping = false;
+      updateUIState();
+      if (activeIdx >= 0) renderActivePage();
+      renderQueue();
+    }
+
+    function updateUIState() {
+      const hasPages = pages.length > 0;
+      dropZone.style.display = hasPages ? 'none' : 'block';
+      canvasWrapper.style.display = hasPages ? 'block' : 'none';
+
+      const controls = ['btnSaveJpg', 'btnSavePdf', 'btnPrint', 'btnToggleCrop', 'btnRotL', 'btnRotR', 'rngBright', 'rngContrast', 'rngThresh', 'btnClearAll'];
+      controls.forEach(id => document.getElementById(id).disabled = !hasPages);
+
+      if (!hasPages) {
+        document.getElementById('statusText').textContent = 'Customer ki photo upload karein ya WhatsApp se Copy karke Ctrl+V dabayein';
+        return;
+      }
+
+      const p = pages[activeIdx];
+      document.getElementById('statusText').textContent = `Page ${activeIdx + 1} / ${pages.length} — ${isCropping ? '4 Kone (Green Dots) Khinch Kar Set Karein' : 'Print Ready Preview'}`;
+
+      // Sync filter & slider UI
+      document.querySelectorAll('.filter-btn[data-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === p.filter);
+      });
+      document.getElementById('rngBright').value = p.brightness;
+      document.getElementById('valBright').textContent = p.brightness;
+      document.getElementById('rngContrast').value = p.contrast;
+      document.getElementById('valContrast').textContent = p.contrast;
+      document.getElementById('rngThresh').value = p.thresh;
+      document.getElementById('valThresh').textContent = p.thresh;
+
+      document.getElementById('btnToggleCrop').style.display = isCropping ? 'none' : 'inline-flex';
+      document.getElementById('btnApplyCrop').style.display = isCropping ? 'inline-flex' : 'none';
+      document.getElementById('btnAutoCorner').style.display = isCropping ? 'inline-flex' : 'none';
+      cropOverlay.style.display = isCropping ? 'block' : 'none';
+    }
+
+    function renderActivePage() {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+
+      if (isCropping) {
+        mainCanvas.width = p.origCanvas.width;
+        mainCanvas.height = p.origCanvas.height;
+        mainCtx.drawImage(p.origCanvas, 0, 0);
+        cropOverlay.width = p.origCanvas.width;
+        cropOverlay.height = p.origCanvas.height;
+        drawCropHandles();
+      } else {
+        mainCanvas.width = p.finalCanvas.width;
+        mainCanvas.height = p.finalCanvas.height;
+        mainCtx.drawImage(p.finalCanvas, 0, 0);
+      }
+    }
+
+    function renderQueue() {
+      const bar = document.getElementById('queueBar');
+      if (pages.length === 0) {
+        bar.innerHTML = '<span style="font-size:0.82rem; color:#64748b; font-weight:600;">Pages (Queue): 0</span>';
+        return;
+      }
+      bar.innerHTML = '';
+      pages.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'thumb-card' + (idx === activeIdx ? ' active' : '');
+        card.onclick = () => selectPage(idx);
+
+        const img = document.createElement('img');
+        img.src = p.finalCanvas.toDataURL('image/jpeg', 0.5);
+
+        const lbl = document.createElement('span');
+        lbl.textContent = `Page ${idx + 1}`;
+
+        const del = document.createElement('button');
+        del.className = 'thumb-del';
+        del.textContent = '×';
+        del.onclick = (e) => deletePage(idx, e);
+
+        card.append(img, lbl, del);
+        bar.appendChild(card);
+      });
+    }
+
+    // ==================== CROP / 4-CORNER STRAIGHTEN ====================
+    function toggleCropMode() {
+      if (activeIdx < 0) return;
+      isCropping = true;
+      updateUIState();
+      renderActivePage();
+    }
+
+    function applyCrop() {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+      warpPerspective(p);
+      applyFilterToPage(p);
+      isCropping = false;
+      updateUIState();
+      renderActivePage();
+      renderQueue();
+      showToast('✨ Document Sidha ho gaya!');
+    }
+
+    function autoDetectCorners() {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+      p.corners = detectDocumentCorners(p.origCanvas);
+      drawCropHandles();
+      showToast('✨ Auto Corners detect ho gaye!');
+    }
+
+    function drawCropHandles() {
+      const p = pages[activeIdx];
+      const w = cropOverlay.width, h = cropOverlay.height;
+      cropCtx.clearRect(0, 0, w, h);
+
+      // Dim outside area
+      cropCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      cropCtx.fillRect(0, 0, w, h);
+
+      // Cut out quad
+      cropCtx.save();
+      cropCtx.globalCompositeOperation = 'destination-out';
+      cropCtx.beginPath();
+      p.corners.forEach((pt, i) => i === 0 ? cropCtx.moveTo(pt.x, pt.y) : cropCtx.lineTo(pt.x, pt.y));
+      cropCtx.closePath();
+      cropCtx.fill();
+      cropCtx.restore();
+
+      // Quad border
+      const lw = Math.max(3, w / 250);
+      cropCtx.strokeStyle = '#22c55e';
+      cropCtx.lineWidth = lw;
+      cropCtx.beginPath();
+      p.corners.forEach((pt, i) => i === 0 ? cropCtx.moveTo(pt.x, pt.y) : cropCtx.lineTo(pt.x, pt.y));
+      cropCtx.closePath();
+      cropCtx.stroke();
+
+      // Corner circles
+      const r = Math.max(14, w / 45);
+      p.corners.forEach((pt) => {
+        cropCtx.beginPath();
+        cropCtx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        cropCtx.fillStyle = '#22c55e';
+        cropCtx.fill();
+        cropCtx.lineWidth = lw;
+        cropCtx.strokeStyle = '#ffffff';
+        cropCtx.stroke();
+      });
+    }
+
+    // Pointer Events for Dragging Corners
+    function getCanvasCoords(e) {
+      const rect = cropOverlay.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (cropOverlay.width / rect.width),
+        y: (e.clientY - rect.top) * (cropOverlay.height / rect.height)
+      };
+    }
+
+    cropOverlay.addEventListener('pointerdown', (e) => {
+      if (!isCropping || activeIdx < 0) return;
+      const pos = getCanvasCoords(e);
+      const p = pages[activeIdx];
+      const hitRadius = Math.max(35, cropOverlay.width / 18);
+      let bestIdx = -1, bestDist = Infinity;
+      p.corners.forEach((pt, i) => {
+        const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+        if (d < hitRadius && d < bestDist) { bestDist = d; bestIdx = i; }
+      });
+      if (bestIdx !== -1) {
+        dragCornerIdx = bestIdx;
+        cropOverlay.setPointerCapture(e.pointerId);
+      }
+    });
+
+    cropOverlay.addEventListener('pointermove', (e) => {
+      if (dragCornerIdx === -1) return;
+      const pos = getCanvasCoords(e);
+      const p = pages[activeIdx];
+      p.corners[dragCornerIdx] = {
+        x: Math.max(0, Math.min(cropOverlay.width, pos.x)),
+        y: Math.max(0, Math.min(cropOverlay.height, pos.y))
+      };
+      drawCropHandles();
+    });
+
+    cropOverlay.addEventListener('pointerup', () => { dragCornerIdx = -1; });
+    cropOverlay.addEventListener('pointercancel', () => { dragCornerIdx = -1; });
+
+    // ==================== AUTO CORNER DETECTION (Pure JS) ====================
+    function detectDocumentCorners(canvas) {
+      const w = canvas.width, h = canvas.height;
+      const defaultCorners = [
+        { x: Math.round(w * 0.01), y: Math.round(h * 0.01) },
+        { x: Math.round(w * 0.99), y: Math.round(h * 0.01) },
+        { x: Math.round(w * 0.99), y: Math.round(h * 0.99) },
+        { x: Math.round(w * 0.01), y: Math.round(h * 0.99) }
+      ];
+
+      // Downscale to ~240px for instant analysis
+      const sw = 240;
+      const sh = Math.max(10, Math.round((h / w) * sw));
+      const tmp = document.createElement('canvas');
+      tmp.width = sw; tmp.height = sh;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(canvas, 0, 0, sw, sh);
+      const data = tctx.getImageData(0, 0, sw, sh).data;
+
+      const gray = new Float32Array(sw * sh);
+      for (let i = 0; i < sw * sh; i++) {
+        gray[i] = 0.299 * data[i*4] + 0.587 * data[i*4+1] + 0.114 * data[i*4+2];
+      }
+
+      // Compare border brightness vs center brightness
+      let borderSum = 0, borderCnt = 0;
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          if (x < 6 || x >= sw - 6 || y < 6 || y >= sh - 6) {
+            borderSum += gray[y * sw + x];
+            borderCnt++;
+          }
+        }
+      }
+      const bgMean = borderSum / borderCnt;
+
+      let centerSum = 0, centerCnt = 0;
+      for (let y = Math.floor(sh * 0.3); y < Math.floor(sh * 0.7); y++) {
+        for (let x = Math.floor(sw * 0.3); x < Math.floor(sw * 0.7); x++) {
+          centerSum += gray[y * sw + x];
+          centerCnt++;
+        }
+      }
+      const docMean = centerSum / centerCnt;
+
+      // Only auto-crop if paper is noticeably brighter than surrounding table/surface
+      if (docMean - bgMean < 28) return defaultCorners;
+
+      const thresh = (docMean + bgMean) * 0.5;
+      const mask = new Uint8Array(sw * sh);
+      for (let i = 0; i < sw * sh; i++) mask[i] = gray[i] > thresh ? 1 : 0;
+
+      // Find largest bright connected component (BFS)
+      const visited = new Uint8Array(sw * sh);
+      let bestComp = [];
+      const queue = new Int32Array(sw * sh);
+
+      for (let i = 0; i < sw * sh; i++) {
+        if (mask[i] && !visited[i]) {
+          let head = 0, tail = 0;
+          queue[tail++] = i;
+          visited[i] = 1;
+          const comp = [];
+          while (head < tail) {
+            const curr = queue[head++];
+            comp.push(curr);
+            const cx = curr % sw, cy = (curr / sw) | 0;
+            const nbs = [
+              cx > 0 ? curr - 1 : -1,
+              cx < sw - 1 ? curr + 1 : -1,
+              cy > 0 ? curr - sw : -1,
+              cy < sh - 1 ? curr + sw : -1
+            ];
+            for (let n of nbs) {
+              if (n >= 0 && mask[n] && !visited[n]) {
+                visited[n] = 1;
+                queue[tail++] = n;
+              }
+            }
+          }
+          if (comp.length > bestComp.length) bestComp = comp;
+        }
+      }
+
+      const areaRatio = bestComp.length / (sw * sh);
+      if (areaRatio < 0.18 || areaRatio > 0.94) return defaultCorners;
+
+      // Find 4 extreme corners: TL (min x+y), TR (max x-y), BR (max x+y), BL (min x-y)
+      let tl = null, tr = null, br = null, bl = null;
+      let minSum = Infinity, maxSum = -Infinity, minDiff = Infinity, maxDiff = -Infinity;
+
+      for (let idx of bestComp) {
+        const x = idx % sw, y = (idx / sw) | 0;
+        const sum = x + y, diff = x - y;
+        if (sum < minSum) { minSum = sum; tl = { x, y }; }
+        if (sum > maxSum) { maxSum = sum; br = { x, y }; }
+        if (diff > maxDiff) { maxDiff = diff; tr = { x, y }; }
+        if (diff < minDiff) { minDiff = diff; bl = { x, y }; }
+      }
+
+      const sx = w / sw, sy = h / sh;
+      return [
+        { x: Math.round(tl.x * sx), y: Math.round(tl.y * sy) },
+        { x: Math.round(tr.x * sx), y: Math.round(tr.y * sy) },
+        { x: Math.round(br.x * sx), y: Math.round(br.y * sy) },
+        { x: Math.round(bl.x * sx), y: Math.round(bl.y * sy) }
+      ];
+    }
+
+    // ==================== PERSPECTIVE WARP (HOMOGRAPHY) ====================
+    function solve8x8(A, b) {
+      const n = 8;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        const div = M[i][i] || 1e-10;
+        for (let j = i; j <= n; j++) M[i][j] /= div;
+        for (let k = 0; k < n; k++) {
+          if (k !== i) {
+            const factor = M[k][i];
+            for (let j = i; j <= n; j++) M[k][j] -= factor * M[i][j];
+          }
+        }
+      }
+      return M.map(row => row[n]);
+    }
+
+    function warpPerspective(pageObj) {
+      const [tl, tr, br, bl] = pageObj.corners;
+      const topW = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+      const botW = Math.hypot(br.x - bl.x, br.y - bl.y);
+      const leftH = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+      const rightH = Math.hypot(br.x - tr.x, br.y - tr.y);
+
+      let outW = Math.max(50, Math.round(Math.max(topW, botW)));
+      let outH = Math.max(50, Math.round(Math.max(leftH, rightH)));
+
+      // Keep high print quality while avoiding browser slowdown
+      const maxOut = 1800;
+      if (outW > maxOut || outH > maxOut) {
+        const r = Math.min(maxOut / outW, maxOut / outH);
+        outW = Math.round(outW * r);
+        outH = Math.round(outH * r);
+      }
+
+      const srcW = pageObj.origCanvas.width;
+      const srcH = pageObj.origCanvas.height;
+      const srcData = pageObj.origCanvas.getContext('2d').getImageData(0, 0, srcW, srcH).data;
+
+      const warped = document.createElement('canvas');
+      warped.width = outW;
+      warped.height = outH;
+      const wCtx = warped.getContext('2d');
+      const dstImg = wCtx.createImageData(outW, outH);
+      const dstData = dstImg.data;
+
+      // Map Destination (u,v) -> Source (x,y)
+      const dstPts = [[0, 0], [outW, 0], [outW, outH], [0, outH]];
+      const srcPts = [[tl.x, tl.y], [tr.x, tr.y], [br.x, br.y], [bl.x, bl.y]];
+
+      const A = [], b = [];
+      for (let i = 0; i < 4; i++) {
+        const [u, v] = dstPts[i];
+        const [x, y] = srcPts[i];
+        A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]);
+        b.push(x);
+        A.push([0, 0, 0, u, v, 1, -u * y, -v * y]);
+        b.push(y);
+      }
+      const h = solve8x8(A, b);
+
+      for (let v = 0; v < outH; v++) {
+        for (let u = 0; u < outW; u++) {
+          const denom = h[6] * u + h[7] * v + 1;
+          const sx = (h[0] * u + h[1] * v + h[2]) / denom;
+          const sy = (h[3] * u + h[4] * v + h[5]) / denom;
+
+          const di = (v * outW + u) * 4;
+          const x0 = Math.floor(sx), y0 = Math.floor(sy);
+          if (x0 >= 0 && x0 < srcW - 1 && y0 >= 0 && y0 < srcH - 1) {
+            const fx = sx - x0, fy = sy - y0;
+            const i00 = (y0 * srcW + x0) * 4;
+            const i10 = i00 + 4;
+            const i01 = i00 + srcW * 4;
+            const i11 = i01 + 4;
+
+            for (let c = 0; c < 3; c++) {
+              const val = (1 - fx) * (1 - fy) * srcData[i00 + c] +
+                          fx * (1 - fy) * srcData[i10 + c] +
+                          (1 - fx) * fy * srcData[i01 + c] +
+                          fx * fy * srcData[i11 + c];
+              dstData[di + c] = val;
+            }
+            dstData[di + 3] = 255;
+          } else {
+            const cx = Math.max(0, Math.min(srcW - 1, Math.round(sx)));
+            const cy = Math.max(0, Math.min(srcH - 1, Math.round(sy)));
+            const si = (cy * srcW + cx) * 4;
+            dstData[di] = srcData[si];
+            dstData[di + 1] = srcData[si + 1];
+            dstData[di + 2] = srcData[si + 2];
+            dstData[di + 3] = 255;
+          }
+        }
+      }
+      wCtx.putImageData(dstImg, 0, 0);
+      pageObj.warpedCanvas = warped;
+    }
+
+    // ==================== ROTATE & DOCUMENT FILTERS ====================
+    function rotateActive(deg) {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+      const src = p.origCanvas;
+      const rot = document.createElement('canvas');
+      rot.width = src.height;
+      rot.height = src.width;
+      const rCtx = rot.getContext('2d');
+      rCtx.translate(rot.width / 2, rot.height / 2);
+      rCtx.rotate((deg * Math.PI) / 180);
+      rCtx.drawImage(src, -src.width / 2, -src.height / 2);
+
+      // Rotate corners too
+      const oldW = src.width, oldH = src.height;
+      p.corners = p.corners.map(pt => {
+        if (deg === 90) return { x: oldH - pt.y, y: pt.x };
+        return { x: pt.y, y: oldW - pt.x };
+      });
+      // Re-order corners clockwise after 90° rotation
+      if (deg === 90) {
+        p.corners = [p.corners[3], p.corners[0], p.corners[1], p.corners[2]];
+      } else {
+        p.corners = [p.corners[1], p.corners[2], p.corners[3], p.corners[0]];
+      }
+
+      p.origCanvas = rot;
+      warpPerspective(p);
+      applyFilterToPage(p);
+      renderActivePage();
+      renderQueue();
+    }
+
+    function setFilter(f) {
+      if (activeIdx < 0) return;
+      pages[activeIdx].filter = f;
+      applyFilterToPage(pages[activeIdx]);
+      updateUIState();
+      renderActivePage();
+      renderQueue();
+    }
+
+    function onSliderChange() {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+      p.brightness = parseInt(document.getElementById('rngBright').value, 10);
+      p.contrast = parseInt(document.getElementById('rngContrast').value, 10);
+      p.thresh = parseInt(document.getElementById('rngThresh').value, 10);
+      document.getElementById('valBright').textContent = p.brightness;
+      document.getElementById('valContrast').textContent = p.contrast;
+      document.getElementById('valThresh').textContent = p.thresh;
+
+      applyFilterToPage(p);
+      renderActivePage();
+      renderQueue();
+    }
+
+    function applyFilterToPage(p) {
+      const src = p.warpedCanvas;
+      const w = src.width, h = src.height;
+      p.finalCanvas.width = w;
+      p.finalCanvas.height = h;
+
+      const sData = src.getContext('2d').getImageData(0, 0, w, h).data;
+      const fCtx = p.finalCanvas.getContext('2d');
+      const outImg = fCtx.createImageData(w, h);
+      const out = outImg.data;
+
+      const bright = p.brightness;
+      const cVal = p.contrast * 1.5;
+      const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+
+      if (p.filter === 'bw') {
+        // Adaptive Local Threshold using Integral Image (Shadow removal!)
+        const gray = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          let g = 0.299 * sData[i*4] + 0.587 * sData[i*4+1] + 0.114 * sData[i*4+2];
+          g = cFactor * (g - 128) + 128 + bright;
+          gray[i] = Math.max(0, Math.min(255, g));
+        }
+
+        // Build Summed Area Table (Integral Image)
+        const sw = w + 1;
+        const sat = new Float64Array(sw * (h + 1));
+        for (let y = 1; y <= h; y++) {
+          let rowSum = 0;
+          for (let x = 1; x <= w; x++) {
+            rowSum += gray[(y - 1) * w + (x - 1)];
+            sat[y * sw + x] = sat[(y - 1) * sw + x] + rowSum;
+          }
+        }
+
+        const r = Math.max(12, Math.round(Math.min(w, h) / 28));
+        const C = p.thresh;
+
+        for (let y = 0; y < h; y++) {
+          const y1 = Math.max(0, y - r), y2 = Math.min(h - 1, y + r);
+          for (let x = 0; x < w; x++) {
+            const x1 = Math.max(0, x - r), x2 = Math.min(w - 1, x + r);
+            const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const sum = sat[(y2 + 1) * sw + (x2 + 1)] - sat[y1 * sw + (x2 + 1)] - sat[(y2 + 1) * sw + x1] + sat[y1 * sw + x1];
+            const mean = sum / count;
+            const val = gray[y * w + x];
+
+            // Soft threshold for crisp smooth Hindi/English text
+            const diff = val - (mean - C);
+            let pix = 255;
+            if (diff < -6) pix = 0;
+            else if (diff < 6) pix = Math.round(((diff + 6) / 12) * 255);
+
+            const idx = (y * w + x) * 4;
+            out[idx] = out[idx + 1] = out[idx + 2] = pix;
+            out[idx + 3] = 255;
+          }
+        }
+      } else {
+        // Original / Magic Color / High Contrast
+        const extraC = p.filter === 'contrast' ? 45 : (p.filter === 'magic' ? 25 : 0);
+        const effFactor = (259 * (cVal + extraC + 255)) / (255 * (259 - (cVal + extraC)));
+
+        for (let i = 0; i < w * h * 4; i += 4) {
+          let r = sData[i], g = sData[i + 1], b = sData[i + 2];
+
+          if (p.filter === 'original') {
+            r = cFactor * (r - 128) + 128 + bright;
+            g = cFactor * (g - 128) + 128 + bright;
+            b = cFactor * (b - 128) + 128 + bright;
+          } else {
+            r = effFactor * (r - 128) + 128 + bright + (p.filter === 'magic' ? 14 : 0);
+            g = effFactor * (g - 128) + 128 + bright + (p.filter === 'magic' ? 14 : 0);
+            b = effFactor * (b - 128) + 128 + bright + (p.filter === 'magic' ? 14 : 0);
+
+            // Magic Color: push near-white paper background to pure white
+            if (p.filter === 'magic' && r > 195 && g > 195 && b > 195) {
+              r = g = b = 255;
+            }
+          }
+
+          out[i]     = Math.max(0, Math.min(255, r));
+          out[i + 1] = Math.max(0, Math.min(255, g));
+          out[i + 2] = Math.max(0, Math.min(255, b));
+          out[i + 3] = 255;
+        }
+      }
+
+      fCtx.putImageData(outImg, 0, 0);
+    }
+
+    // ==================== PRINT, PDF & JPG EXPORT ====================
+    function setLayout(lay) {
+      printLayout = lay;
+      document.getElementById('layA4').classList.toggle('active', lay === 'a4');
+      document.getElementById('layID').classList.toggle('active', lay === 'id');
+      showToast(lay === 'id' ? '🪪 ID Card Mode: 2 Photos (Front+Back) 1 A4 page par print hongi' : '📃 Full A4 Page Mode chuna gaya');
+    }
+
+    function directPrint() {
+      if (pages.length === 0) return;
+      const printArea = document.getElementById('printArea');
+      printArea.innerHTML = '';
+
+      if (printLayout === 'id') {
+        for (let i = 0; i < pages.length; i += 2) {
+          const div = document.createElement('div');
+          div.className = 'print-page-id';
+          const img1 = document.createElement('img');
+          img1.src = pages[i].finalCanvas.toDataURL('image/jpeg', 0.95);
+          div.appendChild(img1);
+
+          if (pages[i + 1]) {
+            const img2 = document.createElement('img');
+            img2.src = pages[i + 1].finalCanvas.toDataURL('image/jpeg', 0.95);
+            div.appendChild(img2);
+          }
+          printArea.appendChild(div);
+        }
+      } else {
+        pages.forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'print-page-a4';
+          const img = document.createElement('img');
+          img.src = p.finalCanvas.toDataURL('image/jpeg', 0.95);
+          div.appendChild(img);
+          printArea.appendChild(div);
+        });
+      }
+
+      setTimeout(() => window.print(), 150);
+    }
+
+    function saveCurrentJPG() {
+      if (activeIdx < 0) return;
+      const p = pages[activeIdx];
+      const link = document.createElement('a');
+      link.download = `CSC_Scan_Page${activeIdx + 1}.jpg`;
+      link.href = p.finalCanvas.toDataURL('image/jpeg', 0.94);
+      link.click();
+      showToast('🖼️ JPG File Save ho gayi!');
+    }
+
+    function saveAllPDF() {
+      if (pages.length === 0) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('⚠️ Offline Mode: Print Window me "Save as PDF" chunein!');
+        directPrint();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = 210, pageH = 297, margin = 10;
+
+      if (printLayout === 'id') {
+        for (let i = 0; i < pages.length; i += 2) {
+          if (i > 0) pdf.addPage();
+          const cardW = 92, cardH = 58;
+          const x = (pageW - cardW) / 2;
+
+          const data1 = pages[i].finalCanvas.toDataURL('image/jpeg', 0.92);
+          pdf.addImage(data1, 'JPEG', x, 25, cardW, cardH);
+
+          if (pages[i + 1]) {
+            const data2 = pages[i + 1].finalCanvas.toDataURL('image/jpeg', 0.92);
+            pdf.addImage(data2, 'JPEG', x, 25 + cardH + 15, cardW, cardH);
+          }
+        }
+      } else {
+        pages.forEach((p, idx) => {
+          if (idx > 0) pdf.addPage();
+          const cw = p.finalCanvas.width, ch = p.finalCanvas.height;
+          const maxW = pageW - margin * 2, maxH = pageH - margin * 2;
+          const ratio = Math.min(maxW / cw, maxH / ch);
+          const drawW = cw * ratio, drawH = ch * ratio;
+          const x = (pageW - drawW) / 2, y = (pageH - drawH) / 2;
+
+          const imgData = p.finalCanvas.toDataURL('image/jpeg', 0.92);
+          pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH);
+        });
+      }
+
+      pdf.save(`CSC_Document_${Date.now()}.pdf`);
+      showToast('📄 PDF Download ho gayi!');
+    }
+  </script>
+</body>
+</html>
