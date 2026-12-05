@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trust ID Card Maker (Front & Back + QR Upload + JPG/PDF)</title>
+
+  <!-- Libraries for QR Code, JPG Export, and PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: #eef2f6;
+      color: #1f2937;
+      padding: 20px;
+    }
+
+    .app-container {
+      max-width: 1350px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Form Panel */
+    .form-panel {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-panel h2 {
+      font-size: 20px;
+      color: #0a2458;
+      margin-bottom: 14px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #0b6b43;
+      margin: 16px 0 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      border-color: #0a2458;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      text-align: center;
+    }
+
+    .btn-primary { background: #0a2458; color: #fff; }
+    .btn-primary:hover { background: #13377f; }
+
+    .btn-green { background: #0b6b43; color: #fff; }
+    .btn-green:hover { background: #0e8654; }
+
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-red:hover { background: #b91c1c; }
+
+    .btn-outline {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-outline:hover { background: #e2e8f0; }
+
+    /* Preview Area */
+    .preview-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    /* ================= ID CARD DESIGN (380 x 560) ================= */
+    .id-card {
+      width: 380px;
+      height: 560px;
+      background: #ffffff;
+      border: 7px solid #eb1c24;
+      border-radius: 22px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .id-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #f3f7fa 0%, #ffffff 45%, #f8fafc 100%);
+      z-index: 0;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* -------- FRONT CARD -------- */
+    .front-header-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 366px;
+      height: 120px;
+      z-index: 1;
+    }
+
+    .front-top-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 18px 0 14px;
+      height: 92px;
+    }
+
+    .front-logo-circle {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 3px solid #d4af37;
+      background: #0b6b43;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .front-logo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .logo-placeholder-text {
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .front-badge-text {
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-top: 8px;
+      text-transform: uppercase;
+    }
+
+    .front-org-title {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 4px 14px 8px;
+      color: #081e4a;
+    }
+
+    .front-org-title h1 {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
+    .front-org-title p {
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Photo + QR Row */
+    .front-media-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 16px;
+      min-height: 162px;
+    }
+
+    .qr-box {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 78px;
+      height: 78px;
+      background: #ffffff;
+      padding: 4px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      width: 70px !important;
+      height: 70px !important;
+      object-fit: contain;
+    }
+
+    .photo-frame {
+      width: 146px;
+      height: 156px;
+      border-radius: 16px;
+      border: 3px solid #0b6b43;
+      outline: 2px solid #d4af37;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-left: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Member Details */
+    .front-details {
+      position: relative;
+      z-index: 2;
+      padding: 10px 20px 6px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: baseline;
+      font-size: 14.5px;
+    }
+
+    .detail-label {
+      width: 105px;
+      font-weight: 700;
+      color: #081e4a;
+      flex-shrink: 0;
+    }
+
+    .detail-colon {
+      width: 14px;
+      font-weight: 700;
+      color: #081e4a;
+      flex-shrink: 0;
+    }
+
+    .detail-value {
+      flex: 1;
+      color: #111827;
+      font-weight: 600;
+      border-bottom: 1px solid #d9cbb0;
+      padding-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom ID Bar */
+    .front-id-bar {
+      position: relative;
+      z-index: 2;
+      background: #081e4a;
+      border-top: 2px solid #d4af37;
+      color: #ffffff;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .front-id-val {
+      border-bottom: 1.5px solid #ffffff;
+      padding: 0 10px 1px;
+      min-width: 120px;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    /* Footer WhatsApp Strip */
+    .card-footer-strip {
+      position: relative;
+      z-index: 2;
+      background: #ffffff;
+      padding: 5px 12px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #081e4a;
+      text-transform: uppercase;
+    }
+
+    /* -------- BACK CARD -------- */
+    .back-header-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 366px;
+      height: 85px;
+      z-index: 1;
+    }
+
+    .back-logo-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    .back-logo-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 3px solid #d4af37;
+      background: #0b6b43;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .back-logo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .back-org-title {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 8px 18px 6px;
+      color: #081e4a;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .back-terms {
+      position: relative;
+      z-index: 2;
+      padding: 4px 22px;
+      color: #111827;
+    }
+
+    .back-terms h3 {
+      text-align: center;
+      color: #081e4a;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .back-terms ol {
+      padding-left: 18px;
+      font-size: 12.8px;
+      line-height: 1.42;
+      font-weight: 500;
+    }
+
+    .back-terms li {
+      margin-bottom: 4px;
+    }
+
+    .back-office {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 8px 14px;
+      margin-top: auto;
+    }
+
+    .back-office h4 {
+      color: #081e4a;
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .back-office p {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1f2937;
+      line-height: 1.35;
+    }
+
+    .back-gst-bar {
+      position: relative;
+      z-index: 2;
+      background: #081e4a;
+      border-top: 3px solid #d4af37;
+      border-bottom: 2px solid #d4af37;
+      color: #ffffff;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .gst-divider {
+      width: 1.5px;
+      height: 16px;
+      background: #d4af37;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- LEFT: INPUT FORM -->
+  <div class="form-panel">
+    <h2>ID Card Generator</h2>
+
+    <div class="section-title">1. Member Details (Front)</div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Member Photo</label>
+        <input type="file" id="photoInput" accept="image/*" />
+      </div>
+      <div class="form-group">
+        <label>ID Card No.</label>
+        <input type="text" id="inIdNo" value="ORG/KH/01" />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="inName" value="Ahmad Khan" />
+      </div>
+      <div class="form-group">
+        <label>Designation</label>
+        <input type="text" id="inDesig" value="Member" />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Mobile No.</label>
+        <input type="text" id="inMobile" value="9876543210" />
+      </div>
+      <div class="form-group">
+        <label>Blood Group</label>
+        <input type="text" id="inBlood" value="O Positive" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Member Address</label>
+      <input type="text" id="inAddress" value="Bokaro, Jharkhand" />
+    </div>
+
+    <div class="section-title">2. QR Code Options</div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>QR Code Mode</label>
+        <select id="qrMode">
+          <option value="auto">Auto (Member Details)</option>
+          <option value="custom">Custom Text / Link</option>
+          <option value="upload">Upload QR Image</option>
+          <option value="hide">Hide QR Code</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="qrCustomGroup" style="display: none;">
+        <label>Custom QR Data / URL</label>
+        <input type="text" id="inQrCustom" placeholder="https://example.com" />
+      </div>
+
+      <div class="form-group" id="qrUploadGroup" style="display: none;">
+        <label>Select QR Code Photo</label>
+        <input type="file" id="qrUploadInput" accept="image/*" />
+      </div>
+    </div>
+
+    <div class="section-title">3. Trust / Organization Settings</div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Trust Logo (Circle)</label>
+        <input type="file" id="logoInput" accept="image/*" />
+      </div>
+      <div class="form-group">
+        <label>Top Right Tag</label>
+        <input type="text" id="inBadge" value="TRUST" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Organization / Trust Name</label>
+      <input type="text" id="inOrgName" value="YOUR TRUST NAME HERE" />
+    </div>
+
+    <div class="form-group">
+      <label>Front Sub-Location (under name)</label>
+      <input type="text" id="inOrgLoc" value="CITY, DISTRICT, STATE" />
+    </div>
+
+    <div class="form-group">
+      <label>Terms &amp; Conditions (1 per line)</label>
+      <textarea id="inTerms" rows="4">This ID card is the property of the Trust.
+This card is non-transferable and must be carried while on duty.
+Loss of this card must be reported immediately to the trust office.
+If found, please return to the address mentioned below.</textarea>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Office Address (Back)</label>
+        <input type="text" id="inOfficeAddr" value="MAIN ROAD, BOKARO, JHARKHAND - 829113" />
+      </div>
+      <div class="form-group">
+        <label>Email ID (Back)</label>
+        <input type="text" id="inEmail" value="trustemail@gmail.com" />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>GST No.</label>
+        <input type="text" id="inGst" value="20XXXXXX0000X1Z1" />
+      </div>
+      <div class="form-group">
+        <label>PAN No.</label>
+        <input type="text" id="inPan" value="XXXXX0000X" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Bottom WhatsApp / Handle</label>
+      <input type="text" id="inHandle" value="TRUST.FOUNDATION" />
+    </div>
+
+    <button class="btn btn-outline" style="width:100%; margin-top:4px;" onclick="saveOrgSettings()">
+      Save Organization Settings (Remember)
+    </button>
+
+    <div class="btn-group">
+      <div class="row-2">
+        <button class="btn btn-green" onclick="downloadJPG('frontCard', 'ID_Front.jpg')">Download Front JPG</button>
+        <button class="btn btn-green" onclick="downloadJPG('backCard', 'ID_Back.jpg')">Download Back JPG</button>
+      </div>
+      <button class="btn btn-primary" onclick="downloadCombinedJPG()">Download Front + Back (Single JPG)</button>
+      <button class="btn btn-red" onclick="downloadPDF()">Save Both Sides as PDF</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: LIVE CARD PREVIEW -->
+  <div class="preview-panel">
+
+    <!-- FRONT CARD -->
+    <div class="card-wrapper">
+      <span class="card-label">Front Side</span>
+      <div class="id-card" id="frontCard">
+        <svg class="front-header-svg" viewBox="0 0 366 120" preserveAspectRatio="none">
+          <path d="M0,0 L366,0 L366,60 C270,50 180,82 0,105 Z" fill="#0b6b43"/>
+          <path d="M120,0 L366,0 L366,54 C270,45 190,68 120,76 Z" fill="#138871" opacity="0.7"/>
+          <path d="M0,108 C170,84 265,52 366,62" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+          <path d="M130,66 C220,44 290,26 366,28" fill="none" stroke="#d4af37" stroke-width="1.5" opacity="0.8"/>
+        </svg>
+
+        <div class="card-content">
+          <div class="front-top-row">
+            <div class="front-logo-circle" id="frontLogoBox">
+              <span class="logo-placeholder-text">LOGO</span>
+            </div>
+            <div class="front-badge-text" id="outBadge">TRUST</div>
+          </div>
+
+          <div class="front-org-title">
+            <h1 id="outOrgNameFront">YOUR TRUST NAME HERE</h1>
+            <p id="outOrgLocFront">CITY, DISTRICT, STATE</p>
+          </div>
+
+          <div class="front-media-row">
+            <div class="qr-box" id="qrContainer"></div>
+            <div class="photo-frame" id="photoFrame">
+              <span style="color:#64748b; font-size:12px; font-weight:600;">PHOTO</span>
+            </div>
+          </div>
+
+          <div class="front-details">
+            <div class="detail-row">
+              <span class="detail-label">Name</span>
+              <span class="detail-colon">:</span>
+              <span class="detail-value" id="outName">Ahmad Khan</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Designation</span>
+              <span class="detail-colon">:</span>
+              <span class="detail-value" id="outDesig">Member</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Mobile No.</span>
+              <span class="detail-colon">:</span>
+              <span class="detail-value" id="outMobile">9876543210</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Address</span>
+              <span class="detail-colon">:</span>
+              <span class="detail-value" id="outAddress">Bokaro, Jharkhand</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Blood Group</span>
+              <span class="detail-colon">:</span>
+              <span class="detail-value" id="outBlood">O Positive</span>
+            </div>
+          </div>
+
+          <div class="front-id-bar">
+            <span>ID Card No. :</span>
+            <span class="front-id-val" id="outIdNo">ORG/KH/01</span>
+          </div>
+
+          <div class="card-footer-strip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366">
+              <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.6.3.7.9 2.2 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.4.4-.5.5-.2.2-.4.4-.2.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.1.5.1.7-.1.2-.2.9-1 1.1-1.4.2-.3.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.6.4.1.2.1.9-.1 1.5z"/>
+            </svg>
+            <span class="outHandle">TRUST.FOUNDATION</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACK CARD -->
+    <div class="card-wrapper">
+      <span class="card-label">Back Side</span>
+      <div class="id-card" id="backCard">
+        <svg class="back-header-svg" viewBox="0 0 366 85" preserveAspectRatio="none">
+          <path d="M0,0 L190,0 C140,35 70,60 0,72 Z" fill="#114693"/>
+          <path d="M110,0 L366,0 L366,34 C280,10 170,22 0,80 L0,62 C90,48 150,24 185,0 Z" fill="#0d8a78" opacity="0.85"/>
+          <path d="M0,76 C120,52 240,5 366,36" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+        </svg>
+
+        <div class="card-content">
+          <div class="back-logo-wrap">
+            <div class="back-logo-circle" id="backLogoBox">
+              <span class="logo-placeholder-text">LOGO</span>
+            </div>
+          </div>
+
+          <div class="back-org-title" id="outOrgNameBack">YOUR TRUST NAME HERE</div>
+
+          <div class="back-terms">
+            <h3>TERMS &amp; CONDITIONS</h3>
+            <ol id="outTerms"></ol>
+          </div>
+
+          <div class="back-office">
+            <h4>OFFICE ADDRESS</h4>
+            <p id="outOfficeAddr">MAIN ROAD, BOKARO, JHARKHAND - 829113</p>
+            <p>E-mail ID : <span id="outEmail">trustemail@gmail.com</span></p>
+          </div>
+
+          <div class="back-gst-bar">
+            <span>GST No : <span id="outGst">20XXXXXX0000X1Z1</span></span>
+            <span class="gst-divider"></span>
+            <span>PAN No : <span id="outPan">XXXXX0000X</span></span>
+          </div>
+
+          <div class="card-footer-strip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366">
+              <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.6.3.7.9 2.2 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.4.4-.5.5-.2.2-.4.4-.2.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.1.5.1.7-.1.2-.2.9-1 1.1-1.4.2-.3.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.6.4.1.2.1.9-.1 1.5z"/>
+            </svg>
+            <span class="outHandle">TRUST.FOUNDATION</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const fields = [
+    "inIdNo", "inName", "inDesig", "inMobile", "inBlood", "inAddress",
+    "inBadge", "inOrgName", "inOrgLoc", "inTerms", "inOfficeAddr",
+    "inEmail", "inGst", "inPan", "inHandle", "inQrCustom"
+  ];
+
+  let savedLogoDataURL = "";
+  let uploadedQrDataURL = "";
+
+  function updateCard() {
+    document.getElementById("outIdNo").textContent = document.getElementById("inIdNo").value;
+    document.getElementById("outName").textContent = document.getElementById("inName").value;
+    document.getElementById("outDesig").textContent = document.getElementById("inDesig").value;
+    document.getElementById("outMobile").textContent = document.getElementById("inMobile").value;
+    document.getElementById("outBlood").textContent = document.getElementById("inBlood").value;
+    document.getElementById("outAddress").textContent = document.getElementById("inAddress").value;
+
+    document.getElementById("outBadge").textContent = document.getElementById("inBadge").value;
+
+    const orgName = document.getElementById("inOrgName").value;
+    document.getElementById("outOrgNameFront").textContent = orgName;
+    document.getElementById("outOrgNameBack").textContent = orgName;
+    document.getElementById("outOrgLocFront").textContent = document.getElementById("inOrgLoc").value;
+
+    const termsLines = document.getElementById("inTerms").value.split("\n").filter(t => t.trim() !== "");
+    const ol = document.getElementById("outTerms");
+    ol.innerHTML = "";
+    termsLines.forEach(line => {
+      const li = document.createElement("li");
+      li.textContent = line.trim();
+      ol.appendChild(li);
+    });
+
+    document.getElementById("outOfficeAddr").textContent = document.getElementById("inOfficeAddr").value;
+    document.getElementById("outEmail").textContent = document.getElementById("inEmail").value;
+    document.getElementById("outGst").textContent = document.getElementById("inGst").value;
+    document.getElementById("outPan").textContent = document.getElementById("inPan").value;
+
+    const handle = document.getElementById("inHandle").value;
+    document.querySelectorAll(".outHandle").forEach(el => el.textContent = handle);
+
+    generateQR();
+  }
+
+  function generateQR() {
+    const mode = document.getElementById("qrMode").value;
+    const qrBox = document.getElementById("qrContainer");
+    const customGroup = document.getElementById("qrCustomGroup");
+    const uploadGroup = document.getElementById("qrUploadGroup");
+
+    customGroup.style.display = (mode === "custom") ? "block" : "none";
+    uploadGroup.style.display = (mode === "upload") ? "block" : "none";
+
+    if (mode === "hide") {
+      qrBox.style.display = "none";
+      return;
+    }
+
+    qrBox.style.display = "flex";
+    qrBox.innerHTML = "";
+
+    if (mode === "upload") {
+      if (uploadedQrDataURL) {
+        qrBox.innerHTML = `<img src="${uploadedQrDataURL}" alt="Uploaded QR">`;
+      } else {
+        qrBox.innerHTML = `<span style="font-size:10px; color:#64748b; text-align:center; font-weight:700;">UPLOAD QR</span>`;
+      }
+      return;
+    }
+
+    let qrText = "";
+    if (mode === "auto") {
+      qrText = `ID: ${document.getElementById("inIdNo").value}\nName: ${document.getElementById("inName").value}\nDesignation: ${document.getElementById("inDesig").value}\nMobile: ${document.getElementById("inMobile").value}\nOrg: ${document.getElementById("inOrgName").value}`;
+    } else {
+      qrText = document.getElementById("inQrCustom").value || "https://example.com";
+    }
+
+    new QRCode(qrBox, {
+      text: qrText,
+      width: 140,
+      height: 140,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  // Member Photo Upload
+  document.getElementById("photoInput").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      document.getElementById("photoFrame").innerHTML = `<img src="${ev.target.result}" alt="Member Photo">`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Trust Logo Upload
+  document.getElementById("logoInput").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      savedLogoDataURL = ev.target.result;
+      applyLogo(savedLogoDataURL);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // QR Code Image Upload
+  document.getElementById("qrUploadInput").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      uploadedQrDataURL = ev.target.result;
+      generateQR();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function applyLogo(dataUrl) {
+    if (!dataUrl) return;
+    document.getElementById("frontLogoBox").innerHTML = `<img src="${dataUrl}" alt="Logo">`;
+    document.getElementById("backLogoBox").innerHTML = `<img src="${dataUrl}" alt="Logo">`;
+  }
+
+  fields.forEach(id => {
+    document.getElementById(id).addEventListener("input", updateCard);
+  });
+  document.getElementById("qrMode").addEventListener("change", generateQR);
+
+  // Save & Load Organization Settings
+  const orgFields = ["inBadge", "inOrgName", "inOrgLoc", "inTerms", "inOfficeAddr", "inEmail", "inGst", "inPan", "inHandle"];
+
+  function saveOrgSettings() {
+    const data = {};
+    orgFields.forEach(id => data[id] = document.getElementById(id).value);
+    if (savedLogoDataURL) data.logo = savedLogoDataURL;
+    localStorage.setItem("trustIdOrgSettings", JSON.stringify(data));
+    alert("Organization details & logo saved! Agli baar ye automatically load ho jayega.");
+  }
+
+  function loadOrgSettings() {
+    const raw = localStorage.getItem("trustIdOrgSettings");
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      orgFields.forEach(id => {
+        if (data[id] !== undefined) document.getElementById(id).value = data[id];
+      });
+      if (data.logo) {
+        savedLogoDataURL = data.logo;
+        applyLogo(savedLogoDataURL);
+      }
+    } catch (e) {}
+  }
+
+  // Download Single Side JPG
+  async function downloadJPG(elementId, filename) {
+    const el = document.getElementById(elementId);
+    const canvas = await html2canvas(el, { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = canvas.toDataURL("image/jpeg", 0.98);
+    link.click();
+  }
+
+  // Download Front + Back Together in One JPG
+  async function downloadCombinedJPG() {
+    const front = await html2canvas(document.getElementById("frontCard"), { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+    const back = await html2canvas(document.getElementById("backCard"), { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+
+    const gap = 40;
+    const combined = document.createElement("canvas");
+    combined.width = front.width + back.width + gap;
+    combined.height = Math.max(front.height, back.height);
+
+    const ctx = combined.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, combined.width, combined.height);
+    ctx.drawImage(front, 0, 0);
+    ctx.drawImage(back, front.width + gap, 0);
+
+    const name = (document.getElementById("inName").value || "ID_Card").replace(/\s+/g, "_");
+    const link = document.createElement("a");
+    link.download = `${name}_Front_Back.jpg`;
+    link.href = combined.toDataURL("image/jpeg", 0.98);
+    link.click();
+  }
+
+  // Download Both Sides in PDF (A4 Print Ready)
+  async function downloadPDF() {
+    const { jsPDF } = window.jspdf;
+    const front = await html2canvas(document.getElementById("frontCard"), { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+    const back = await html2canvas(document.getElementById("backCard"), { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+
+    const pdf = new jsPDF("p", "mm", "a4");
+    const frontImg = front.toDataURL("image/jpeg", 0.98);
+    const backImg = back.toDataURL("image/jpeg", 0.98);
+
+    pdf.addImage(frontImg, "JPEG", 25, 25, 62, 91.5);
+    pdf.addImage(backImg, "JPEG", 105, 25, 62, 91.5);
+
+    const name = (document.getElementById("inName").value || "ID_Card").replace(/\s+/g, "_");
+    pdf.save(`${name}_ID_Card.pdf`);
+  }
+
+  loadOrgSettings();
+  updateCard();
+</script>
+</body>
+</html>
