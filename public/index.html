@@ -107,7 +107,6 @@
     .btn-rate { background: #0d9488; }
     .btn-share { background: #2563eb; }
 
-    /* 3-Step Trust Strip */
     .trust-strip {
       max-width: 1000px;
       margin: 12px auto 0;
@@ -304,7 +303,31 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    .qr-wrap { background: #fff; padding: 7px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    .qr-wrap {
+      background: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      display: inline-block;
+    }
+    .upi-actions-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .upi-auto-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #334155;
+      font-weight: 600;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .upi-auto-chk input { width: auto; }
 
     .btn-submit {
       width: 100%;
@@ -552,13 +575,12 @@
     </div>
   </header>
 
-  <!-- 3-Step Trust Strip -->
   <div class="trust-strip">
     <div class="trust-grid">
       <div class="trust-item"><strong>1️⃣ File / Form Bhejein</strong><span>Ghar baithe PDF ya Form upload karein</span></div>
       <div class="trust-item"><strong>2️⃣ Token Number Payein</strong><span>Turant apna Token ID aur Rate dekhein</span></div>
       <div class="trust-item"><strong>3️⃣ Zero Wait Pickup / PDF</strong><span>Online PDF download ya Express Pickup</span></div>
-      <div class="trust-item"><strong>📍 Shop Timing & Map</strong><span>8 AM – 8 PM • <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" style="color:#dc2626; font-weight:700;">Google Map Dekhein</a></span></div>
+      <div class="trust-item"><strong>📍 Shop Timing &amp; Map</strong><span>8 AM – 8 PM • <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" style="color:#dc2626; font-weight:700;">Google Map Dekhein</a></span></div>
     </div>
   </div>
 
@@ -569,8 +591,8 @@
   <main class="container">
     <div class="tabs">
       <button class="tab-btn active" id="printTabBtn" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
-      <button class="tab-btn" id="serviceTabBtn" onclick="switchTab('service', this)">🏛️ CSC Seva & Online Form</button>
-      <button class="tab-btn" id="trackTabBtn" onclick="switchTab('track', this)">🔍 Status, PDF & Bill</button>
+      <button class="tab-btn" id="serviceTabBtn" onclick="switchTab('service', this)">🏛️ CSC Seva &amp; Online Form</button>
+      <button class="tab-btn" id="trackTabBtn" onclick="switchTab('track', this)">🔍 Status, PDF &amp; Bill</button>
     </div>
 
     <!-- PRINT TAB -->
@@ -593,7 +615,7 @@
             <div class="field">
               <label>Print Type</label>
               <select id="printColor" onchange="calcPrintPrice()">
-                <option value="Black & White (₹5/page)" data-type="bw" data-rate="5">Black & White (₹5 / page)</option>
+                <option value="Black & White (₹5/page)" data-type="bw" data-rate="5">Black &amp; White (₹5 / page)</option>
                 <option value="Color Print (₹10/page)" data-type="color" data-rate="10">Color Print (₹10 / page)</option>
                 <option value="Passport Size Photo Sheet (₹30)" data-type="photo" data-rate="30">Passport Size Photo Sheet (₹30)</option>
               </select>
@@ -663,10 +685,17 @@
 
           <div class="upi-box">
             <div class="qr-wrap" id="printUpiQr"></div>
-            <div style="flex:1; min-width:200px;">
-              <strong>Advance UPI Payment (Optional):</strong>
-              <div style="font-size:0.88rem; margin:4px 0;">UPI ID: <strong>kmantu309@icici</strong></div>
-              <input type="text" id="printUtr" placeholder="Agar UPI pay kiya hai toh UTR / Ref No. daalein (optional)" />
+            <div style="flex:1; min-width:210px;">
+              <strong>Advance UPI Payment (ICICI Merchant - MANTU KUMAR):</strong>
+              <div class="upi-actions-row">
+                <span style="font-size:0.86rem;">UPI ID: <strong>kmantu309@icici</strong></span>
+                <button type="button" class="btn-mini btn-mini-blue" onclick="copyUpiId(this)">📋 Copy UPI ID</button>
+              </div>
+              <label class="upi-auto-chk">
+                <input type="checkbox" id="printAutoAmtQr" onchange="refreshAllUpiQRs()" />
+                <span>QR mein ₹<span id="printQrAmtTxt">5</span> auto-fill karein (Optional)</span>
+              </label>
+              <input type="text" id="printUtr" placeholder="Pay karne ke baad 12-digit UTR / Ref No. daalein (optional)" />
             </div>
           </div>
 
@@ -675,7 +704,7 @@
       </div>
     </section>
 
-    <!-- CSC SERVICE TAB WITH DYNAMIC SERVICES & RATES -->
+    <!-- CSC SERVICE TAB -->
     <section id="tab-service" class="tab-panel">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -772,7 +801,7 @@
               </div>
               <div class="grid-3">
                 <div class="field"><label>Mauza / Khata No. / Plot No.</label><input type="text" id="cKhatiyanPlot" placeholder="Mauza, Khata, Plot No." /></div>
-                <div class="field"><label>Khatiyani Raiyat ka Naam & Survey Varsh</label><input type="text" id="cRaiyatName" placeholder="Raiyat Naam (Haal/Sabik Survey)" /></div>
+                <div class="field"><label>Khatiyani Raiyat ka Naam &amp; Survey Varsh</label><input type="text" id="cRaiyatName" placeholder="Raiyat Naam (Haal/Sabik Survey)" /></div>
                 <div class="field"><label>Vanshavali (1st → 2nd → 3rd → 4th Peedhi)</label><input type="text" id="cVanshavali" placeholder="Dada → Pita → Aavedak" /></div>
               </div>
             </div>
@@ -803,9 +832,16 @@
 
           <div class="upi-box">
             <div class="qr-wrap" id="svcUpiQr"></div>
-            <div style="flex:1; min-width:200px;">
-              <strong>Advance UPI Payment (Optional):</strong>
-              <div style="font-size:0.86rem; margin:3px 0;">UPI ID: <strong>kmantu309@icici</strong></div>
+            <div style="flex:1; min-width:210px;">
+              <strong>Advance UPI Payment (ICICI Merchant - MANTU KUMAR):</strong>
+              <div class="upi-actions-row">
+                <span style="font-size:0.86rem;">UPI ID: <strong>kmantu309@icici</strong></span>
+                <button type="button" class="btn-mini btn-mini-blue" onclick="copyUpiId(this)">📋 Copy UPI ID</button>
+              </div>
+              <label class="upi-auto-chk">
+                <input type="checkbox" id="svcAutoAmtQr" onchange="refreshAllUpiQRs()" />
+                <span>QR mein ₹<span id="svcQrAmtTxt">100</span> auto-fill karein (Optional)</span>
+              </label>
               <input type="text" id="svcUtr" placeholder="Payment kiya ho toh UTR / Ref No. daalein (optional)" />
             </div>
           </div>
@@ -818,7 +854,7 @@
     <!-- TRACK, COMPLETED PDF & AUTO BILL TAB -->
     <section id="tab-track" class="tab-panel">
       <div class="card" style="margin-bottom:16px;">
-        <h2>Apne Kaam ka Status, Completed PDF & Bill Dekhein</h2>
+        <h2>Apne Kaam ka Status, Completed PDF &amp; Bill Dekhein</h2>
         <p class="sub">Apna <strong>Token Number</strong> (jaise SC-1001), <strong>Mobile Number</strong>, ya <strong>Gmail</strong> daalein:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <input type="text" id="trackInput" placeholder="Token No. (SC-1001) ya Mobile ya Gmail" style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter')trackOrder()" />
@@ -836,14 +872,19 @@
 
       <div class="card">
         <h2>Direct UPI Payment (Solution Center)</h2>
-        <p class="sub">Kisi bhi UPI App (PhonePe, GPay, Paytm, BHIM) se scan karke payment karein:</p>
+        <p class="sub">Kisi bhi UPI App (PhonePe, GPay, Paytm, BHIM) se dusre phone se QR scan karein ya UPI ID copy karke pay karein:</p>
         <div class="upi-box">
           <div class="qr-wrap" id="mainUpiQr"></div>
-          <div>
-            <h3 style="color:var(--primary);">Solution Center</h3>
-            <p><strong>UPI ID:</strong> kmantu309@icici</p>
-            <p style="font-size:0.85rem; color:var(--muted);">Payment ke baad screenshot WhatsApp (8757633135) par bhej sakte hain.</p>
-            <a class="btn-wa" style="margin-top:8px;" href="upi://pay?pa=kmantu309@icici&pn=Solution%20Center&cu=INR">📱 UPI App se Pay Karein</a>
+          <div style="flex:1; min-width:220px;">
+            <h3 style="color:var(--primary);">MANTU KUMAR (Solution Center)</h3>
+            <p style="margin-top:4px;"><strong>UPI ID:</strong> kmantu309@icici <span style="font-size:0.75rem; color:#166534; font-weight:700;">(ICICI Eazypay Verified)</span></p>
+            <p style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
+              Note: Agar aap isi phone se pay kar rahe hain, toh <strong>Copy UPI ID</strong> dabakar apne PhonePe / GPay / Paytm app mein paste karke pay karein. Payment ke baad screenshot WhatsApp (8757633135) par bhej sakte hain.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button type="button" class="btn-mini btn-mini-blue" style="padding:8px 14px;" onclick="copyUpiId(this)">📋 Copy UPI ID (kmantu309@icici)</button>
+              <a class="btn-wa" href="upi://pay?pa=kmantu309@icici&pn=MANTU%20KUMAR&tr=EZYS8757633135&cu=INR&mc=5172">📱 UPI App Kholen</a>
+            </div>
           </div>
         </div>
       </div>
@@ -861,7 +902,7 @@
         <span class="seo-tag">📜 Jati / Aay / Niwas (Jharsewa)</span>
         <span class="seo-tag">💳 PAN Card / Ayushman Card</span>
         <span class="seo-tag">📝 Exam / Scholarship Form</span>
-        <span class="seo-tag">🚆 Train & Flight Ticket</span>
+        <span class="seo-tag">🚆 Train &amp; Flight Ticket</span>
         <span class="seo-tag">🏦 PM Kisan / Banking KYC</span>
       </div>
       <div class="map-banner-actions">
@@ -943,7 +984,7 @@
     <div class="bill-sheet" id="billPrintArea">
       <div class="bill-head">
         <h2 style="color:#0f3d7a; font-size:1.35rem;">SOLUTION CENTER</h2>
-        <div style="font-size:0.78rem; font-weight:700; color:#f97316;">CSC DIGITAL SEVA KENDRA & ONLINE PRINT</div>
+        <div style="font-size:0.78rem; font-weight:700; color:#f97316;">CSC DIGITAL SEVA KENDRA &amp; ONLINE PRINT</div>
         <div style="font-size:0.75rem; color:#475569; margin-top:3px;">
           CSC ID: 174364420018 | GSTIN: 20DOLPK3921L1ZX | Helpline: 8757633135<br>
           293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113
@@ -1011,6 +1052,8 @@
     const CUSTOMER_KEY = 'sc_customer_session_v1';
     const SAVED_TOKENS_KEY = 'sc_saved_tokens_v1';
     const SITE_SHARE_URL = 'https://solution-center-csc.onrender.com';
+    const UPI_ID = 'kmantu309@icici';
+    const BASE_EAZYPAY_URI = 'upi://pay?pa=kmantu309@icici&pn=MANTU%20KUMAR&tr=EZYS8757633135&cu=INR&mc=5172';
     let authMode = 'login';
     let lastTrackedOrders = [];
 
@@ -1035,6 +1078,50 @@
       const s = String(url || '').trim();
       if (s.startsWith('/') || s.startsWith('https://') || s.startsWith('http://')) return s;
       return '#';
+    }
+
+    function copyUpiId(btn) {
+      const done = () => {
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = '✅ Copy Ho Gaya!';
+          setTimeout(() => { btn.textContent = old; }, 2000);
+        } else {
+          alert('UPI ID copy ho gaya: ' + UPI_ID);
+        }
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(UPI_ID).then(done).catch(() => prompt('UPI ID copy karein:', UPI_ID));
+      } else {
+        prompt('UPI ID copy karein:', UPI_ID);
+      }
+    }
+
+    function renderQrBox(elId, uri, size) {
+      const el = document.getElementById(elId);
+      if (!el || !window.QRCode) return;
+      el.innerHTML = '';
+      new QRCode(el, { text: uri, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    function refreshAllUpiQRs() {
+      const printAmt = calcPrintPrice(true);
+      const printChk = document.getElementById('printAutoAmtQr');
+      const printAmtTxt = document.getElementById('printQrAmtTxt');
+      if (printAmtTxt) printAmtTxt.textContent = printAmt;
+      const printUri = (printChk && printChk.checked && printAmt > 0)
+        ? `${BASE_EAZYPAY_URI}&am=${Number(printAmt).toFixed(2)}`
+        : BASE_EAZYPAY_URI;
+      renderQrBox('printUpiQr', printUri, 105);
+
+      const svcAmt = Number(document.getElementById('selectedServiceRate').value || 0);
+      const svcChk = document.getElementById('svcAutoAmtQr');
+      const svcAmtTxt = document.getElementById('svcQrAmtTxt');
+      if (svcAmtTxt) svcAmtTxt.textContent = svcAmt;
+      const svcUri = (svcChk && svcChk.checked && svcAmt > 0)
+        ? `${BASE_EAZYPAY_URI}&am=${Number(svcAmt).toFixed(2)}`
+        : BASE_EAZYPAY_URI;
+      renderQrBox('svcUpiQr', svcUri, 105);
     }
 
     function shareWebsite() {
@@ -1103,6 +1190,7 @@
         document.getElementById('svcSelectedLabel').textContent = activeSvc.name;
         document.getElementById('svcRateDisplay').textContent = '₹' + activeSvc.rate;
         document.getElementById('casteExtraBox').style.display = activeSvc.showCasteForm ? 'block' : 'none';
+        refreshAllUpiQRs();
       }
     }
 
@@ -1117,6 +1205,7 @@
       document.getElementById('svcSelectedLabel').textContent = s.name;
       document.getElementById('svcRateDisplay').textContent = '₹' + s.rate;
       document.getElementById('casteExtraBox').style.display = s.showCasteForm ? 'block' : 'none';
+      refreshAllUpiQRs();
     }
 
     function openRateCardModal() {
@@ -1131,7 +1220,7 @@
 
       document.getElementById('rateCardContent').innerHTML = `
         <div style="background:#fff7ed; border:1px solid #fed7aa; padding:8px 12px; border-radius:8px; font-size:0.84rem; margin-bottom:10px;">
-          <strong>🖨️ Print Rates:</strong> B&W: <b>₹${pr.bw}/pg</b> • Color: <b>₹${pr.color}/pg</b> • Passport Photo: <b>₹${pr.photo}</b>
+          <strong>🖨️ Print Rates:</strong> B&amp;W: <b>₹${pr.bw}/pg</b> • Color: <b>₹${pr.color}/pg</b> • Passport Photo: <b>₹${pr.photo}</b>
         </div>
         <table class="bill-table">
           <thead><tr><th>CSC Seva</th><th>Rate</th><th>Action</th></tr></thead>
@@ -1189,7 +1278,7 @@
         bar.innerHTML = `
           <div>✅ <strong>Logged in:</strong> ${escapeHtml(cust.name)} (${escapeHtml(cust.email || cust.phone)})</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-mini btn-mini-green" onclick="openMySavedOrders()">📋 Mere Orders, PDF & Bill</button>
+            <button class="btn-mini btn-mini-green" onclick="openMySavedOrders()">📋 Mere Orders, PDF &amp; Bill</button>
             <button class="btn-mini btn-mini-light" onclick="customerLogout()">Logout</button>
           </div>`;
         if (!document.getElementById('printName').value) document.getElementById('printName').value = cust.name || '';
@@ -1199,7 +1288,7 @@
       } else {
         topBtn.textContent = '👤 Login / Signup';
         bar.innerHTML = `
-          <div>🔓 <strong>Bina Login (Guest Mode):</strong> Aap seedhe order bhej sakte hain. Data & Bill hamesha save rakhne ke liye <strong>Gmail ya Mobile</strong> se Login karein.</div>
+          <div>🔓 <strong>Bina Login (Guest Mode):</strong> Aap seedhe order bhej sakte hain. Data &amp; Bill hamesha save rakhne ke liye <strong>Gmail ya Mobile</strong> se Login karein.</div>
           <button class="btn-mini btn-mini-blue" onclick="openAuthModal()">👤 Login / Signup</button>`;
       }
     }
@@ -1282,14 +1371,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const upiUri = 'upi://pay?pa=kmantu309@icici&pn=Solution%20Center&cu=INR';
-      if (window.QRCode) {
-        new QRCode(document.getElementById('printUpiQr'), { text: upiUri, width: 95, height: 95 });
-        new QRCode(document.getElementById('svcUpiQr'), { text: upiUri, width: 95, height: 95 });
-        new QRCode(document.getElementById('mainUpiQr'), { text: upiUri, width: 135, height: 135 });
-      }
+      renderQrBox('mainUpiQr', BASE_EAZYPAY_URI, 140);
       loadSiteServices();
       calcPrintPrice();
+      refreshAllUpiQRs();
       renderAccountUI();
       renderSavedTokens();
 
@@ -1316,7 +1401,7 @@
     document.getElementById('printFiles').addEventListener('change', () => showSelectedFiles('printFiles', 'printFileList'));
     document.getElementById('svcFiles').addEventListener('change', () => showSelectedFiles('svcFiles', 'svcFileList'));
 
-    function calcPrintPrice() {
+    function calcPrintPrice(skipQrRefresh) {
       const sel = document.getElementById('printColor');
       const opt = sel.options[sel.selectedIndex];
       const rate = Number(opt.dataset.rate || 5);
@@ -1325,6 +1410,9 @@
       const copies = Math.max(1, Number(document.getElementById('printCopies').value) || 1);
       const total = isPhoto ? rate * copies : rate * pages * copies;
       document.getElementById('estAmtDisplay').textContent = '₹' + total;
+      const amtSpan = document.getElementById('printQrAmtTxt');
+      if (amtSpan) amtSpan.textContent = total;
+      if (!skipQrRefresh) refreshAllUpiQRs();
       return total;
     }
 
@@ -1356,7 +1444,7 @@
       fd.append('deliveryMode', document.getElementById('printDelivery').value);
       fd.append('pages', document.getElementById('printPages').value);
       fd.append('copies', document.getElementById('printCopies').value);
-      fd.append('estimatedAmount', calcPrintPrice());
+      fd.append('estimatedAmount', calcPrintPrice(true));
       fd.append('customerName', document.getElementById('printName').value);
       fd.append('phone', document.getElementById('printPhone').value);
       fd.append('notes', document.getElementById('printNotes').value);
