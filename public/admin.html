@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Owner Dashboard - Solution Center CSC</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -50,12 +51,73 @@
     .live-clock-box { color: #f8fafc; }
     .refresh-badge { color: #fde68a; }
 
+    /* Tools Dock & Main Tabs */
     .tools-dock {
       background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 8px 16px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      position: relative;
+      z-index: 50;
     }
-    .dock-label { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-right: 4px; }
+    .dock-label { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-right: 2px; }
+    .dock-divider { width: 1.5px; height: 22px; background: #e2e8f0; margin: 0 3px; }
+
+    .main-tab-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.77rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .main-tab-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #0f3d7a; }
+    .main-tab-btn.active {
+      background: linear-gradient(135deg, #0f3d7a, #2563eb);
+      color: #fff;
+      border-color: #1d4ed8;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    .main-tab-btn.id-tab-btn.active {
+      background: linear-gradient(135deg, #0b6b43, #0d9488);
+      border-color: #0b6b43;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.28);
+    }
+
+    /* Other Tools Dropdown */
+    .other-dropdown-wrap { position: relative; display: inline-block; }
+    .other-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      padding: 6px;
+      z-index: 900;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .other-dropdown-menu.show { display: flex; }
+    .other-menu-title {
+      font-size: 0.67rem; font-weight: 800; color: #64748b; text-transform: uppercase;
+      padding: 4px 8px 2px; letter-spacing: 0.4px;
+    }
+    .other-menu-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 7px;
+      font-size: 0.78rem; font-weight: 600; color: #1e293b; text-decoration: none;
+      border: none; background: transparent; cursor: pointer; text-align: left; width: 100%;
+    }
+    .other-menu-item:hover { background: #eff6ff; color: #0f3d7a; }
+    .other-menu-sep { height: 1px; background: #e2e8f0; margin: 3px 0; }
 
     .ticker-wrap {
       background: #0f172a; color: #e2e8f0; overflow: hidden; white-space: nowrap;
@@ -269,154 +331,233 @@
       gap: 8px; padding: 9px 11px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; margin-bottom: 8px;
     }
 
-    /* ===== DIRECT PRINT PORTAL MODAL STYLES ===== */
-    .dp-modal-box {
-      max-width: 1280px;
-      margin: 6px auto;
-      padding: 0;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      max-height: calc(100vh - 24px);
+    /* ===== BUILT-IN ID CARD MAKER STYLES ===== */
+    .idm-shell {
+      max-width: 1320px;
+      margin: 14px auto 80px;
+      padding: 0 14px;
     }
-    .dp-topbar {
-      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    .idm-topbar-banner {
+      background: linear-gradient(135deg, #0b6b43, #0f3d7a);
       color: #fff;
-      padding: 10px 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(15, 61, 122, 0.16);
     }
-    .dp-workspace {
+    .idm-app-grid {
       display: grid;
-      grid-template-columns: 280px 1fr;
-      flex: 1;
-      min-height: 0;
+      grid-template-columns: 410px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .idm-app-grid { grid-template-columns: 1fr; }
+    }
+    .idm-form-panel {
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+    }
+    .idm-sec-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #0b6b43;
+      margin: 14px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+      letter-spacing: 0.4px;
+    }
+    .idm-sec-title:first-child { margin-top: 0; }
+    .idm-fg { margin-bottom: 9px; }
+    .idm-fg label { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 3px; color: #334155; }
+    .idm-fg input, .idm-fg textarea, .idm-fg select {
+      width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; outline: none; background: #fff;
+    }
+    .idm-fg input:focus, .idm-fg textarea:focus, .idm-fg select:focus {
+      border-color: #0f3d7a; box-shadow: 0 0 0 2px rgba(15, 61, 122, 0.12);
+    }
+    .idm-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .idm-preview-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+      justify-content: center;
+      align-items: flex-start;
+      background: #e2e8f0;
+      padding: 20px 14px;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+    }
+    .idm-card-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .idm-card-lbl { font-size: 12px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .idm-card {
+      width: 380px;
+      height: 560px;
+      background: #ffffff;
+      border: 7px solid #eb1c24;
+      border-radius: 22px;
+      position: relative;
       overflow: hidden;
-    }
-    @media (max-width: 880px) {
-      .dp-workspace { grid-template-columns: 1fr; overflow-y: auto; }
-    }
-    .dp-sidebar {
-      background: #fff;
-      border-right: 1px solid #e2e8f0;
-      padding: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
+      justify-content: space-between;
+    }
+    .idm-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #f3f7fa 0%, #ffffff 45%, #f8fafc 100%);
+      z-index: 0;
+    }
+    .idm-card-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; }
+
+    .idm-front-svg { position: absolute; top: 0; left: 0; width: 366px; height: 120px; z-index: 1; }
+    .idm-front-top {
+      position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 12px 18px 0 14px; height: 92px;
+    }
+    .idm-logo-circle {
+      width: 76px; height: 76px; border-radius: 50%; border: 3px solid #d4af37; background: #0b6b43;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .idm-logo-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .idm-logo-ph { color: #fff; font-size: 11px; font-weight: 700; text-align: center; padding: 4px; }
+    .idm-badge-txt { color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-top: 8px; text-transform: uppercase; }
+    .idm-org-title { position: relative; z-index: 2; text-align: center; padding: 4px 14px 8px; color: #081e4a; }
+    .idm-org-title h1 { font-size: 17px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+    .idm-org-title p { font-size: 13.5px; font-weight: 800; margin-top: 2px; text-transform: uppercase; }
+
+    .idm-media-row {
+      position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;
+      padding: 4px 16px; min-height: 162px;
+    }
+    .idm-qr-box {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      width: 78px; height: 78px; background: #ffffff; padding: 4px; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .idm-qr-box img, .idm-qr-box canvas { width: 70px !important; height: 70px !important; object-fit: contain; }
+    .idm-photo-frame {
+      width: 146px; height: 156px; border-radius: 16px; border: 3px solid #0b6b43; outline: 2px solid #d4af37;
+      background: #e2e8f0; overflow: hidden; margin-left: 36px; display: flex; align-items: center; justify-content: center;
+    }
+    .idm-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+    .idm-details {
+      position: relative; z-index: 2; padding: 10px 20px 6px; flex: 1;
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    }
+    .idm-detail-row { display: flex; align-items: baseline; font-size: 14.5px; }
+    .idm-dlbl { width: 105px; font-weight: 700; color: #081e4a; flex-shrink: 0; }
+    .idm-dcol { width: 14px; font-weight: 700; color: #081e4a; flex-shrink: 0; }
+    .idm-dval {
+      flex: 1; color: #111827; font-weight: 600; border-bottom: 1px solid #d9cbb0; padding-bottom: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .idm-id-bar {
+      position: relative; z-index: 2; background: #081e4a; border-top: 2px solid #d4af37; color: #ffffff;
+      padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 15px; font-weight: 700;
+    }
+    .idm-id-val { border-bottom: 1.5px solid #ffffff; padding: 0 10px 1px; min-width: 120px; text-align: center; letter-spacing: 0.4px; }
+    .idm-footer-strip {
+      position: relative; z-index: 2; background: #ffffff; padding: 5px 12px 7px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 12.5px; font-weight: 800; color: #081e4a; text-transform: uppercase;
+    }
+
+    .idm-back-svg { position: absolute; top: 0; left: 0; width: 366px; height: 85px; z-index: 1; }
+    .idm-back-logo-wrap { position: relative; z-index: 2; display: flex; justify-content: center; margin-top: 18px; }
+    .idm-back-logo-circle {
+      width: 82px; height: 82px; border-radius: 50%; border: 3px solid #d4af37; background: #0b6b43;
+      overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+    .idm-back-logo-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .idm-back-org {
+      position: relative; z-index: 2; text-align: center; padding: 8px 18px 6px;
+      color: #081e4a; font-size: 17px; font-weight: 800; line-height: 1.25; text-transform: uppercase;
+    }
+    .idm-back-terms { position: relative; z-index: 2; padding: 4px 22px; color: #111827; }
+    .idm-back-terms h3 { text-align: center; color: #081e4a; font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .idm-back-terms ol { padding-left: 18px; font-size: 12.8px; line-height: 1.42; font-weight: 500; }
+    .idm-back-terms li { margin-bottom: 4px; }
+    .idm-back-office { position: relative; z-index: 2; text-align: center; padding: 8px 14px; margin-top: auto; }
+    .idm-back-office h4 { color: #081e4a; font-size: 14.5px; font-weight: 800; margin-bottom: 3px; }
+    .idm-back-office p { font-size: 12.5px; font-weight: 600; color: #1f2937; line-height: 1.35; }
+    .idm-gst-bar {
+      position: relative; z-index: 2; background: #081e4a; border-top: 3px solid #d4af37; border-bottom: 2px solid #d4af37;
+      color: #ffffff; padding: 6px 10px; display: flex; justify-content: space-around; align-items: center;
+      font-size: 11px; font-weight: 700;
+    }
+    .idm-gst-div { width: 1.5px; height: 16px; background: #d4af37; }
+
+    /* ===== DIRECT PRINT PORTAL MODAL STYLES ===== */
+    .dp-modal-box {
+      max-width: 1280px; margin: 6px auto; padding: 0; overflow: hidden;
+      display: flex; flex-direction: column; max-height: calc(100vh - 24px);
+    }
+    .dp-topbar {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .dp-workspace { display: grid; grid-template-columns: 280px 1fr; flex: 1; min-height: 0; overflow: hidden; }
+    @media (max-width: 880px) { .dp-workspace { grid-template-columns: 1fr; overflow-y: auto; } }
+    .dp-sidebar {
+      background: #fff; border-right: 1px solid #e2e8f0; padding: 12px;
+      display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
     }
     .dp-sec-title {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #64748b;
-      font-weight: 700;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 3px;
-      margin-bottom: 6px;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b;
+      font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 6px;
     }
     .dp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .dp-choice-btn {
-      padding: 7px 6px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      background: #fff;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.76rem;
-      text-align: center;
-      transition: 0.15s;
-      color: #1e293b;
+      padding: 7px 6px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff;
+      cursor: pointer; font-weight: 600; font-size: 0.76rem; text-align: center; transition: 0.15s; color: #1e293b;
     }
-    .dp-choice-btn.active {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #1d4ed8;
-    }
+    .dp-choice-btn.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
     .dp-slider-row { font-size: 0.75rem; display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
     .dp-slider-row div { display: flex; justify-content: space-between; font-weight: 600; color: #334155; }
     .dp-slider-row input { width: 100%; accent-color: #2563eb; cursor: pointer; }
-
-    .dp-viewer {
-      display: flex;
-      flex-direction: column;
-      background: #f8fafc;
-      min-height: 0;
-      overflow: hidden;
-    }
+    .dp-viewer { display: flex; flex-direction: column; background: #f8fafc; min-height: 0; overflow: hidden; }
     .dp-viewer-bar {
-      padding: 7px 14px;
-      background: #fff;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 0.78rem;
+      padding: 7px 14px; background: #fff; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.78rem;
     }
     .dp-stage {
-      flex: 1;
-      background: #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      overflow: auto;
-      min-height: 360px;
+      flex: 1; background: #1e293b; display: flex; align-items: center; justify-content: center;
+      padding: 16px; overflow: auto; min-height: 360px;
     }
     .dp-drop-zone {
-      border: 2.5px dashed #94a3b8;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.96);
-      padding: 32px 24px;
-      text-align: center;
-      max-width: 480px;
-      width: 100%;
-      cursor: pointer;
-      transition: 0.2s;
+      border: 2.5px dashed #94a3b8; border-radius: 14px; background: rgba(255, 255, 255, 0.96);
+      padding: 32px 24px; text-align: center; max-width: 480px; width: 100%; cursor: pointer; transition: 0.2s;
     }
     .dp-drop-zone.dragover { border-color: #2563eb; background: #eff6ff; transform: scale(1.02); }
     .dp-drop-zone h3 { font-size: 1.08rem; color: #0f172a; margin-bottom: 6px; }
     .dp-drop-zone p { font-size: 0.82rem; color: #475569; line-height: 1.5; margin-bottom: 12px; }
-    .dp-kbd {
-      background: #e2e8f0; padding: 2px 7px; border-radius: 5px;
-      font-weight: 700; color: #0f172a; font-size: 0.78rem;
-    }
-    .dp-canvas-wrap {
-      position: relative;
-      display: none;
-      background: #fff;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      line-height: 0;
-    }
+    .dp-kbd { background: #e2e8f0; padding: 2px 7px; border-radius: 5px; font-weight: 700; color: #0f172a; font-size: 0.78rem; }
+    .dp-canvas-wrap { position: relative; display: none; background: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); line-height: 0; }
     .dp-canvas-wrap canvas { max-width: 100%; max-height: 60vh; display: block; }
     #dp-crop-overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-
-    .dp-queue-bar {
-      padding: 8px 12px;
-      background: #fff;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-    }
-    .dp-thumb {
-      position: relative; border: 2px solid #cbd5e1; border-radius: 7px; padding: 2px;
-      background: #fff; cursor: pointer; flex-shrink: 0; width: 62px; text-align: center;
-    }
+    .dp-queue-bar { padding: 8px 12px; background: #fff; border-top: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; overflow-x: auto; }
+    .dp-thumb { position: relative; border: 2px solid #cbd5e1; border-radius: 7px; padding: 2px; background: #fff; cursor: pointer; flex-shrink: 0; width: 62px; text-align: center; }
     .dp-thumb.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
     .dp-thumb img { width: 54px; height: 54px; object-fit: cover; border-radius: 4px; display: block; }
     .dp-thumb span { font-size: 0.66rem; font-weight: 700; color: #64748b; }
-    .dp-thumb-del {
-      position: absolute; top: -5px; right: -5px; width: 18px; height: 18px;
-      border-radius: 50%; border: none; background: #ef4444; color: #fff;
-      font-size: 11px; font-weight: bold; cursor: pointer; line-height: 1;
-    }
+    .dp-thumb-del { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; border: none; background: #ef4444; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; line-height: 1; }
     #dp-toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px;
@@ -493,7 +634,16 @@
     </header>
 
     <div class="tools-dock">
+      <button type="button" class="main-tab-btn active" id="tabBtnOrders" onclick="switchMainTab('orders')">
+        📊 Orders Dashboard
+      </button>
+      <button type="button" class="main-tab-btn id-tab-btn" id="tabBtnIdMaker" onclick="switchMainTab('idmaker')">
+        🪪 ID Card Maker <span class="new-pill">NEW</span>
+      </button>
+
+      <span class="dock-divider"></span>
       <span class="dock-label">Tools:</span>
+
       <button class="btn btn-smart-print" id="dp-open-btn">
         🖨️ Direct Print <span class="new-pill">WhatsApp</span>
       </button>
@@ -505,10 +655,28 @@
       <button class="btn btn-green" onclick="window.open('csc-toolkit.html', '_blank')">🧰 CSC Toolkit</button>
       <button class="btn btn-purple" onclick="window.open('staff-chat.html', '_blank')">🔒 Staff Chat</button>
       <button class="btn btn-blue" onclick="window.open('hisab.html', '_blank')">📒 Live Hisab</button>
-      <a class="btn btn-purple" target="_blank" href="/card-print.html">🪪 Card Print</a>
-      <a class="btn btn-dark" target="_blank" href="https://solution-center-csc.onrender.com">🌐 Live Site</a>
-      <button class="btn btn-outline" onclick="copySiteLink()">🔗 Copy Link</button>
-      <button class="btn btn-orange" onclick="openQrPoster()">🖼️ QR Poster</button>
+      <a class="btn btn-purple" target="_blank" href="/card-print.html">💳 Card Print</a>
+
+      <!-- Other Tab / Dropdown Menu -->
+      <div class="other-dropdown-wrap">
+        <button type="button" class="btn btn-dark" id="otherToolsBtn" onclick="toggleOtherMenu(event)">
+          📂 Other ▾
+        </button>
+        <div class="other-dropdown-menu" id="otherToolsMenu">
+          <div class="other-menu-title">Shop &amp; Website</div>
+          <a class="other-menu-item" target="_blank" href="https://solution-center-csc.onrender.com">🌐 Live Site Dekhein</a>
+          <button type="button" class="other-menu-item" onclick="copySiteLink(); closeOtherMenu();">🔗 Copy Website Link</button>
+          <button type="button" class="other-menu-item" onclick="openQrPoster(); closeOtherMenu();">🖼️ Shop QR Poster</button>
+          <button type="button" class="other-menu-item" onclick="switchMainTab('idmaker'); closeOtherMenu();">🪪 Trust ID Card Maker</button>
+          <div class="other-menu-sep"></div>
+          <div class="other-menu-title">CSC Govt Portals</div>
+          <a class="other-menu-item" target="_blank" href="https://digitalseva.csc.gov.in/">🏛️ CSC Digital Seva</a>
+          <a class="other-menu-item" target="_blank" href="https://jharsewa.jharkhand.gov.in/">📜 Jharsewa (Jharkhand)</a>
+          <a class="other-menu-item" target="_blank" href="https://myaadhaar.uidai.gov.in/">🆔 myAadhaar Portal</a>
+          <a class="other-menu-item" target="_blank" href="https://voters.eci.gov.in/">🗳️ Voter Service Portal</a>
+          <a class="other-menu-item" target="_blank" href="https://www.onlineservices.nsdl.com/paam/endUserRegisterContact.html">💳 NSDL PAN Portal</a>
+        </div>
+      </div>
     </div>
 
     <div class="ticker-wrap">
@@ -518,7 +686,8 @@
       </div>
     </div>
 
-    <div class="container">
+    <!-- TAB 1: ORDERS DASHBOARD -->
+    <div id="ordersMainTab" class="container">
       <div class="stats">
         <div class="stat-card clickable" onclick="setFilter('all')"><h3 id="stTotal">0</h3><span>Kul Orders</span><div class="stat-sub" id="stPrintSub">Print: 0 • Seva: 0</div></div>
         <div class="stat-card clickable" style="border-color:#f59e0b;" onclick="setFilter('Pending')"><h3 id="stPending">0</h3><span>Pending (Naye)</span><div class="stat-sub">Click to view</div></div>
@@ -558,6 +727,263 @@
       <div id="ordersWorkspace" class="workspace-split">
         <div id="ordersList" class="orders-list-col"></div>
         <div id="orderDetailPane" class="detail-pane"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BUILT-IN ID CARD MAKER -->
+    <div id="idCardMakerTab" class="idm-shell" style="display:none;">
+      <div class="idm-topbar-banner">
+        <div>
+          <strong style="font-size:1.05rem;">🪪 Trust / Organization ID Card Maker (Front &amp; Back)</strong>
+          <div style="font-size:0.76rem; color:#d1fae5; margin-top:2px;">
+            Logo, Member Photo, QR Code (Auto / Custom / Upload) lagayein aur HD JPG ya Print-Ready PDF download karein
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" id="idmResetMemberBtn">🔄 Next Member (Clear)</button>
+          <button type="button" class="btn btn-light" onclick="switchMainTab('orders')">← Orders Par Wapas</button>
+        </div>
+      </div>
+
+      <div class="idm-app-grid">
+        <!-- LEFT FORM -->
+        <div class="idm-form-panel">
+          <div class="idm-sec-title">1. Member Details (Front)</div>
+
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>Member Photo</label>
+              <input type="file" id="idmPhotoInput" accept="image/*" />
+            </div>
+            <div class="idm-fg">
+              <label>ID Card No.</label>
+              <input type="text" id="idmInIdNo" value="ORG/KH/01" />
+            </div>
+          </div>
+
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>Full Name</label>
+              <input type="text" id="idmInName" value="Ahmad Khan" />
+            </div>
+            <div class="idm-fg">
+              <label>Designation</label>
+              <input type="text" id="idmInDesig" value="Member" />
+            </div>
+          </div>
+
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>Mobile No.</label>
+              <input type="text" id="idmInMobile" value="9876543210" />
+            </div>
+            <div class="idm-fg">
+              <label>Blood Group</label>
+              <input type="text" id="idmInBlood" value="O Positive" />
+            </div>
+          </div>
+
+          <div class="idm-fg">
+            <label>Member Address</label>
+            <input type="text" id="idmInAddress" value="Bokaro, Jharkhand" />
+          </div>
+
+          <div class="idm-sec-title">2. QR Code Options</div>
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>QR Code Mode</label>
+              <select id="idmQrMode">
+                <option value="auto">Auto (Member Details)</option>
+                <option value="custom">Custom Text / Link</option>
+                <option value="upload">Upload QR Image</option>
+                <option value="hide">Hide QR Code</option>
+              </select>
+            </div>
+
+            <div class="idm-fg" id="idmQrCustomGroup" style="display: none;">
+              <label>Custom QR Data / URL</label>
+              <input type="text" id="idmInQrCustom" placeholder="https://example.com" />
+            </div>
+
+            <div class="idm-fg" id="idmQrUploadGroup" style="display: none;">
+              <label>Select QR Code Photo</label>
+              <input type="file" id="idmQrUploadInput" accept="image/*" />
+            </div>
+          </div>
+
+          <div class="idm-sec-title">3. Trust / Organization Settings</div>
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>Trust Logo (Circle)</label>
+              <input type="file" id="idmLogoInput" accept="image/*" />
+            </div>
+            <div class="idm-fg">
+              <label>Top Right Tag</label>
+              <input type="text" id="idmInBadge" value="TRUST" />
+            </div>
+          </div>
+
+          <div class="idm-fg">
+            <label>Organization / Trust Name</label>
+            <input type="text" id="idmInOrgName" value="YOUR TRUST NAME HERE" />
+          </div>
+
+          <div class="idm-fg">
+            <label>Front Sub-Location (under name)</label>
+            <input type="text" id="idmInOrgLoc" value="CITY, DISTRICT, STATE" />
+          </div>
+
+          <div class="idm-fg">
+            <label>Terms &amp; Conditions (1 per line)</label>
+            <textarea id="idmInTerms" rows="4">This ID card is the property of the Trust.
+This card is non-transferable and must be carried while on duty.
+Loss of this card must be reported immediately to the trust office.
+If found, please return to the address mentioned below.</textarea>
+          </div>
+
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>Office Address (Back)</label>
+              <input type="text" id="idmInOfficeAddr" value="MAIN ROAD, BOKARO, JHARKHAND - 829113" />
+            </div>
+            <div class="idm-fg">
+              <label>Email ID (Back)</label>
+              <input type="text" id="idmInEmail" value="trustemail@gmail.com" />
+            </div>
+          </div>
+
+          <div class="idm-row-2">
+            <div class="idm-fg">
+              <label>GST No.</label>
+              <input type="text" id="idmInGst" value="20XXXXXX0000X1Z1" />
+            </div>
+            <div class="idm-fg">
+              <label>PAN No.</label>
+              <input type="text" id="idmInPan" value="XXXXX0000X" />
+            </div>
+          </div>
+
+          <div class="idm-fg">
+            <label>Bottom WhatsApp / Handle</label>
+            <input type="text" id="idmInHandle" value="TRUST.FOUNDATION" />
+          </div>
+
+          <button type="button" class="btn btn-outline" style="width:100%; justify-content:center; margin-bottom:10px; padding:8px;" id="idmSaveOrgBtn">
+            💾 Save Organization Settings (Remember)
+          </button>
+
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <div class="idm-row-2">
+              <button type="button" class="btn btn-green" style="justify-content:center; padding:8px;" id="idmDlFrontBtn">🖼️ Download Front JPG</button>
+              <button type="button" class="btn btn-green" style="justify-content:center; padding:8px;" id="idmDlBackBtn">🖼️ Download Back JPG</button>
+            </div>
+            <button type="button" class="btn btn-blue" style="justify-content:center; padding:9px;" id="idmDlBothBtn">📥 Download Front + Back (Single JPG)</button>
+            <button type="button" class="btn btn-red" style="justify-content:center; padding:9px;" id="idmDlPdfBtn">📄 Save Both Sides as PDF</button>
+          </div>
+        </div>
+
+        <!-- RIGHT LIVE PREVIEW -->
+        <div class="idm-preview-panel">
+          <!-- FRONT -->
+          <div class="idm-card-wrap">
+            <span class="idm-card-lbl">Front Side</span>
+            <div class="idm-card" id="idmFrontCard">
+              <svg class="idm-front-svg" viewBox="0 0 366 120" preserveAspectRatio="none">
+                <path d="M0,0 L366,0 L366,60 C270,50 180,82 0,105 Z" fill="#0b6b43"/>
+                <path d="M120,0 L366,0 L366,54 C270,45 190,68 120,76 Z" fill="#138871" opacity="0.7"/>
+                <path d="M0,108 C170,84 265,52 366,62" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+                <path d="M130,66 C220,44 290,26 366,28" fill="none" stroke="#d4af37" stroke-width="1.5" opacity="0.8"/>
+              </svg>
+
+              <div class="idm-card-content">
+                <div class="idm-front-top">
+                  <div class="idm-logo-circle" id="idmFrontLogoBox">
+                    <span class="idm-logo-ph">LOGO</span>
+                  </div>
+                  <div class="idm-badge-txt" id="idmOutBadge">TRUST</div>
+                </div>
+
+                <div class="idm-org-title">
+                  <h1 id="idmOutOrgNameFront">YOUR TRUST NAME HERE</h1>
+                  <p id="idmOutOrgLocFront">CITY, DISTRICT, STATE</p>
+                </div>
+
+                <div class="idm-media-row">
+                  <div class="idm-qr-box" id="idmQrContainer"></div>
+                  <div class="idm-photo-frame" id="idmPhotoFrame">
+                    <span style="color:#64748b; font-size:12px; font-weight:600;">PHOTO</span>
+                  </div>
+                </div>
+
+                <div class="idm-details">
+                  <div class="idm-detail-row"><span class="idm-dlbl">Name</span><span class="idm-dcol">:</span><span class="idm-dval" id="idmOutName">Ahmad Khan</span></div>
+                  <div class="idm-detail-row"><span class="idm-dlbl">Designation</span><span class="idm-dcol">:</span><span class="idm-dval" id="idmOutDesig">Member</span></div>
+                  <div class="idm-detail-row"><span class="idm-dlbl">Mobile No.</span><span class="idm-dcol">:</span><span class="idm-dval" id="idmOutMobile">9876543210</span></div>
+                  <div class="idm-detail-row"><span class="idm-dlbl">Address</span><span class="idm-dcol">:</span><span class="idm-dval" id="idmOutAddress">Bokaro, Jharkhand</span></div>
+                  <div class="idm-detail-row"><span class="idm-dlbl">Blood Group</span><span class="idm-dcol">:</span><span class="idm-dval" id="idmOutBlood">O Positive</span></div>
+                </div>
+
+                <div class="idm-id-bar">
+                  <span>ID Card No. :</span>
+                  <span class="idm-id-val" id="idmOutIdNo">ORG/KH/01</span>
+                </div>
+
+                <div class="idm-footer-strip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366">
+                    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.6.3.7.9 2.2 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.4.4-.5.5-.2.2-.4.4-.2.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.1.5.1.7-.1.2-.2.9-1 1.1-1.4.2-.3.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.6.4.1.2.1.9-.1 1.5z"/>
+                  </svg>
+                  <span class="idmOutHandle">TRUST.FOUNDATION</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BACK -->
+          <div class="idm-card-wrap">
+            <span class="idm-card-lbl">Back Side</span>
+            <div class="idm-card" id="idmBackCard">
+              <svg class="idm-back-svg" viewBox="0 0 366 85" preserveAspectRatio="none">
+                <path d="M0,0 L190,0 C140,35 70,60 0,72 Z" fill="#114693"/>
+                <path d="M110,0 L366,0 L366,34 C280,10 170,22 0,80 L0,62 C90,48 150,24 185,0 Z" fill="#0d8a78" opacity="0.85"/>
+                <path d="M0,76 C120,52 240,5 366,36" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+              </svg>
+
+              <div class="idm-card-content">
+                <div class="idm-back-logo-wrap">
+                  <div class="idm-back-logo-circle" id="idmBackLogoBox">
+                    <span class="idm-logo-ph">LOGO</span>
+                  </div>
+                </div>
+
+                <div class="idm-back-org" id="idmOutOrgNameBack">YOUR TRUST NAME HERE</div>
+
+                <div class="idm-back-terms">
+                  <h3>TERMS &amp; CONDITIONS</h3>
+                  <ol id="idmOutTerms"></ol>
+                </div>
+
+                <div class="idm-back-office">
+                  <h4>OFFICE ADDRESS</h4>
+                  <p id="idmOutOfficeAddr">MAIN ROAD, BOKARO, JHARKHAND - 829113</p>
+                  <p>E-mail ID : <span id="idmOutEmail">trustemail@gmail.com</span></p>
+                </div>
+
+                <div class="idm-gst-bar">
+                  <span>GST No : <span id="idmOutGst">20XXXXXX0000X1Z1</span></span>
+                  <span class="idm-gst-div"></span>
+                  <span>PAN No : <span id="idmOutPan">XXXXX0000X</span></span>
+                </div>
+
+                <div class="idm-footer-strip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366">
+                    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.6.3.7.9 2.2 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.4.4-.5.5-.2.2-.4.4-.2.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.1.5.1.7-.1.2-.2.9-1 1.1-1.4.2-.3.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.6.4.1.2.1.9-.1 1.5z"/>
+                  </svg>
+                  <span class="idmOutHandle">TRUST.FOUNDATION</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -606,7 +1032,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px dashed #cbd5e1;">
         <div id="receiptQr" style="padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
         <div style="font-size:0.68rem; color:#475569; line-height:1.4;">
-          <strong>Online Track & PDF Download:</strong><br>
+          <strong>Online Track &amp; PDF Download:</strong><br>
           Site par apna Token No daalkar status aur bill dekhein.<br>
           Dhanyawad! 🙏
         </div>
@@ -623,7 +1049,7 @@
     <div class="lt-modal-box dp-modal-box">
       <div class="dp-topbar">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <strong style="font-size:1rem;">🖨️ CSC Direct Print & Smart Scan Portal</strong>
+          <strong style="font-size:1rem;">🖨️ CSC Direct Print &amp; Smart Scan Portal</strong>
           <span style="background:#22c55e; color:#052e16; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:99px;">WhatsApp → 1-Click Print</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -640,10 +1066,10 @@
       <div class="dp-workspace">
         <aside class="dp-sidebar">
           <div>
-            <div class="dp-sec-title">1. Sidha Karein (Crop & Rotate)</div>
+            <div class="dp-sec-title">1. Sidha Karein (Crop &amp; Rotate)</div>
             <div style="display:flex; flex-direction:column; gap:6px;">
               <button type="button" class="btn btn-blue" id="dp-toggle-crop" style="justify-content:center;" disabled>✂️ Kone Set Karein (Crop)</button>
-              <button type="button" class="btn btn-green" id="dp-apply-crop" style="display:none; justify-content:center;">✅ Apply & Sidha Karein</button>
+              <button type="button" class="btn btn-green" id="dp-apply-crop" style="display:none; justify-content:center;">✅ Apply &amp; Sidha Karein</button>
               <button type="button" class="btn btn-outline" id="dp-auto-corner" style="display:none; justify-content:center;">✨ Auto Corners Pakdein</button>
               <div class="dp-grid-2">
                 <button type="button" class="btn btn-light" id="dp-rot-l" style="justify-content:center;" disabled>↺ 90° Left</button>
@@ -655,7 +1081,7 @@
           <div>
             <div class="dp-sec-title">2. Saaf Karein (Scan Filter)</div>
             <div class="dp-grid-2">
-              <button type="button" class="dp-choice-btn active" data-dp-filter="bw">📄 B&W Clean<br><small>Best Print</small></button>
+              <button type="button" class="dp-choice-btn active" data-dp-filter="bw">📄 B&amp;W Clean<br><small>Best Print</small></button>
               <button type="button" class="dp-choice-btn" data-dp-filter="magic">✨ Magic Color<br><small>Photo/Stamp</small></button>
               <button type="button" class="dp-choice-btn" data-dp-filter="contrast">🔆 High Contrast<br><small>Dark Text</small></button>
               <button type="button" class="dp-choice-btn" data-dp-filter="original">🖼️ Original<br><small>No Filter</small></button>
@@ -663,7 +1089,7 @@
           </div>
 
           <div>
-            <div class="dp-sec-title">3. Safai & Brightness</div>
+            <div class="dp-sec-title">3. Safai &amp; Brightness</div>
             <div class="dp-slider-row">
               <div><span>Brightness</span><span id="dp-val-bright">0</span></div>
               <input type="range" id="dp-rng-bright" min="-60" max="60" value="0" disabled />
@@ -673,7 +1099,7 @@
               <input type="range" id="dp-rng-contrast" min="-40" max="80" value="10" disabled />
             </div>
             <div class="dp-slider-row">
-              <div><span>B&W Safai Level</span><span id="dp-val-thresh">12</span></div>
+              <div><span>B&amp;W Safai Level</span><span id="dp-val-thresh">12</span></div>
               <input type="range" id="dp-rng-thresh" min="2" max="30" value="12" disabled />
             </div>
           </div>
@@ -725,7 +1151,7 @@
     <div class="lt-modal-box">
       <div class="lt-header">
         <div>
-          <h2 style="font-size:1.15rem; color:#0f172a;">🏷️ CSC Services & Rates Manager</h2>
+          <h2 style="font-size:1.15rem; color:#0f172a;">🏷️ CSC Services &amp; Rates Manager</h2>
           <p style="font-size:0.78rem; color:#64748b;">Nayi service jodein ya kisi bhi service aur print ka rate badlein — Customer site par turant update ho jayega</p>
         </div>
         <button type="button" id="svc-mgr-close-btn" class="btn btn-light">✖ Band Karein</button>
@@ -733,7 +1159,7 @@
       <div class="lt-card">
         <h3 style="font-size:0.92rem; margin-bottom:8px; color:#0f3d7a;">🖨️ Online Print Rates (₹)</h3>
         <div class="lt-form-grid">
-          <div class="lt-field"><label>Black & White (₹ / page)</label><input type="number" id="pr-bw" min="1" value="5" /></div>
+          <div class="lt-field"><label>Black &amp; White (₹ / page)</label><input type="number" id="pr-bw" min="1" value="5" /></div>
           <div class="lt-field"><label>Color Print (₹ / page)</label><input type="number" id="pr-color" min="1" value="10" /></div>
           <div class="lt-field"><label>Passport Photo Sheet (₹)</label><input type="number" id="pr-photo" min="1" value="30" /></div>
         </div>
@@ -762,7 +1188,7 @@
         </form>
       </div>
       <div class="lt-card">
-        <h3 style="font-size:0.92rem; margin-bottom:10px; color:#0f3d7a;">📋 Sabhi Maujooda CSC Services & Rates</h3>
+        <h3 style="font-size:0.92rem; margin-bottom:10px; color:#0f3d7a;">📋 Sabhi Maujooda CSC Services &amp; Rates</h3>
         <div id="svc-mgr-list"></div>
       </div>
     </div>
@@ -772,7 +1198,7 @@
     <div class="lt-modal-box">
       <div class="lt-header">
         <div>
-          <h2 style="font-size:1.15rem; color:#0f172a;">💰 Mera Loan & EMI Tracker</h2>
+          <h2 style="font-size:1.15rem; color:#0f172a;">💰 Mera Loan &amp; EMI Tracker</h2>
           <p style="font-size:0.78rem; color:#64748b;">Loan date, EMI aur bacha hua balance track karein</p>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -839,6 +1265,38 @@
     let sideWidgetOpen = false;
     let initialLoaded = false;
 
+    /* ===== MAIN TAB SWITCHER & OTHER MENU ===== */
+    function switchMainTab(tab) {
+      const ordersTab = document.getElementById('ordersMainTab');
+      const idTab = document.getElementById('idCardMakerTab');
+      const btnOrders = document.getElementById('tabBtnOrders');
+      const btnId = document.getElementById('tabBtnIdMaker');
+
+      if (tab === 'idmaker') {
+        ordersTab.style.display = 'none';
+        idTab.style.display = 'block';
+        btnOrders.classList.remove('active');
+        btnId.classList.add('active');
+      } else {
+        idTab.style.display = 'none';
+        ordersTab.style.display = 'block';
+        btnId.classList.remove('active');
+        btnOrders.classList.add('active');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleOtherMenu(e) {
+      e.stopPropagation();
+      document.getElementById('otherToolsMenu').classList.toggle('show');
+    }
+    function closeOtherMenu() {
+      document.getElementById('otherToolsMenu').classList.remove('show');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.other-dropdown-wrap')) closeOtherMenu();
+    });
+
     function escapeHtml(str) {
       return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
@@ -888,7 +1346,7 @@
         const latest = newOrders[0];
         const title = newOrders.length > 1 ? `🔔 ${newOrders.length} Naye Orders Aaye! - Solution Center` : `🔔 Naya Order: ${latest.tokenId}`;
         const n = new Notification(title, { body: `${latest.customerName} (${latest.phone}) • ${latest.serviceName}` });
-        n.onclick = () => { window.focus(); openOrder(latest.id); n.close(); };
+        n.onclick = () => { window.focus(); switchMainTab('orders'); openOrder(latest.id); n.close(); };
       } catch (e) {}
     }
 
@@ -957,7 +1415,6 @@
 
     function logout() { sessionStorage.removeItem('csc_pin'); location.reload(); }
     function manualRefresh() { refreshSeconds = 10; document.getElementById('refreshCountdown').textContent = '🔄 10s'; loadOrders(false); }
-
 
     function isUserEditingOrder() {
       const active = document.activeElement;
@@ -1159,7 +1616,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== '/' || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (document.getElementById('dashView').style.display === 'none' || document.querySelector('.lt-open, .modal.show')) return;
+      if (document.getElementById('dashView').style.display === 'none' || document.getElementById('ordersMainTab').style.display === 'none' || document.querySelector('.lt-open, .modal.show')) return;
       e.preventDefault();
       document.getElementById('orderSearchInput').focus();
     });
@@ -1213,6 +1670,7 @@
     }
 
     function openOrder(id) {
+      switchMainTab('orders');
       minimizedIds.delete(id); newAlertIds.delete(id); selectedOrderId = id; userClosedDetail = false;
       if (!getFilteredOrders().some(o => o.id === id)) {
         searchQuery = ''; dateFilter = 'all';
@@ -1238,10 +1696,10 @@
     function toggleSideWidget() { sideWidgetOpen = !sideWidgetOpen; renderSideLiveWidget(); }
 
     function renderSideLiveWidget() {
-      const widget = document.getElementById('sideLiveWidget');
       const body = document.getElementById('sideLiveBody');
       const title = document.getElementById('sideLiveTitle');
       const icon = document.getElementById('sideLiveToggleIcon');
+      const widget = document.getElementById('sideLiveWidget');
       const pendingOrNew = allOrders.filter(o => o.status === 'Pending' || newAlertIds.has(o.id));
       const newCount = newAlertIds.size;
 
@@ -1872,6 +2330,7 @@
           overlay.classList.remove("lt-open");
           document.getElementById('svc-mgr-overlay').classList.remove('lt-open');
           document.getElementById('dp-modal-overlay').classList.remove('lt-open');
+          closeOtherMenu();
           closeQrModal();
           closeReceiptModal();
         }
@@ -1940,6 +2399,207 @@
 
     if (ADMIN_PIN) { document.getElementById('pinInput').value = ADMIN_PIN; login(); }
 
+    /* ===== BUILT-IN ID CARD MAKER SCRIPT ===== */
+    (function () {
+      const IDM_KEY = "csc_idm_org_settings";
+      const fields = [
+        "idmInIdNo", "idmInName", "idmInDesig", "idmInMobile", "idmInBlood", "idmInAddress",
+        "idmInBadge", "idmInOrgName", "idmInOrgLoc", "idmInTerms", "idmInOfficeAddr",
+        "idmInEmail", "idmInGst", "idmInPan", "idmInHandle", "idmInQrCustom"
+      ];
+      const orgFields = ["idmInBadge", "idmInOrgName", "idmInOrgLoc", "idmInTerms", "idmInOfficeAddr", "idmInEmail", "idmInGst", "idmInPan", "idmInHandle"];
+
+      let savedLogoDataURL = "";
+      let uploadedQrDataURL = "";
+
+      function updateIdmCard() {
+        document.getElementById("idmOutIdNo").textContent = document.getElementById("idmInIdNo").value;
+        document.getElementById("idmOutName").textContent = document.getElementById("idmInName").value;
+        document.getElementById("idmOutDesig").textContent = document.getElementById("idmInDesig").value;
+        document.getElementById("idmOutMobile").textContent = document.getElementById("idmInMobile").value;
+        document.getElementById("idmOutBlood").textContent = document.getElementById("idmInBlood").value;
+        document.getElementById("idmOutAddress").textContent = document.getElementById("idmInAddress").value;
+        document.getElementById("idmOutBadge").textContent = document.getElementById("idmInBadge").value;
+
+        const orgName = document.getElementById("idmInOrgName").value;
+        document.getElementById("idmOutOrgNameFront").textContent = orgName;
+        document.getElementById("idmOutOrgNameBack").textContent = orgName;
+        document.getElementById("idmOutOrgLocFront").textContent = document.getElementById("idmInOrgLoc").value;
+
+        const termsLines = document.getElementById("idmInTerms").value.split("\n").filter(t => t.trim() !== "");
+        const ol = document.getElementById("idmOutTerms");
+        ol.innerHTML = "";
+        termsLines.forEach(line => {
+          const li = document.createElement("li");
+          li.textContent = line.trim();
+          ol.appendChild(li);
+        });
+
+        document.getElementById("idmOutOfficeAddr").textContent = document.getElementById("idmInOfficeAddr").value;
+        document.getElementById("idmOutEmail").textContent = document.getElementById("idmInEmail").value;
+        document.getElementById("idmOutGst").textContent = document.getElementById("idmInGst").value;
+        document.getElementById("idmOutPan").textContent = document.getElementById("idmInPan").value;
+
+        const handle = document.getElementById("idmInHandle").value;
+        document.querySelectorAll(".idmOutHandle").forEach(el => el.textContent = handle);
+
+        generateIdmQR();
+      }
+
+      function generateIdmQR() {
+        const mode = document.getElementById("idmQrMode").value;
+        const qrBox = document.getElementById("idmQrContainer");
+        const customGroup = document.getElementById("idmQrCustomGroup");
+        const uploadGroup = document.getElementById("idmQrUploadGroup");
+
+        customGroup.style.display = (mode === "custom") ? "block" : "none";
+        uploadGroup.style.display = (mode === "upload") ? "block" : "none";
+
+        if (mode === "hide") {
+          qrBox.style.display = "none";
+          return;
+        }
+
+        qrBox.style.display = "flex";
+        qrBox.innerHTML = "";
+
+        if (mode === "upload") {
+          if (uploadedQrDataURL) {
+            qrBox.innerHTML = `<img src="${uploadedQrDataURL}" alt="Uploaded QR">`;
+          } else {
+            qrBox.innerHTML = `<span style="font-size:10px; color:#64748b; text-align:center; font-weight:700;">UPLOAD QR</span>`;
+          }
+          return;
+        }
+
+        if (!window.QRCode) return;
+        let qrText = "";
+        if (mode === "auto") {
+          qrText = `ID: ${document.getElementById("idmInIdNo").value}\nName: ${document.getElementById("idmInName").value}\nDesignation: ${document.getElementById("idmInDesig").value}\nMobile: ${document.getElementById("idmInMobile").value}\nOrg: ${document.getElementById("idmInOrgName").value}`;
+        } else {
+          qrText = document.getElementById("idmInQrCustom").value || "https://solution-center-csc.onrender.com";
+        }
+
+        new QRCode(qrBox, {
+          text: qrText,
+          width: 140,
+          height: 140,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      function applyIdmLogo(dataUrl) {
+        if (!dataUrl) return;
+        document.getElementById("idmFrontLogoBox").innerHTML = `<img src="${dataUrl}" alt="Logo">`;
+        document.getElementById("idmBackLogoBox").innerHTML = `<img src="${dataUrl}" alt="Logo">`;
+      }
+
+      document.getElementById("idmPhotoInput").addEventListener("change", function (e) {
+        const file = e.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => { document.getElementById("idmPhotoFrame").innerHTML = `<img src="${ev.target.result}" alt="Photo">`; };
+        r.readAsDataURL(file);
+      });
+
+      document.getElementById("idmLogoInput").addEventListener("change", function (e) {
+        const file = e.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => { savedLogoDataURL = ev.target.result; applyIdmLogo(savedLogoDataURL); };
+        r.readAsDataURL(file);
+      });
+
+      document.getElementById("idmQrUploadInput").addEventListener("change", function (e) {
+        const file = e.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => { uploadedQrDataURL = ev.target.result; generateIdmQR(); };
+        r.readAsDataURL(file);
+      });
+
+      fields.forEach(id => document.getElementById(id).addEventListener("input", updateIdmCard));
+      document.getElementById("idmQrMode").addEventListener("change", generateIdmQR);
+
+      document.getElementById("idmSaveOrgBtn").addEventListener("click", () => {
+        const data = {};
+        orgFields.forEach(id => data[id] = document.getElementById(id).value);
+        if (savedLogoDataURL) data.logo = savedLogoDataURL;
+        localStorage.setItem(IDM_KEY, JSON.stringify(data));
+        alert("Organization details & logo saved! Agli baar ye automatically load ho jayega.");
+      });
+
+      document.getElementById("idmResetMemberBtn").addEventListener("click", () => {
+        document.getElementById("idmInName").value = "";
+        document.getElementById("idmInDesig").value = "Member";
+        document.getElementById("idmInMobile").value = "";
+        document.getElementById("idmInBlood").value = "";
+        document.getElementById("idmInAddress").value = "";
+        document.getElementById("idmInIdNo").value = "";
+        document.getElementById("idmPhotoInput").value = "";
+        document.getElementById("idmPhotoFrame").innerHTML = `<span style="color:#64748b; font-size:12px; font-weight:600;">PHOTO</span>`;
+        updateIdmCard();
+        document.getElementById("idmInName").focus();
+      });
+
+      function loadIdmOrgSettings() {
+        const raw = localStorage.getItem(IDM_KEY);
+        if (!raw) return;
+        try {
+          const data = JSON.parse(raw);
+          orgFields.forEach(id => { if (data[id] !== undefined) document.getElementById(id).value = data[id]; });
+          if (data.logo) { savedLogoDataURL = data.logo; applyIdmLogo(savedLogoDataURL); }
+        } catch {}
+      }
+
+      async function idmCapture(elId) {
+        if (!window.html2canvas) { alert("html2canvas load nahi hua. Internet check karein."); return null; }
+        return await html2canvas(document.getElementById(elId), { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+      }
+
+      document.getElementById("idmDlFrontBtn").addEventListener("click", async () => {
+        const c = await idmCapture("idmFrontCard"); if (!c) return;
+        const name = (document.getElementById("idmInName").value || "ID").replace(/\s+/g, "_");
+        const a = document.createElement("a"); a.download = `${name}_Front.jpg`; a.href = c.toDataURL("image/jpeg", 0.98); a.click();
+      });
+
+      document.getElementById("idmDlBackBtn").addEventListener("click", async () => {
+        const c = await idmCapture("idmBackCard"); if (!c) return;
+        const name = (document.getElementById("idmInName").value || "ID").replace(/\s+/g, "_");
+        const a = document.createElement("a"); a.download = `${name}_Back.jpg`; a.href = c.toDataURL("image/jpeg", 0.98); a.click();
+      });
+
+      document.getElementById("idmDlBothBtn").addEventListener("click", async () => {
+        const front = await idmCapture("idmFrontCard");
+        const back = await idmCapture("idmBackCard");
+        if (!front || !back) return;
+        const gap = 40;
+        const combined = document.createElement("canvas");
+        combined.width = front.width + back.width + gap;
+        combined.height = Math.max(front.height, back.height);
+        const ctx = combined.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, combined.width, combined.height);
+        ctx.drawImage(front, 0, 0);
+        ctx.drawImage(back, front.width + gap, 0);
+        const name = (document.getElementById("idmInName").value || "ID_Card").replace(/\s+/g, "_");
+        const a = document.createElement("a"); a.download = `${name}_Front_Back.jpg`; a.href = combined.toDataURL("image/jpeg", 0.98); a.click();
+      });
+
+      document.getElementById("idmDlPdfBtn").addEventListener("click", async () => {
+        if (!window.jspdf || !window.jspdf.jsPDF) { alert("jsPDF load nahi hua. Internet check karein."); return; }
+        const front = await idmCapture("idmFrontCard");
+        const back = await idmCapture("idmBackCard");
+        if (!front || !back) return;
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF("p", "mm", "a4");
+        pdf.addImage(front.toDataURL("image/jpeg", 0.98), "JPEG", 25, 25, 62, 91.5);
+        pdf.addImage(back.toDataURL("image/jpeg", 0.98), "JPEG", 105, 25, 62, 91.5);
+        const name = (document.getElementById("idmInName").value || "ID_Card").replace(/\s+/g, "_");
+        pdf.save(`${name}_ID_Card.pdf`);
+      });
+
+      loadIdmOrgSettings();
+      updateIdmCard();
+    })();
+
     /* ===== BUILT-IN DIRECT PRINT & SMART SCAN PORTAL SCRIPT ===== */
     (function () {
       const overlay = document.getElementById('dp-modal-overlay');
@@ -1967,21 +2627,12 @@
         setTimeout(() => t.classList.remove('show'), 2800);
       }
 
-      openBtn.addEventListener('click', () => {
-        overlay.classList.add('lt-open');
-      });
-      closeBtn.addEventListener('click', () => {
-        overlay.classList.remove('lt-open');
-      });
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) overlay.classList.remove('lt-open');
-      });
+      openBtn.addEventListener('click', () => { overlay.classList.add('lt-open'); });
+      closeBtn.addEventListener('click', () => { overlay.classList.remove('lt-open'); });
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('lt-open'); });
 
-      window.addEventListener('afterprint', () => {
-        document.body.classList.remove('print-mode-direct');
-      });
+      window.addEventListener('afterprint', () => { document.body.classList.remove('print-mode-direct'); });
 
-      // Global function for Order Files "✨ Smart Print" button
       window.openOrderFileInSmartPrint = function (orderId, fileIdx) {
         const o = allOrders.find(x => x.id === orderId);
         if (!o || !o.files || !o.files[fileIdx]) return;
@@ -1996,11 +2647,7 @@
         img.src = url;
       };
 
-      // Drag & Drop & Paste (Ctrl+V active when Direct Print modal is open)
-      fileInput.addEventListener('change', (e) => {
-        dpHandleFiles(e.target.files);
-        e.target.value = '';
-      });
+      fileInput.addEventListener('change', (e) => { dpHandleFiles(e.target.files); e.target.value = ''; });
 
       ['dragenter', 'dragover'].forEach(ev => {
         stage.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
@@ -2008,9 +2655,7 @@
       ['dragleave', 'drop'].forEach(ev => {
         stage.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
       });
-      stage.addEventListener('drop', (e) => {
-        if (e.dataTransfer.files.length) dpHandleFiles(e.dataTransfer.files);
-      });
+      stage.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) dpHandleFiles(e.dataTransfer.files); });
 
       window.addEventListener('paste', (e) => {
         if (!overlay.classList.contains('lt-open')) return;
@@ -2160,7 +2805,6 @@
         });
       }
 
-      // Sidebar Controls Wiring
       document.getElementById('dp-toggle-crop').addEventListener('click', () => {
         if (dpActiveIdx < 0) return;
         dpCropping = true; dpUpdateUI(); dpRenderActive();
@@ -2223,7 +2867,6 @@
         dpToast('🪪 ID Card Mode: Front + Back 1 A4 page par');
       });
 
-      // Crop Overlay Drawing & Pointer Drag
       function dpDrawCropHandles() {
         const p = dpPages[dpActiveIdx];
         const w = cropOverlay.width, h = cropOverlay.height;
@@ -2291,7 +2934,6 @@
       cropOverlay.addEventListener('pointerup', () => { dpDragIdx = -1; });
       cropOverlay.addEventListener('pointercancel', () => { dpDragIdx = -1; });
 
-      // Auto Corner Detection + Perspective Warp + Filters
       function dpDetectCorners(canvas) {
         const w = canvas.width, h = canvas.height;
         const def = [
@@ -2511,7 +3153,6 @@
         fCtx.putImageData(outImg, 0, 0);
       }
 
-      // Export & Print Actions
       document.getElementById('dp-save-jpg').addEventListener('click', () => {
         if (dpActiveIdx < 0) return;
         const a = document.createElement('a');
