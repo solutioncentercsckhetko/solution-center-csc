@@ -568,29 +568,6 @@
 
     #dpPrintArea { display: none; }
 
-    /* ===== PAN PHOTO & SIGN MODAL ===== */
-    .pan-tool-overlay {
-      display: none; position: fixed; inset: 0; z-index: 11000; padding: 16px;
-      background: rgba(15, 23, 42, 0.68); align-items: center; justify-content: center;
-    }
-    .pan-tool-overlay.show { display: flex; }
-    .pan-tool-dialog {
-      position: relative; width: 100%; max-width: 520px; padding: 22px;
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
-    }
-    .pan-tool-close {
-      position: absolute; top: 10px; right: 12px; border: 0; background: transparent;
-      color: #475569; font-size: 1.6rem; line-height: 1; cursor: pointer;
-    }
-    .pan-tool-note {
-      margin: 12px 0; padding: 11px 12px; border: 1px solid #fde68a;
-      border-radius: 8px; background: #fffbeb; color: #78350f; font-size: 0.82rem; line-height: 1.5;
-    }
-    @media (max-width: 600px) {
-      .pan-tool-dialog { padding: 20px 16px; }
-    }
-
     @media print {
       body * { visibility: hidden; }
       body.print-mode-poster #posterArea, body.print-mode-poster #posterArea * { visibility: visible; }
@@ -698,7 +675,7 @@
           <a class="other-menu-item" target="_blank" href="https://myaadhaar.uidai.gov.in/">🆔 myAadhaar Portal</a>
           <a class="other-menu-item" target="_blank" href="https://voters.eci.gov.in/">🗳️ Voter Service Portal</a>
           <a class="other-menu-item" target="_blank" href="https://www.onlineservices.nsdl.com/paam/endUserRegisterContact.html">💳 NSDL PAN Portal</a>
-          <a href="javascript:void(0)" onclick="openPanToolModal()" class="other-menu-item">🪪 PAN Photo &amp; Sign (UTIITSL)</a>
+          <a class="other-menu-item" href="/pan-tool.html" target="_blank" rel="noopener noreferrer">🪪 PAN Photo &amp; Sign (UTIITSL)</a>
         </div>
       </div>
     </div>
@@ -1068,27 +1045,6 @@ If found, please return to the address mentioned below.</textarea>
     </div>
   </div>
 
-  <!-- ===== PAN PHOTO & SIGN (UTIITSL) MODAL ===== -->
-  <div id="panToolModal" class="pan-tool-overlay" role="dialog" aria-modal="true"
-       aria-labelledby="panToolModalTitle" onclick="if(event.target===this)closePanToolModal()">
-    <div class="pan-tool-dialog">
-      <button type="button" class="pan-tool-close" onclick="closePanToolModal()" aria-label="Band karein">&times;</button>
-      <h2 id="panToolModalTitle" style="padding-right:28px; color:#0f3d7a; font-size:1.15rem;">🪪 PAN Photo &amp; Sign (UTIITSL)</h2>
-      <p style="margin-top:7px; color:#475569; font-size:0.86rem; line-height:1.5;">
-        PAN application ya correction ke liye UTIITSL ke official portal par jaayein.
-      </p>
-      <div class="pan-tool-note">
-        Photo aur signature upload karne se pehle official form mein diye gaye current file format, size aur dimensions check karein. Apne PAN documents sirf official portal par submit karein.
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
-        <a class="btn btn-blue" href="https://www.pan.utiitsl.com/" target="_blank" rel="noopener noreferrer">
-          🌐 UTIITSL Official PAN Portal kholein
-        </a>
-        <button type="button" class="btn btn-light" onclick="closePanToolModal()">Band Karein</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ===== BUILT-IN DIRECT PRINT & SMART SCAN PORTAL MODAL ===== -->
   <div id="dp-modal-overlay" class="lt-modal-overlay">
     <div class="lt-modal-box dp-modal-box">
@@ -1337,15 +1293,6 @@ If found, please return to the address mentioned below.</textarea>
     }
     function closeOtherMenu() {
       document.getElementById('otherToolsMenu').classList.remove('show');
-    }
-
-    function openPanToolModal() {
-      closeOtherMenu();
-      document.getElementById('panToolModal').classList.add('show');
-    }
-
-    function closePanToolModal() {
-      document.getElementById('panToolModal').classList.remove('show');
     }
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.other-dropdown-wrap')) closeOtherMenu();
@@ -2384,7 +2331,6 @@ If found, please return to the address mentioned below.</textarea>
           overlay.classList.remove("lt-open");
           document.getElementById('svc-mgr-overlay').classList.remove('lt-open');
           document.getElementById('dp-modal-overlay').classList.remove('lt-open');
-          closePanToolModal();
           closeOtherMenu();
           closeQrModal();
           closeReceiptModal();
