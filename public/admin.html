@@ -187,6 +187,9 @@
     .stat-card h3 { font-size: 1.25rem; color: #0f3d7a; }
     .stat-card span { font-size: 0.74rem; color: #64748b; display: block; }
     .stat-sub { font-size: 0.69rem; color: #475569; margin-top: 2px; font-weight: 600; }
+    .age-tag { display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:999px; font-size:0.66rem; font-weight:800; white-space:nowrap; }
+    .age-tag.age-warn { color:#92400e; background:#fef3c7; border:1px solid #fde68a; }
+    .age-tag.age-urgent { color:#991b1b; background:#fee2e2; border:1px solid #fecaca; }
 
     .filters {
       display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center;
@@ -695,6 +698,7 @@
         <div class="stat-card clickable" style="border-color:#16a34a;" onclick="setFilter('Completed')"><h3 id="stReady">0</h3><span>Ready / Completed</span><div class="stat-sub">Done orders</div></div>
         <div class="stat-card clickable" style="border-color:#0d9488;" onclick="setTodayFilter()"><h3 id="stTodayRev">₹0</h3><span>Aaj ki Kamai (Paid)</span><div class="stat-sub" id="stTodayCount">Aaj ke orders: 0</div></div>
         <div class="stat-card clickable" style="border-color:#dc2626;" onclick="setFilter('due')"><h3 id="stPendingDue" style="color:#dc2626;">₹0</h3><span>Baki Udhaar (Due)</span><div class="stat-sub" id="stDueCount">0 orders baki</div></div>
+        <div class="stat-card clickable" style="border-color:#ea580c;" onclick="setFilter('stale')"><h3 id="stStale">0</h3><span>⚠️ Purane Active Orders</span><div class="stat-sub">2 ghante se zyada • Click karke dekhein</div></div>
       </div>
 
       <div class="filters">
@@ -713,6 +717,7 @@
         <button class="btn btn-light filter-btn" data-filter="service" onclick="setFilter('service')">CSC Seva</button>
         <button class="btn btn-light filter-btn" data-filter="Completed" onclick="setFilter('Completed')">Completed</button>
         <button class="btn btn-light filter-btn" data-filter="due" onclick="setFilter('due')">💰 Baki Udhaar</button>
+        <button class="btn btn-light filter-btn" data-filter="stale" onclick="setFilter('stale')">⚠️ Purane Active</button>
 
         <div style="margin-left:auto; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
           <button type="button" class="btn btn-outline" onclick="minimizeAllOrders()">➖ Sab Minimize</button>
@@ -1302,6 +1307,18 @@ If found, please return to the address mentioned below.</textarea>
       return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
     function normalizePhone(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
+    function getOrderAgeHours(o, now = Date.now()) {
+      const createdAt = new Date(o.createdAt).getTime();
+      return Number.isFinite(createdAt) ? Math.max(0, (now - createdAt) / 3600000) : 0;
+    }
+    function isActiveOrder(o) { return o.status === 'Pending' || o.status === 'Processing'; }
+    function getOrderAgeBadge(o) {
+      if (!isActiveOrder(o)) return '';
+      const hours = getOrderAgeHours(o);
+      if (hours < 2) return '';
+      const label = hours >= 24 ? `${Math.floor(hours / 24)}d ${Math.floor(hours % 24)}h purana` : `${Math.floor(hours)}h purana`;
+      return `<span class="age-tag ${hours >= 24 ? 'age-urgent' : 'age-warn'}" title="Order ko ${label} ho gaya">⏱ ${label}</span>`;
+    }
     function getOrderDue(o) {
       const est = Number(o.estimatedAmount || 0);
       const paid = Number(o.paidAmount || 0);
@@ -1497,6 +1514,7 @@ If found, please return to the address mentioned below.</textarea>
       document.getElementById('stTotal').textContent = allOrders.length;
       document.getElementById('stPrintSub').textContent = `Print: ${printCnt} • Seva: ${svcCnt}`;
       document.getElementById('stPending').textContent = allOrders.filter(o => o.status === 'Pending').length;
+      document.getElementById('stStale').textContent = allOrders.filter(o => isActiveOrder(o) && getOrderAgeHours(o, now.getTime()) >= 2).length;
       document.getElementById('stReady').textContent = allOrders.filter(o => o.status === 'Ready' || o.status === 'Completed').length;
       document.getElementById('stTodayRev').textContent = '₹' + todayRev.toLocaleString('en-IN');
       document.getElementById('stTodayCount').textContent = `Aaj ke orders: ${todayCount}`;
@@ -1551,11 +1569,12 @@ If found, please return to the address mentioned below.</textarea>
       const yesterdayStart = new Date(todayStart.getTime() - 86400000);
       const sevenDaysAgo = new Date(todayStart.getTime() - 6 * 86400000);
 
-      return allOrders.filter(o => {
+      const filteredOrders = allOrders.filter(o => {
         if (currentFilter === 'Pending' && o.status !== 'Pending') return false;
         if (currentFilter === 'Completed' && o.status !== 'Completed' && o.status !== 'Ready') return false;
         if ((currentFilter === 'print' || currentFilter === 'service') && o.orderType !== currentFilter) return false;
         if (currentFilter === 'due' && getOrderDue(o) <= 0) return false;
+        if (currentFilter === 'stale' && (!isActiveOrder(o) || getOrderAgeHours(o) < 2)) return false;
 
         if (dateFilter !== 'all') {
           const dt = new Date(o.createdAt);
@@ -1570,6 +1589,8 @@ If found, please return to the address mentioned below.</textarea>
         }
         return true;
       });
+      if (currentFilter === 'stale') filteredOrders.sort((a, b) => getOrderAgeHours(b) - getOrderAgeHours(a));
+      return filteredOrders;
     }
 
     function localDateStr(d = new Date()) {
@@ -1791,6 +1812,7 @@ If found, please return to the address mentioned below.</textarea>
               <span class="type-badge type-${escapeHtml(o.orderType)}">${o.orderType === 'print' ? 'PRINT' : 'CSC'}</span>
               ${isNew ? `<span style="background:#ef4444; color:#fff; font-size:0.62rem; padding:1px 5px; border-radius:4px; font-weight:700;">NEW</span>` : ''}
               ${due > 0 ? `<span class="due-tag">Due ₹${due}</span>` : ''}
+              ${getOrderAgeBadge(o)}
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
               <span class="status-pill ${pillCls}">${escapeHtml(o.status)}</span>
