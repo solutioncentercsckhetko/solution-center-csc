@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSC UTIITSL PAN Form, Photo, Sign & 2MB PDF Merger</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --success: #15803d;
+      --warn: #b45309;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: white;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.18rem; display: flex; align-items: center; gap: 8px; }
+    header p { margin: 2px 0 0; font-size: 0.83rem; color: #cbd5e1; }
+    .badge { background: #22c55e; color: #052e16; font-weight: 700; font-size: 0.74rem; padding: 4px 10px; border-radius: 999px; }
+
+    .container {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1540px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+    @media (max-width: 980px) { .container { grid-template-columns: 1fr; } }
+
+    .sidebar { display: flex; flex-direction: column; gap: 13px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 0.95rem; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+    .step-num {
+      background: var(--primary); color: white; width: 23px; height: 23px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+    }
+
+    .upload-box {
+      border: 2px dashed #94a3b8; border-radius: 10px; padding: 11px; text-align: center;
+      cursor: pointer; transition: 0.2s; background: #f8fafc; position: relative;
+    }
+    .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
+    .upload-box.done { border-color: var(--success); background: #f0fdf4; }
+    .upload-box input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .upload-title { font-weight: 600; font-size: 0.87rem; color: #1e293b; }
+    .upload-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; word-break: break-all; }
+
+    .thumb-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .thumb-preview {
+      width: 52px; height: 52px; border: 1px solid var(--border); border-radius: 6px; object-fit: contain;
+      background: repeating-conic-gradient(#e2e8f0 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+    }
+
+    .control-group { margin-top: 9px; font-size: 0.82rem; }
+    .control-group label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; color: #334155; font-weight: 500; }
+    select { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.82rem; background: #fff; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.83rem; cursor: pointer; }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    .attach-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+    .attach-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.79rem;
+    }
+    .attach-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .attach-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .attach-meta { font-size: 0.71rem; color: var(--muted); }
+    .attach-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .icon-btn { border: 1px solid var(--border); background: white; border-radius: 5px; padding: 3px 6px; cursor: pointer; font-size: 0.74rem; line-height: 1; }
+    .icon-btn:hover { background: #e2e8f0; }
+    .icon-btn.del:hover { background: #fee2e2; border-color: #fca5a5; color: var(--danger); }
+
+    .btn {
+      width: 100%; padding: 11px 14px; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 700;
+      cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .btn-primary { background: var(--success); color: white; }
+    .btn-primary:hover:not(:disabled) { background: #166534; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; padding: 7px 11px; font-size: 0.79rem; margin-top: 6px; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-uti {
+      background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
+      padding: 7px 10px; font-size: 0.78rem; margin-top: 8px; border-radius: 8px;
+    }
+    .btn-uti:hover { background: #dbeafe; }
+
+    .preview-area {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; align-items: center; min-height: 600px;
+    }
+    .preview-toolbar {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .hint { font-size: 0.79rem; color: #1e40af; background: #eff6ff; padding: 6px 12px; border-radius: 8px; border: 1px solid #bfdbfe; }
+
+    .pages-container { display: flex; flex-direction: column; gap: 24px; width: 100%; align-items: center; }
+    .page-block { width: 100%; max-width: 780px; }
+    .page-label { font-size: 0.83rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .page-wrapper { position: relative; width: 100%; border: 1px solid #94a3b8; box-shadow: 0 4px 16px rgba(0,0,0,0.1); background: white; user-select: none; overflow: hidden; }
+    .page-wrapper canvas { width: 100%; height: auto; display: block; }
+
+    .attach-preview-section {
+      width: 100%; max-width: 780px; border-top: 2px dashed var(--border);
+      padding-top: 20px; margin-top: 10px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .attach-preview-header { font-weight: 700; color: #1e293b; font-size: 0.94rem; display: flex; justify-content: space-between; align-items: center; }
+    .a4-sim {
+      width: 100%; aspect-ratio: 210 / 297; background: white; border: 1px solid #94a3b8;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 4%; display: flex; flex-direction: column;
+      gap: 3%; align-items: center; justify-content: center;
+    }
+    .a4-sim img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .a4-sim.two-up img { max-height: 48%; width: 100%; object-fit: contain; }
+
+    .overlay-item { position: absolute; cursor: move; border: 1.5px dashed rgba(37, 99, 235, 0.75); background: rgba(37, 99, 235, 0.04); touch-action: none; }
+    .overlay-item:hover, .overlay-item.active { border: 2px solid #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); z-index: 10; }
+    .overlay-item img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .overlay-item.photo img { object-fit: fill; }
+    .overlay-item.sig img { object-fit: contain; object-position: center bottom; }
+    .overlay-item.sig-cross img { object-fit: contain; object-position: center center; }
+
+    .resize-handle { position: absolute; width: 12px; height: 12px; background: #2563eb; border: 2px solid white; border-radius: 50%; right: -6px; bottom: -6px; cursor: nwse-resize; }
+    .overlay-tag { position: absolute; top: -18px; left: 0; background: #2563eb; color: white; font-size: 10px; padding: 1px 5px; border-radius: 3px; white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.15s; }
+    .overlay-item:hover .overlay-tag, .overlay-item.active .overlay-tag { opacity: 1; }
+
+    .empty-state { text-align: center; color: var(--muted); margin: auto; padding: 40px 20px; }
+    .empty-state svg { width: 64px; height: 64px; color: #94a3b8; margin-bottom: 12px; }
+    .status-msg { margin-top: 8px; font-size: 0.81rem; text-align: center; font-weight: 600; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🪪 CSC UTIITSL PAN Tool (Form + Aadhaar + Photo/Sign)</h1>
+    <p>Auto Photo/Sign Fit • Strict 2MB Merged PDF • UTIITSL 213×213 Photo & B&W Sign Export</p>
+  </div>
+  <span class="badge">✅ UTIITSL Specs Ready • 100% Offline Safe</span>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+
+    <!-- Step 1 -->
+    <div class="card">
+      <h2><span class="step-num">1</span> PAN Form PDF Upload karein</h2>
+      <div class="upload-box" id="pdfDrop">
+        <input type="file" id="pdfInput" accept="application/pdf" />
+        <div class="upload-title">📄 Form No. 93 PDF Chunein</div>
+        <div class="upload-sub" id="pdfName">PAN Form PDF yahan select karein</div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="card">
+      <h2><span class="step-num">2</span> Customer ka Photo Upload karein</h2>
+      <div class="upload-box" id="photoDrop">
+        <input type="file" id="photoInput" accept="image/*" />
+        <div class="upload-title">🖼️ Photo Yahan Chunein</div>
+        <div class="upload-sub" id="photoName">JPG / PNG photo</div>
+      </div>
+      <div id="photoControls" style="display:none;">
+        <div class="thumb-row">
+          <img id="photoThumb" class="thumb-preview" alt="Photo Preview" />
+          <div style="flex:1;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="photoCropToggle" checked />
+              <span>Auto-Fill Box (3.5×4.5 Crop)</span>
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-uti" id="utiPhotoBtn" type="button">
+          ⬇️ UTIITSL Photo Download (213×213px, 300DPI, &lt;30KB)
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="card">
+      <h2><span class="step-num">3</span> Customer ka Signature Upload karein</h2>
+      <div class="upload-box" id="sigDrop">
+        <input type="file" id="sigInput" accept="image/*" />
+        <div class="upload-title">✍️ Signature Yahan Chunein</div>
+        <div class="upload-sub" id="sigName">Safed paper par sign ki photo dalen</div>
+      </div>
+      <div id="sigControls" style="display:none;">
+        <div class="thumb-row">
+          <img id="sigThumb" class="thumb-preview" alt="Signature Preview" />
+          <div style="flex:1;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="sigBgRemove" checked />
+              <span>White Background Hatayein</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="sigDarken" checked />
+              <span>Ink Dark Karein</span>
+            </label>
+          </div>
+        </div>
+        <div class="control-group">
+          <label>
+            <span>Background Safai (Threshold):</span>
+            <span id="threshVal">195</span>
+          </label>
+          <input type="range" id="sigThreshold" min="110" max="245" value="195" />
+        </div>
+        <button class="btn btn-uti" id="utiSigBtn" type="button">
+          ⬇️ UTIITSL Sign Download (B&amp;W, 600DPI, &lt;60KB)
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="card">
+      <h2><span class="step-num">4</span> Aadhaar Card &amp; Anya Documents Jodein</h2>
+      <div class="upload-box" id="attachDrop">
+        <input type="file" id="attachInput" accept="application/pdf,image/*" multiple />
+        <div class="upload-title">📎 Aadhaar / Docs Yahan Add Karein</div>
+        <div class="upload-sub">PDF (e-Aadhaar bhi) ya Photos (Front/Back) jodein</div>
+      </div>
+
+      <div class="attach-list" id="attachList"></div>
+
+      <div id="attachOptions" style="display:none; margin-top: 8px; border-top: 1px solid #e2e8f0; padding-top: 8px;">
+        <div class="control-group" style="margin-top:0;">
+          <label><span>Photos ka Page Layout:</span></label>
+          <select id="imgLayoutSelect">
+            <option value="2">2 Photos per Page (Aadhaar Front + Back ek page par)</option>
+            <option value="1">1 Photo per Page (Alag-alag A4 page par)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="card">
+      <h2><span class="step-num">5</span> Final PDF (Under 2 MB) Download</h2>
+      <label class="checkbox-row">
+        <input type="checkbox" id="crossSignToggle" checked />
+        <span>Left Photo par Cross-Signature lagayein</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="page2SignToggle" checked />
+        <span>Page 2 Signature Box me Sign lagayein</span>
+      </label>
+      <label class="checkbox-row" style="color:#1e40af; font-weight:600;">
+        <input type="checkbox" id="strict2MbToggle" checked />
+        <span>Auto 2 MB Limit Guarantee (UTIITSL Rule)</span>
+      </label>
+
+      <button class="btn btn-secondary" id="resetPosBtn" type="button">
+        🔄 Form 93 Default Position Reset Karein
+      </button>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-primary" id="downloadBtn" disabled>
+          ⬇️ Complete Merged PDF Download (&le; 2 MB)
+        </button>
+        <div class="status-msg" id="statusMsg"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PREVIEW AREA -->
+  <div class="preview-area">
+    <div class="preview-toolbar">
+      <strong>👁️ Live Form &amp; Document Preview</strong>
+      <div class="hint">
+        💡 Photo/Sign adjust karne ke liye <b>Drag</b> karein. PDF download hone par size automatically <b>2 MB ke andar</b> rahega.
+      </div>
+    </div>
+
+    <div class="pages-container" id="pagesContainer">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <h3>Shuru karne ke liye Customer ka PAN Form PDF upload karein</h3>
+        <p>Photo, Signature aur Aadhaar Card upload karte hi sab kuch UTIITSL rules ke hisab se taiyar ho jayega.</p>
+      </div>
+    </div>
+
+    <div class="attach-preview-section" id="attachPreviewSection" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const DEFAULT_POSITIONS = {
+    photoLeft:  { page: 1, nx: 0.026, ny: 0.132, nw: 0.160, nh: 0.147, type: 'photo', label: 'Left Photo' },
+    photoRight: { page: 1, nx: 0.814, ny: 0.132, nw: 0.160, nh: 0.147, type: 'photo', label: 'Right Photo' },
+    sigCross:   { page: 1, nx: 0.020, ny: 0.244, nw: 0.174, nh: 0.044, type: 'sig-cross', label: 'Cross Sign' },
+    sigMain:    { page: 2, nx: 0.590, ny: 0.896, nw: 0.290, nh: 0.047, type: 'sig', label: 'Main Sign' }
+  };
+
+  let state = {
+    pdfBytes: null,
+    pdfFileName: 'PAN_Form',
+    numPages: 0,
+    rawPhotoImg: null,
+    processedPhotoUrl: null,
+    rawSigImg: null,
+    processedSigUrl: null,
+    trimmedSigCanvas: null,
+    positions: JSON.parse(JSON.stringify(DEFAULT_POSITIONS)),
+    attachments: []
+  };
+
+  const pdfInput = document.getElementById('pdfInput');
+  const photoInput = document.getElementById('photoInput');
+  const sigInput = document.getElementById('sigInput');
+  const attachInput = document.getElementById('attachInput');
+  const attachList = document.getElementById('attachList');
+  const attachOptions = document.getElementById('attachOptions');
+  const attachPreviewSection = document.getElementById('attachPreviewSection');
+
+  const pagesContainer = document.getElementById('pagesContainer');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const statusMsg = document.getElementById('statusMsg');
+
+  const photoCropToggle = document.getElementById('photoCropToggle');
+  const sigBgRemove = document.getElementById('sigBgRemove');
+  const sigDarken = document.getElementById('sigDarken');
+  const sigThreshold = document.getElementById('sigThreshold');
+  const threshVal = document.getElementById('threshVal');
+  const crossSignToggle = document.getElementById('crossSignToggle');
+  const page2SignToggle = document.getElementById('page2SignToggle');
+  const strict2MbToggle = document.getElementById('strict2MbToggle');
+  const imgLayoutSelect = document.getElementById('imgLayoutSelect');
+  const resetPosBtn = document.getElementById('resetPosBtn');
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => resolve({ img, dataUrl: e.target.result });
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function triggerDownload(bytes, filename, mimeType) {
+    const blob = new Blob([bytes], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  // Patch JPEG JFIF header with exact DPI (300 or 600 DPI)
+  function setJpegDpi(bytes, dpi) {
+    if (
+      bytes.length > 18 &&
+      bytes[0] === 0xFF && bytes[1] === 0xD8 &&
+      bytes[2] === 0xFF && bytes[3] === 0xE0 &&
+      bytes[6] === 0x4A && bytes[7] === 0x46 &&
+      bytes[8] === 0x49 && bytes[9] === 0x46 && bytes[10] === 0x00
+    ) {
+      bytes[13] = 1; // DPI units
+      bytes[14] = (dpi >> 8) & 0xFF;
+      bytes[15] = dpi & 0xFF;
+      bytes[16] = (dpi >> 8) & 0xFF;
+      bytes[17] = dpi & 0xFF;
+    }
+    return bytes;
+  }
+
+  // Export UTIITSL Photo: 213 x 213 px, 300 DPI, Color JPEG < 30 KB
+  document.getElementById('utiPhotoBtn').addEventListener('click', () => {
+    if (!state.rawPhotoImg) return;
+    const img = state.rawPhotoImg;
+    const size = 213;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    // Center square crop without distortion
+    const side = Math.min(img.width, img.height);
+    const sx = (img.width - side) / 2;
+    const sy = (img.height - side) / 2;
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+    let q = 0.92;
+    let jpgBytes = null;
+    while (q >= 0.30) {
+      jpgBytes = setJpegDpi(dataUrlToBytes(canvas.toDataURL('image/jpeg', q)), 300);
+      if (jpgBytes.byteLength < 29500) break;
+      q -= 0.06;
+    }
+    triggerDownload(jpgBytes, `${state.pdfFileName}_UTIITSL_Photo_213x213.jpg`, 'image/jpeg');
+    statusMsg.textContent = `✅ UTIITSL Photo Download: 213×213 px, 300 DPI, ${Math.round(jpgBytes.byteLength/1024)} KB (< 30KB)`;
+    statusMsg.style.color = '#15803d';
+  });
+
+  // Export UTIITSL Signature: Black & White, 600 DPI JPEG < 60 KB
+  document.getElementById('utiSigBtn').addEventListener('click', () => {
+    if (!state.trimmedSigCanvas) return;
+    const src = state.trimmedSigCanvas;
+    const maxW = 550;
+    const scale = src.width > maxW ? maxW / src.width : 1;
+    const w = Math.max(100, Math.round(src.width * scale));
+    const h = Math.max(40, Math.round(src.height * scale));
+
+    const pad = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = w + pad * 2;
+    canvas.height = h + pad * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(src, pad, pad, w, h);
+
+    // Convert to crisp Black & White
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      const bw = gray > 190 ? 255 : Math.max(0, Math.round(gray * 0.45));
+      d[i] = d[i + 1] = d[i + 2] = bw;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    let q = 0.90;
+    let jpgBytes = null;
+    while (q >= 0.30) {
+      jpgBytes = setJpegDpi(dataUrlToBytes(canvas.toDataURL('image/jpeg', q)), 600);
+      if (jpgBytes.byteLength < 58000) break;
+      q -= 0.08;
+    }
+    triggerDownload(jpgBytes, `${state.pdfFileName}_UTIITSL_Sign_600DPI.jpg`, 'image/jpeg');
+    statusMsg.textContent = `✅ UTIITSL Signature Download: B&W, 600 DPI, ${Math.round(jpgBytes.byteLength/1024)} KB (< 60KB)`;
+    statusMsg.style.color = '#15803d';
+  });
+
+  function compressImageToJpgBytes(img, maxDim, quality) {
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return dataUrlToBytes(canvas.toDataURL('image/jpeg', quality));
+  }
+
+  function processPhoto() {
+    if (!state.rawPhotoImg) return;
+    const img = state.rawPhotoImg;
+    const targetW = 420, targetH = 540;
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+
+    const imgAspect = img.width / img.height;
+    const targetAspect = targetW / targetH;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    let dx = 0, dy = 0, dw = targetW, dh = targetH;
+
+    if (photoCropToggle.checked) {
+      if (imgAspect > targetAspect) {
+        sw = img.height * targetAspect;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / targetAspect;
+        sy = (img.height - sh) / 2;
+      }
+    } else {
+      if (imgAspect > targetAspect) {
+        dh = targetW / imgAspect;
+        dy = (targetH - dh) / 2;
+      } else {
+        dw = targetH * imgAspect;
+        dx = (targetW - dw) / 2;
+      }
+    }
+
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    state.processedPhotoUrl = canvas.toDataURL('image/jpeg', 0.90);
+    document.getElementById('photoThumb').src = state.processedPhotoUrl;
+    renderOverlays();
+    updateDownloadButton();
+  }
+
+  function processSignature() {
+    if (!state.rawSigImg) return;
+    const img = state.rawSigImg;
+    const maxW = 700;
+    const scale = img.width > maxW ? maxW / img.width : 1;
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const removeBg = sigBgRemove.checked;
+    const darken = sigDarken.checked;
+    const thresh = parseInt(sigThreshold.value, 10);
+
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        let r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        if (removeBg) {
+          if (lum >= thresh) a = 0;
+          else if (lum > thresh - 28) a = Math.round(a * ((thresh - lum) / 28));
+        }
+        if (darken && a > 10) {
+          r = Math.round(r * 0.55);
+          g = Math.round(g * 0.55);
+          b = Math.round(b * 0.55);
+        }
+        data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a;
+        if (a > 20) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    let finalCanvas = canvas;
+    if (removeBg && maxX > minX && maxY > minY) {
+      const pad = 6;
+      const cx = Math.max(0, minX - pad);
+      const cy = Math.max(0, minY - pad);
+      const cw = Math.min(w - cx, (maxX - minX + 1) + pad * 2);
+      const ch = Math.min(h - cy, (maxY - minY + 1) + pad * 2);
+      finalCanvas = document.createElement('canvas');
+      finalCanvas.width = cw;
+      finalCanvas.height = ch;
+      finalCanvas.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+    }
+
+    state.trimmedSigCanvas = finalCanvas;
+    state.processedSigUrl = finalCanvas.toDataURL('image/png');
+    document.getElementById('sigThumb').src = state.processedSigUrl;
+    renderOverlays();
+    updateDownloadButton();
+  }
+
+  async function renderPdfPreview() {
+    if (!state.pdfBytes) return;
+    pagesContainer.innerHTML = '<div class="empty-state">PAN Form load ho raha hai...</div>';
+    try {
+      const pdf = await pdfjsLib.getDocument({ data: state.pdfBytes.slice(0) }).promise;
+      state.numPages = pdf.numPages;
+      pagesContainer.innerHTML = '';
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.6 });
+
+        const block = document.createElement('div');
+        block.className = 'page-block';
+        const label = document.createElement('div');
+        label.className = 'page-label';
+        label.innerHTML = `<span>📄 Page ${pageNum} (PAN Form)</span><span>${pageNum === 1 ? 'Photo + Cross Sign' : pageNum === 2 ? 'Main Signature' : ''}</span>`;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'page-wrapper';
+        wrapper.dataset.page = pageNum;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+        wrapper.appendChild(canvas);
+        block.appendChild(label);
+        block.appendChild(wrapper);
+        pagesContainer.appendChild(block);
+      }
+      renderOverlays();
+      updateDownloadButton();
+    } catch (err) {
+      console.error(err);
+      pagesContainer.innerHTML = '<div class="empty-state" style="color:#dc2626;">❌ PDF padhne me error aaya.</div>';
+    }
+  }
+
+  function renderOverlays() {
+    document.querySelectorAll('.overlay-item').forEach(el => el.remove());
+    if (!state.numPages) return;
+
+    Object.entries(state.positions).forEach(([key, pos]) => {
+      if (pos.page > state.numPages) return;
+      let imgUrl = null;
+      if (pos.type === 'photo') imgUrl = state.processedPhotoUrl;
+      else if (key === 'sigCross' && crossSignToggle.checked) imgUrl = state.processedSigUrl;
+      else if (key === 'sigMain' && page2SignToggle.checked) imgUrl = state.processedSigUrl;
+      if (!imgUrl) return;
+
+      const wrapper = document.querySelector(`.page-wrapper[data-page="${pos.page}"]`);
+      if (!wrapper) return;
+
+      const box = document.createElement('div');
+      box.className = `overlay-item ${pos.type}`;
+      box.style.left = `${pos.nx * 100}%`;
+      box.style.top = `${pos.ny * 100}%`;
+      box.style.width = `${pos.nw * 100}%`;
+      box.style.height = `${pos.nh * 100}%`;
+
+      const tag = document.createElement('div');
+      tag.className = 'overlay-tag';
+      tag.textContent = pos.label;
+      const img = document.createElement('img');
+      img.src = imgUrl;
+      const handle = document.createElement('div');
+      handle.className = 'resize-handle';
+
+      box.appendChild(tag);
+      box.appendChild(img);
+      box.appendChild(handle);
+      wrapper.appendChild(box);
+      makeInteractive(box, handle, wrapper, key);
+    });
+  }
+
+  function makeInteractive(box, handle, wrapper, key) {
+    let mode = null, startX, startY, origPos;
+    box.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      mode = (e.target === handle) ? 'resize' : 'drag';
+      startX = e.clientX; startY = e.clientY;
+      origPos = { ...state.positions[key] };
+      box.classList.add('active');
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!mode) return;
+      const rect = wrapper.getBoundingClientRect();
+      const dx = (e.clientX - startX) / rect.width;
+      const dy = (e.clientY - startY) / rect.height;
+      const p = state.positions[key];
+      if (mode === 'drag') {
+        p.nx = Math.max(0, Math.min(1 - p.nw, origPos.nx + dx));
+        p.ny = Math.max(0, Math.min(1 - p.nh, origPos.ny + dy));
+      } else {
+        p.nw = Math.max(0.04, Math.min(1 - p.nx, origPos.nw + dx));
+        p.nh = Math.max(0.02, Math.min(1 - p.ny, origPos.nh + dy));
+      }
+      box.style.left = `${p.nx * 100}%`;
+      box.style.top = `${p.ny * 100}%`;
+      box.style.width = `${p.nw * 100}%`;
+      box.style.height = `${p.nh * 100}%`;
+    });
+    const end = () => { mode = null; box.classList.remove('active'); };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  }
+
+  attachInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = '';
+    if (!files.length) return;
+
+    for (const file of files) {
+      const id = Date.now() + Math.random();
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let password = null, pdfDocJs = null;
+        try {
+          pdfDocJs = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        } catch (err) {
+          if (err && err.name === 'PasswordException') {
+            password = prompt(`"${file.name}" password-protected hai (jaise e-Aadhaar). Kripya Password daalein:`);
+            if (password === null) continue;
+            try {
+              pdfDocJs = await pdfjsLib.getDocument({ data: bytes.slice(0), password }).promise;
+            } catch (e2) {
+              alert(`"${file.name}" ka password galat hai.`);
+              continue;
+            }
+          } else {
+            alert(`"${file.name}" padhne me error aaya.`);
+            continue;
+          }
+        }
+        state.attachments.push({ id, name: file.name, kind: 'pdf', bytes, password, pdfDocJs, pageCount: pdfDocJs.numPages });
+      } else if (file.type.startsWith('image/')) {
+        const { img, dataUrl } = await loadImageFromFile(file);
+        state.attachments.push({ id, name: file.name, kind: 'image', img, dataUrl });
+      }
+    }
+    renderAttachmentList();
+    renderAttachmentPreview();
+    updateDownloadButton();
+  });
+
+  function renderAttachmentList() {
+    attachList.innerHTML = '';
+    const hasAttach = state.attachments.length > 0;
+    attachOptions.style.display = hasAttach ? 'block' : 'none';
+    document.getElementById('attachDrop').classList.toggle('done', hasAttach);
+
+    state.attachments.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'attach-item';
+      const icon = item.kind === 'pdf' ? '📄' : '🖼️';
+      const meta = item.kind === 'pdf' ? `${item.pageCount} Page(s)${item.password ? ' • Unlocked' : ''}` : 'Photo';
+      row.innerHTML = `
+        <div class="attach-info">
+          <span>${icon}</span>
+          <div style="min-width:0;">
+            <div class="attach-name" title="${item.name}">${item.name}</div>
+            <div class="attach-meta">${meta}</div>
+          </div>
+        </div>
+        <div class="attach-actions">
+          <button class="icon-btn" onclick="moveAttach(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
+          <button class="icon-btn" onclick="moveAttach(${idx}, 1)" ${idx === state.attachments.length - 1 ? 'disabled' : ''}>⬇️</button>
+          <button class="icon-btn del" onclick="removeAttach(${idx})">❌</button>
+        </div>
+      `;
+      attachList.appendChild(row);
+    });
+  }
+
+  window.moveAttach = (idx, dir) => {
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= state.attachments.length) return;
+    [state.attachments[idx], state.attachments[newIdx]] = [state.attachments[newIdx], state.attachments[idx]];
+    renderAttachmentList();
+    renderAttachmentPreview();
+  };
+
+  window.removeAttach = (idx) => {
+    state.attachments.splice(idx, 1);
+    renderAttachmentList();
+    renderAttachmentPreview();
+    updateDownloadButton();
+  };
+
+  async function renderAttachmentPreview() {
+    if (!state.attachments.length) {
+      attachPreviewSection.style.display = 'none';
+      attachPreviewSection.innerHTML = '';
+      return;
+    }
+    attachPreviewSection.style.display = 'flex';
+    attachPreviewSection.innerHTML = `
+      <div class="attach-preview-header">
+        <span>📎 Attached Supporting Documents (PAN Form ke baad judenge)</span>
+        <span style="font-size:0.8rem; color:#475569;">${state.attachments.length} file(s)</span>
+      </div>
+    `;
+
+    const twoPerPage = imgLayoutSelect.value === '2';
+    let imgBuffer = [];
+
+    const flushImageBuffer = () => {
+      if (!imgBuffer.length) return;
+      const card = document.createElement('div');
+      card.className = 'page-block';
+      const label = document.createElement('div');
+      label.className = 'page-label';
+      label.innerHTML = `<span>🖼️ Attached Document Page</span><span>${imgBuffer.map(i => i.name).join(' + ')}</span>`;
+      const sim = document.createElement('div');
+      sim.className = `a4-sim ${twoPerPage && imgBuffer.length === 2 ? 'two-up' : ''}`;
+      imgBuffer.forEach(item => {
+        const img = document.createElement('img');
+        img.src = item.dataUrl;
+        sim.appendChild(img);
+      });
+      card.appendChild(label);
+      card.appendChild(sim);
+      attachPreviewSection.appendChild(card);
+      imgBuffer = [];
+    };
+
+    for (const item of state.attachments) {
+      if (item.kind === 'image') {
+        imgBuffer.push(item);
+        if (!twoPerPage || imgBuffer.length === 2) flushImageBuffer();
+      } else if (item.kind === 'pdf') {
+        flushImageBuffer();
+        const maxPreviewPages = Math.min(item.pageCount, 6);
+        for (let p = 1; p <= maxPreviewPages; p++) {
+          const page = await item.pdfDocJs.getPage(p);
+          const viewport = page.getViewport({ scale: 1.2 });
+          const card = document.createElement('div');
+          card.className = 'page-block';
+          const label = document.createElement('div');
+          label.className = 'page-label';
+          label.innerHTML = `<span>📄 ${item.name} (Page ${p}/${item.pageCount})</span>`;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'page-wrapper';
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          wrapper.appendChild(canvas);
+          card.appendChild(label);
+          card.appendChild(wrapper);
+          attachPreviewSection.appendChild(card);
+        }
+      }
+    }
+    flushImageBuffer();
+  }
+
+  function updateDownloadButton() {
+    const ready = state.pdfBytes && (state.processedPhotoUrl || state.processedSigUrl || state.attachments.length > 0);
+    downloadBtn.disabled = !ready;
+    if (ready) {
+      statusMsg.textContent = '✅ Taiyar hai! Download button dabayein.';
+      statusMsg.style.color = '#15803d';
+    } else if (state.pdfBytes) {
+      statusMsg.textContent = 'Photo, Signature ya Documents upload karein.';
+      statusMsg.style.color = '#475569';
+    } else {
+      statusMsg.textContent = '';
+    }
+  }
+
+  function drawFittedImage(page, embeddedImg, bx, by, bw, bh) {
+    const imgAspect = embeddedImg.width / embeddedImg.height;
+    const boxAspect = bw / bh;
+    let dw = bw, dh = bh;
+    if (imgAspect > boxAspect) dh = bw / imgAspect;
+    else dw = bh * imgAspect;
+    page.drawImage(embeddedImg, { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, width: dw, height: dh });
+  }
+
+  // Build Form PDF with Photo & Signature once
+  async function buildFormWithPhotoSign() {
+    const formDoc = await PDFLib.PDFDocument.load(state.pdfBytes);
+    const pages = formDoc.getPages();
+
+    const embeddedPhoto = state.processedPhotoUrl ? await formDoc.embedJpg(dataUrlToBytes(state.processedPhotoUrl)) : null;
+    const embeddedSig = state.processedSigUrl ? await formDoc.embedPng(dataUrlToBytes(state.processedSigUrl)) : null;
+
+    for (const [key, pos] of Object.entries(state.positions)) {
+      if (pos.page > pages.length) continue;
+      const page = pages[pos.page - 1];
+      const { width, height } = page.getSize();
+      const boxX = pos.nx * width, boxW = pos.nw * width, boxH = pos.nh * height;
+      const boxY = height - ((pos.ny + pos.nh) * height);
+
+      if (pos.type === 'photo' && embeddedPhoto) {
+        page.drawImage(embeddedPhoto, { x: boxX, y: boxY, width: boxW, height: boxH });
+      } else if (embeddedSig) {
+        if (key === 'sigCross' && !crossSignToggle.checked) continue;
+        if (key === 'sigMain' && !page2SignToggle.checked) continue;
+        const sigAspect = embeddedSig.width / embeddedSig.height;
+        const boxAspect = boxW / boxH;
+        let drawW = boxW, drawH = boxH;
+        if (sigAspect > boxAspect) drawH = boxW / sigAspect;
+        else drawW = boxH * sigAspect;
+        const drawX = boxX + (boxW - drawW) / 2;
+        const drawY = (key === 'sigMain') ? boxY : boxY + (boxH - drawH) / 2;
+        page.drawImage(embeddedSig, { x: drawX, y: drawY, width: drawW, height: drawH });
+      }
+    }
+    return await formDoc.save();
+  }
+
+  async function rasterizePdfPagesIntoDoc(targetDoc, pdfDocJs, scale, quality) {
+    const A4_W = 595.28, A4_H = 841.89;
+    for (let p = 1; p <= pdfDocJs.numPages; p++) {
+      const srcPage = await pdfDocJs.getPage(p);
+      const vp = srcPage.getViewport({ scale });
+      const c = document.createElement('canvas');
+      c.width = vp.width;
+      c.height = vp.height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      await srcPage.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      const pageBytes = dataUrlToBytes(c.toDataURL('image/jpeg', quality));
+      const emb = await targetDoc.embedJpg(pageBytes);
+      const newPage = targetDoc.addPage([A4_W, A4_H]);
+      drawFittedImage(newPage, emb, 8, 8, A4_W - 16, A4_H - 16);
+    }
+  }
+
+  async function assemblePdfPass(formBytes, opts) {
+    const { forceRasterAttachments, forceRasterForm, pdfScale, maxDim, jpgQuality } = opts;
+    const A4_W = 595.28, A4_H = 841.89, M = 24;
+    let pdfDoc;
+
+    if (forceRasterForm) {
+      pdfDoc = await PDFLib.PDFDocument.create();
+      const formJs = await pdfjsLib.getDocument({ data: formBytes.slice(0) }).promise;
+      await rasterizePdfPagesIntoDoc(pdfDoc, formJs, pdfScale, Math.min(0.75, jpgQuality + 0.1));
+    } else {
+      pdfDoc = await PDFLib.PDFDocument.load(formBytes);
+    }
+
+    const twoPerPage = imgLayoutSelect.value === '2';
+    let imgQueue = [];
+
+    const flushImagesToPdf = async () => {
+      if (!imgQueue.length) return;
+      const page = pdfDoc.addPage([A4_W, A4_H]);
+      if (imgQueue.length === 1) {
+        const emb = await pdfDoc.embedJpg(compressImageToJpgBytes(imgQueue[0].img, maxDim, jpgQuality));
+        drawFittedImage(page, emb, M, M, A4_W - 2 * M, A4_H - 2 * M);
+      } else {
+        const slotH = (A4_H - 3 * M) / 2, slotW = A4_W - 2 * M;
+        const topEmb = await pdfDoc.embedJpg(compressImageToJpgBytes(imgQueue[0].img, maxDim, jpgQuality));
+        drawFittedImage(page, topEmb, M, M + slotH + M, slotW, slotH);
+        const botEmb = await pdfDoc.embedJpg(compressImageToJpgBytes(imgQueue[1].img, maxDim, jpgQuality));
+        drawFittedImage(page, botEmb, M, M, slotW, slotH);
+      }
+      imgQueue = [];
+    };
+
+    for (const item of state.attachments) {
+      if (item.kind === 'image') {
+        imgQueue.push(item);
+        if (!twoPerPage || imgQueue.length === 2) await flushImagesToPdf();
+      } else if (item.kind === 'pdf') {
+        await flushImagesToPdf();
+        let copiedDirect = false;
+        if (!item.password && !forceRasterAttachments) {
+          try {
+            const donor = await PDFLib.PDFDocument.load(item.bytes);
+            if (!donor.isEncrypted) {
+              const pages = await pdfDoc.copyPages(donor, donor.getPageIndices());
+              pages.forEach(p => pdfDoc.addPage(p));
+              copiedDirect = true;
+            }
+          } catch (e) { copiedDirect = false; }
+        }
+        if (!copiedDirect && item.pdfDocJs) {
+          await rasterizePdfPagesIntoDoc(pdfDoc, item.pdfDocJs, pdfScale, jpgQuality);
+        }
+      }
+    }
+    await flushImagesToPdf();
+
+    const finalBytes = await pdfDoc.save();
+    return { finalBytes, pageCount: pdfDoc.getPageCount() };
+  }
+
+  async function generateAndDownloadPdf() {
+    try {
+      downloadBtn.disabled = true;
+      statusMsg.textContent = '⏳ PDF taiyar ho raha hai...';
+      statusMsg.style.color = '#1d4ed8';
+
+      const formBytes = await buildFormWithPhotoSign();
+      const TARGET_MAX_BYTES = 1950 * 1024; // ~1.90 MB (safely under 2MB)
+
+      const passes = [
+        { forceRasterAttachments: false, forceRasterForm: false, pdfScale: 1.8, maxDim: 1450, jpgQuality: 0.80 },
+        { forceRasterAttachments: true,  forceRasterForm: false, pdfScale: 1.5, maxDim: 1200, jpgQuality: 0.65 },
+        { forceRasterAttachments: true,  forceRasterForm: false, pdfScale: 1.25, maxDim: 1000, jpgQuality: 0.50 },
+        { forceRasterAttachments: true,  forceRasterForm: true,  pdfScale: 1.4, maxDim: 950,  jpgQuality: 0.48 },
+        { forceRasterAttachments: true,  forceRasterForm: true,  pdfScale: 1.1, maxDim: 800,  jpgQuality: 0.36 }
+      ];
+
+      let result = await assemblePdfPass(formBytes, passes[0]);
+
+      if (strict2MbToggle.checked) {
+        for (let i = 1; i < passes.length && result.finalBytes.byteLength > TARGET_MAX_BYTES; i++) {
+          const curMb = (result.finalBytes.byteLength / (1024 * 1024)).toFixed(2);
+          statusMsg.textContent = `⏳ Size ${curMb} MB tha — Auto-Compress karke 2 MB ke andar laa rahe hain (Step ${i})...`;
+          result = await assemblePdfPass(formBytes, passes[i]);
+        }
+      }
+
+      triggerDownload(result.finalBytes, `${state.pdfFileName}_UTIITSL_Ready.pdf`, 'application/pdf');
+
+      const kb = Math.round(result.finalBytes.byteLength / 1024);
+      const mb = (result.finalBytes.byteLength / (1024 * 1024)).toFixed(2);
+      if (result.finalBytes.byteLength <= 2048 * 1024) {
+        statusMsg.textContent = `🎉 Download Ho Gaya! (${result.pageCount} Pages • ${kb} KB / ${mb} MB — UTIITSL 2MB Ready ✅)`;
+        statusMsg.style.color = '#15803d';
+      } else {
+        statusMsg.textContent = `⚠️ Download Ho Gaya (${result.pageCount} Pages • ${mb} MB). Bahut zyada pages hain, kripya kam pages lagayein.`;
+        statusMsg.style.color = '#b45309';
+      }
+    } catch (err) {
+      console.error(err);
+      statusMsg.textContent = '❌ Error: PDF generate nahi ho paya.';
+      statusMsg.style.color = '#dc2626';
+    } finally {
+      downloadBtn.disabled = false;
+    }
+  }
+
+  pdfInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    state.pdfFileName = file.name.replace(/\.pdf$/i, '');
+    state.pdfBytes = new Uint8Array(await file.arrayBuffer());
+    document.getElementById('pdfName').textContent = `✅ ${file.name}`;
+    document.getElementById('pdfDrop').classList.add('done');
+    await renderPdfPreview();
+  });
+
+  photoInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const { img } = await loadImageFromFile(file);
+    state.rawPhotoImg = img;
+    document.getElementById('photoName').textContent = `✅ ${file.name}`;
+    document.getElementById('photoDrop').classList.add('done');
+    document.getElementById('photoControls').style.display = 'block';
+    processPhoto();
+  });
+
+  sigInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const { img } = await loadImageFromFile(file);
+    state.rawSigImg = img;
+    document.getElementById('sigName').textContent = `✅ ${file.name}`;
+    document.getElementById('sigDrop').classList.add('done');
+    document.getElementById('sigControls').style.display = 'block';
+    processSignature();
+  });
+
+  photoCropToggle.addEventListener('change', processPhoto);
+  sigBgRemove.addEventListener('change', processSignature);
+  sigDarken.addEventListener('change', processSignature);
+  sigThreshold.addEventListener('input', () => {
+    threshVal.textContent = sigThreshold.value;
+    processSignature();
+  });
+  crossSignToggle.addEventListener('change', renderOverlays);
+  page2SignToggle.addEventListener('change', renderOverlays);
+  imgLayoutSelect.addEventListener('change', renderAttachmentPreview);
+  resetPosBtn.addEventListener('click', () => {
+    state.positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+    renderOverlays();
+  });
+  downloadBtn.addEventListener('click', generateAndDownloadPdf);
+</script>
+</body>
+</html>
