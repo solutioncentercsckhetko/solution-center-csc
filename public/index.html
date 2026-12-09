@@ -106,6 +106,13 @@
     .btn-account { background: #f97316; }
     .btn-rate { background: #0d9488; }
     .btn-share { background: #2563eb; }
+    .btn-admin {
+      color: #e2e8f0; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.28); text-decoration: none;
+      padding: 7px 11px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px; transition: background .18s ease, color .18s ease;
+    }
+    .btn-admin:hover { color:#fff; background:rgba(255,255,255,0.18); }
 
     .trust-strip {
       max-width: 1000px;
@@ -172,19 +179,32 @@
       padding: 8px;
       border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
     .tab-btn {
-      border: none;
+      border: 1px solid transparent;
       background: transparent;
-      padding: 11px 8px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.9rem;
+      padding: 12px 10px;
+      border-radius: 9px;
+      font-weight: 750;
+      font-size: 0.92rem;
       color: var(--muted);
       cursor: pointer;
+      text-align: left;
+      transition: background .18s ease, color .18s ease, border-color .18s ease;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-btn:hover { background:#f1f5f9; }
+    .tab-btn.active { background: var(--primary); color: #fff; box-shadow:0 3px 10px rgba(15,61,122,.16); }
+    .tab-btn small { display:block; margin-top:3px; font-size:.72rem; font-weight:500; opacity:.86; }
+    .journey-hint {
+      display:flex; align-items:flex-start; gap:10px; margin:0 0 16px; padding:11px 14px;
+      border:1px solid #bfdbfe; border-left:4px solid #2563eb; border-radius:10px;
+      background:linear-gradient(110deg,#eff6ff,#fff); color:#334155; font-size:.84rem;
+    }
+    .journey-hint strong { display:block; color:var(--primary); margin-bottom:2px; }
+    .journey-icon { font-size:1.2rem; line-height:1.2; }
+    .tab-panel.active .card { animation: panel-in .2s ease-out; }
+    @keyframes panel-in { from { opacity:.75; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
 
     .card {
       background: var(--card);
@@ -242,7 +262,8 @@
       cursor: pointer;
     }
     .upload-box input { margin-top: 8px; border: none; background: transparent; }
-    .file-list { margin-top: 8px; font-size: 0.84rem; color: var(--primary); font-weight: 600; }
+    .file-list { margin-top: 8px; font-size: 0.84rem; color: var(--primary); font-weight: 600; overflow-wrap:anywhere; }
+    .file-list.file-error { color:#b91c1c; }
 
     .service-grid {
       display: grid;
@@ -571,6 +592,7 @@
         <button class="btn-share" onclick="shareWebsite()">📤 Share</button>
         <button class="btn-rate" onclick="openRateCardModal()">📋 Rate List</button>
         <button class="btn-account" onclick="openAuthModal()" id="topAuthBtn">👤 Login / Signup</button>
+        <a class="btn-admin" href="/admin.html" aria-label="Admin login kholen" title="Admin dashboard login">🔐 Admin</a>
       </div>
     </div>
   </header>
@@ -590,9 +612,13 @@
 
   <main class="container">
     <div class="tabs">
-      <button class="tab-btn active" id="printTabBtn" onclick="switchTab('print', this)">🖨️ Online Print Bhejein</button>
-      <button class="tab-btn" id="serviceTabBtn" onclick="switchTab('service', this)">🏛️ CSC Seva &amp; Online Form</button>
-      <button class="tab-btn" id="trackTabBtn" onclick="switchTab('track', this)">🔍 Status, PDF &amp; Bill</button>
+      <button class="tab-btn active" id="printTabBtn" aria-controls="tab-print" onclick="switchTab('print', this)">🖨️ Print / Document<small>PDF, photo ya file bhejein</small></button>
+      <button class="tab-btn" id="serviceTabBtn" aria-controls="tab-service" onclick="switchTab('service', this)">🏛️ CSC Seva / Form<small>Service chunein, details bharein</small></button>
+      <button class="tab-btn" id="trackTabBtn" aria-controls="tab-track" onclick="switchTab('track', this)">🔍 Order Status<small>Token, PDF aur bill dekhein</small></button>
+    </div>
+    <div class="journey-hint" id="journeyHint" aria-live="polite">
+      <span class="journey-icon" id="journeyIcon">👋</span>
+      <div><strong id="journeyTitle">Yahan se shuru karein</strong><span id="journeyText">Print ke liye file chunein, page/copy batayein aur apna mobile number bharein. Order bhejne ke liye login zaroori nahi hai.</span></div>
     </div>
 
     <!-- PRINT TAB -->
@@ -697,6 +723,7 @@
               </label>
               <input type="text" id="printUtr" placeholder="Pay karne ke baad 12-digit UTR / Ref No. daalein (optional)" />
             </div>
+            <p style="font-size:0.76rem; color:#166534; margin-top:5px;">UPI advance dena optional hai. Order bhejne ke liye payment zaroori nahi; final bill kaam ke baad confirm hoga.</p>
           </div>
 
           <button type="submit" class="btn-submit" id="printSubmitBtn">✅ Print Order Bhejein</button>
@@ -844,6 +871,7 @@
               </label>
               <input type="text" id="svcUtr" placeholder="Payment kiya ho toh UTR / Ref No. daalein (optional)" />
             </div>
+            <p style="font-size:0.76rem; color:#166534; margin-top:5px;">UPI advance dena optional hai. Order bhejne ke liye payment zaroori nahi; sarkari fee ya final charge badal sakta hai.</p>
           </div>
 
           <button type="submit" class="btn-submit" id="svcSubmitBtn">🚀 CSC Seva Form Submit Karein</button>
@@ -969,7 +997,11 @@
       <h2 style="color:var(--green);">Request Safaltapoorvak Bhej Di Gayi!</h2>
       <p style="font-size:0.9rem; color:var(--muted); margin-top:4px;">Solution Center par aapki file aur poora form pahunch gaya hai.</p>
       <div class="token-big" id="modalToken">SC-1001</div>
-      <p style="font-size:0.84rem;">Kaam poora hone par Status Check mein aapka <strong>Completed PDF</strong> aur <strong>Official Bill</strong> wahin mil jayega.</p>
+      <p style="font-size:0.84rem;">Apna token sambhal kar rakhein. Isi se baad mein status, PDF aur bill dekh sakte hain.</p>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-mini btn-mini-blue" style="flex:1; justify-content:center; padding:9px;" onclick="copySuccessToken()">📋 Token Copy</button>
+        <button type="button" class="btn-mini btn-mini-green" style="flex:1; justify-content:center; padding:9px;" onclick="trackSuccessToken()">🔍 Status Check</button>
+      </div>
       <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
         <a id="modalWaLink" target="_blank" class="btn-wa" style="justify-content:center;">💬 WhatsApp par Confirmation Bhejein</a>
         <a target="_blank" rel="noopener noreferrer" href="https://share.google/tcmuat7EXgi0LtmVS" class="btn-map" style="justify-content:center;">📍 Google Map par Shop Location Dekhein</a>
@@ -1095,6 +1127,24 @@
       } else {
         prompt('UPI ID copy karein:', UPI_ID);
       }
+    }
+
+    function copySuccessToken() {
+      const token = document.getElementById('modalToken').textContent.trim();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(token).then(() => alert(`Token ${token} copy ho gaya.`)).catch(() => prompt('Apna token copy karein:', token));
+      } else {
+        prompt('Apna token copy karein:', token);
+      }
+    }
+
+    function trackSuccessToken() {
+      const token = document.getElementById('modalToken').textContent.trim();
+      document.getElementById('successModal').classList.remove('show');
+      switchTab('track', document.getElementById('trackTabBtn'));
+      document.getElementById('trackInput').value = token;
+      trackOrder();
+      document.getElementById('trackResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function renderQrBox(elId, uri, size) {
@@ -1368,6 +1418,17 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
+      const guidance = {
+        print: ['🖨️', 'Print order kaise bhejein?', 'File chunein, print type aur pages/copies batayein, phir naam aur mobile number ke saath bhejein. Login zaroori nahi hai.'],
+        service: ['🏛️', 'CSC seva ka order kaise dein?', 'Pehle apni seva aur uska dikhaya gaya rate dekhein. Phir maangi gayi details bharein aur zaroori documents upload karein.'],
+        track: ['🔍', 'Apna order kaise dekhein?', 'Order bhejne ke baad mila token number, ya order mein diya mobile/email daalein. Ready hone par PDF aur bill yahin dikhenge.']
+      };
+      const tip = guidance[name];
+      if (tip) {
+        document.getElementById('journeyIcon').textContent = tip[0];
+        document.getElementById('journeyTitle').textContent = tip[1];
+        document.getElementById('journeyText').textContent = tip[2];
+      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1393,10 +1454,15 @@
     });
 
     function showSelectedFiles(inputId, listId) {
-      const files = Array.from(document.getElementById(inputId).files || []);
-      document.getElementById(listId).textContent = files.length
-        ? `${files.length} file chuni gayi: ` + files.map(f => f.name).join(', ')
-        : '';
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+      const files = Array.from(input.files || []);
+      const tooMany = files.length > 5;
+      list.classList.toggle('file-error', tooMany);
+      input.setAttribute('aria-invalid', tooMany ? 'true' : 'false');
+      list.textContent = tooMany
+        ? `Max 5 files select karein. Abhi ${files.length} files chuni hain.`
+        : files.length ? `${files.length} file chuni gayi: ` + files.map(f => f.name).join(', ') : '';
     }
     document.getElementById('printFiles').addEventListener('change', () => showSelectedFiles('printFiles', 'printFileList'));
     document.getElementById('svcFiles').addEventListener('change', () => showSelectedFiles('svcFiles', 'svcFileList'));
@@ -1431,6 +1497,7 @@
       const btn = document.getElementById('printSubmitBtn');
       const files = document.getElementById('printFiles').files;
       if (!files.length) return alert('Kripya kam se kam ek file chunein!');
+      if (files.length > 5) return alert('Ek order mein adhiktam 5 files bhej sakte hain. Kripya files kam karein.');
       btn.disabled = true; btn.textContent = 'File Upload ho rahi hai...';
 
       const cust = getCustomer();
@@ -1469,6 +1536,8 @@
 
     document.getElementById('serviceForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const svcFiles = document.getElementById('svcFiles').files;
+      if (svcFiles.length > 5) return alert('Ek order mein adhiktam 5 files bhej sakte hain. Kripya files kam karein.');
       const btn = document.getElementById('svcSubmitBtn');
       btn.disabled = true; btn.textContent = 'Form & Request Bheji ja rahi hai...';
 
