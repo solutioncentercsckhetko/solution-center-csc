@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>झारखंड राशन कार्ड बुकलेट (Real Layout — Colour Logo on Coloured Paper)</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- JsBarcode & html2pdf (High Resolution) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Noto Sans Devanagari', 'Segoe UI', Tahoma, sans-serif;
+            color: #000;
+            margin: 0;
+        }
+
+        .editor-box {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 25px;
+            margin-top: 20px;
+            margin-bottom: 25px;
+        }
+
+        /* आउटपुट कंटेनर (स्क्रीन पर सेंटर, PDF/प्रिंट में 210mm) */
+        #outputArea {
+            max-width: 1140px;
+            margin: 0 auto 40px auto;
+            padding: 0 12px;
+        }
+
+        .sheet-container {
+            background: #475569;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            overflow-x: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sheet-heading {
+            color: #fff;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            background: rgba(0,0,0,0.4);
+            padding: 8px 16px;
+            border-radius: 6px;
+            width: 100%;
+            max-width: 210mm;
+        }
+
+        /* =========================================================
+           A4 Portrait पेज (210mm x 296mm)
+           ========================================================= */
+        .a4-page {
+            width: 210mm;
+            min-width: 210mm;
+            height: 296mm;
+            background: #ffffff;
+            padding: 11mm 16mm;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .a4-page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .empty-half-spacer {
+            width: 178mm;
+            height: 126mm;
+        }
+
+        /* प्रत्येक हाफ़-शीट (बायाँ + दायाँ पन्ना = 178mm x 126mm) */
+        .sheet-pair {
+            width: 178mm;
+            height: 126mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            position: relative;
+            background: #ffffff;
+        }
+
+        /* मोड़ने की मध्य रेखा (Fold Spine) */
+        .fold-divider {
+            width: 0;
+            border-left: 2px dashed #000;
+            position: relative;
+            z-index: 5;
+            flex-shrink: 0;
+        }
+
+        /* कवर पन्ना (बाहरी बाउंड्री पारदर्शी/सफ़ेद, अंदर असली कार्ड वाला फ्रेम बॉर्डर) */
+        .card-page {
+            width: calc(50% - 1px);
+            height: 100%;
+            background-color: #ffffff;
+            padding: 3.5mm 3.5mm;
+            box-sizing: border-box;
+            color: #000000;
+            font-family: 'Noto Sans Devanagari', 'Arial', sans-serif;
+            position: relative;
+            overflow: hidden;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* असली राशन कार्ड जैसा अंदरूनी फ्रेम बॉर्डर */
+        .real-frame {
+            width: 100%;
+            height: 100%;
+            border: 1.4px solid #000000;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #ffffff;
+        }
+
+        /* पूरी चौड़ाई वाला राशन कार्ड नंबर बैंड (फ्रेम से जुड़ा हुआ — बिल्कुल फोटो जैसा) */
+        .rc-band {
+            width: 100%;
+            border-top: 1.3px solid #000000;
+            border-bottom: 1.3px solid #000000;
+            padding: 3px 2px;
+            font-weight: 700;
+            font-size: 9.8px;
+            text-align: center;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        /* फ्रंट कवर (Photo 1 जैसा) */
+        .front-top {
+            padding: 4mm 2mm 1mm 2mm;
+            text-align: center;
+        }
+        .front-head-title {
+            font-size: 19px;
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 3px;
+        }
+        .front-head-sub {
+            font-size: 9.6px;
+            font-weight: 700;
+        }
+
+        .logo-wrap {
+            text-align: center;
+            margin: 2mm auto 2mm auto;
+        }
+        .card-logo-container {
+            width: 102px;
+            height: 106px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .card-logo-container svg, .card-logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .front-scheme-wrap {
+            text-align: center;
+            padding: 0 2mm 2.5mm 2mm;
+        }
+        .front-act {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        .front-scheme {
+            font-size: 10.6px;
+            font-weight: 800;
+        }
+
+        .front-holder {
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+            padding: 4.5px 2px 2px 2px;
+        }
+        .barcode-wrap {
+            text-align: center;
+            margin-top: auto;
+            padding-bottom: 4.5mm;
+        }
+
+        /* बैक कवर / पारिवारिक सूची (Photo 2 जैसा) */
+        .back-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-align: center;
+            line-height: 1.3;
+            padding: 3.5mm 2mm 2.5mm 2mm;
+        }
+        .family-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9.8px;
+            table-layout: fixed;
+        }
+        .family-table th, .family-table td {
+            border: 1px solid #000000;
+            padding: 2.5px 2px;
+            text-align: center;
+            line-height: 1.15;
+            overflow: hidden;
+        }
+        .family-table th {
+            font-weight: 800;
+            border-top: none;
+        }
+        .family-table th:first-child,
+        .family-table td:first-child {
+            border-left: none;
+        }
+        .family-table th:last-child,
+        .family-table td:last-child {
+            border-right: none;
+        }
+        .family-table td.full-row {
+            text-align: left;
+            padding: 3px 5px;
+            font-weight: 700;
+            font-size: 10px;
+            border-left: none;
+            border-right: none;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 8.6px;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-top: auto;
+            padding: 2mm 2mm 3mm 2mm;
+        }
+
+        /* विवरण पृष्ठ (Page 2) */
+        .details-body {
+            padding: 2.5mm 3mm;
+            font-size: 10.2px;
+            line-height: 1.32;
+        }
+        .details-body .bold-item {
+            font-weight: 800;
+            font-size: 10.8px;
+            margin-top: 3.5px;
+        }
+        .sub-instruction {
+            font-size: 8.8px;
+            line-height: 1.22;
+            margin: 2px 0 3.5px 8px;
+            text-align: justify;
+        }
+        .address-sub, .dealer-sub {
+            margin-left: 12px;
+            font-size: 10.2px;
+        }
+        .bottom-signs {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.6px;
+            font-weight: 700;
+            margin-top: auto;
+            padding: 0 3mm 3mm 3mm;
+        }
+
+        /* नियम व सूचनाएँ (Page 7) */
+        .rules-title {
+            border-top: none;
+            font-size: 11.2px;
+            font-weight: 800;
+            padding: 4px 2px;
+        }
+        .rules-list {
+            font-size: 8.8px;
+            line-height: 1.24;
+            padding: 2mm 3mm 2mm 3mm;
+            margin-bottom: 0;
+            list-style: none;
+            text-align: justify;
+        }
+        .rules-list li {
+            margin-bottom: 3px;
+        }
+
+        /* अंदरूनी राशन वितरण पन्ने की स्टाइलिंग (सफ़ेद - पेज 3) */
+        .dist-pair-border {
+            border: 1.4px solid #000;
+            box-sizing: border-box;
+        }
+        .dist-page {
+            width: calc(50% - 1px);
+            height: 100%;
+            background-color: #ffffff;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+            padding: 0;
+        }
+
+        .dist-landscape-box {
+            width: 120mm;
+            height: 82mm;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(90deg);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            box-sizing: border-box;
+            font-family: 'Noto Sans Devanagari', 'Arial', sans-serif;
+        }
+
+        .dist-head-bar {
+            height: 6mm;
+            font-size: 9.5pt;
+            font-weight: 700;
+            margin-bottom: 0.8mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid #000;
+            padding-bottom: 1mm;
+            line-height: 1;
+        }
+        .dist-table {
+            width: 100%;
+            height: 74.5mm;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.2px solid #000;
+            text-align: center;
+            background: #ffffff;
+        }
+        .dist-table th, .dist-table td {
+            border: 1px solid #000;
+            padding: 0 1px;
+            vertical-align: middle;
+            font-size: 8pt;
+            line-height: 1.05;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .dist-table th {
+            font-weight: 700;
+            background: #ffffff;
+            height: 6mm;
+            font-size: 7.8pt;
+        }
+        .dist-table td.month-cell {
+            font-weight: 600;
+            background: #ffffff;
+        }
+        .dist-table tbody tr {
+            height: 5.7mm;
+        }
+
+        .col-month  { width: 13.5mm; }
+        .col-rice   { width: 9mm; }
+        .col-wheat  { width: 8mm; }
+        .col-coarse { width: 14.5mm; }
+        .col-salt   { width: 8mm; }
+        .col-sugar  { width: 8mm; }
+        .col-kero   { width: 15mm; }
+        .col-other  { width: 8.5mm; }
+        .col-sign   { width: 35.5mm; }
+
+        /* ऑटो हिंदी टाइपिंग टूलबार */
+        .typing-tool-bar {
+            background: linear-gradient(135deg, #e3f2fd, #ffffff);
+            border: 1px solid #90caf9;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+        }
+
+        /* html2pdf एक्सपोर्ट के समय बिल्कुल 210mm x 296mm सेंटर में */
+        body.pdf-exporting {
+            background: #fff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 210mm !important;
+        }
+        body.pdf-exporting #outputArea {
+            max-width: 210mm !important;
+            width: 210mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        body.pdf-exporting #printableSection {
+            width: 210mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        body.pdf-exporting .sheet-container {
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+            display: block !important;
+            width: 210mm !important;
+        }
+        body.pdf-exporting .sheet-heading {
+            display: none !important;
+        }
+        body.pdf-exporting .a4-page {
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
+
+        /* ब्राउज़र प्रिंट सेटिंग्स (A4 Portrait) */
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        @media print {
+            html, body {
+                width: 210mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print, nav, .editor-box, .sheet-heading {
+                display: none !important;
+            }
+            #outputArea, #printableSection {
+                width: 210mm !important;
+                max-width: 210mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .sheet-container {
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+                display: block !important;
+                width: 210mm !important;
+            }
+            .a4-page {
+                box-shadow: none !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-primary shadow-sm no-print">
+    <div class="container">
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-book-half me-2"></i>झारखंड राशन कार्ड (असली राशन कार्ड लेआउट — रंगीन पेपर के लिए)
+        </span>
+    </div>
+</nav>
+
+<div class="container no-print">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+
+            <!-- फॉर्म सेक्शन -->
+            <div class="editor-box">
+                <h4 class="text-primary fw-bold text-center mb-3">राशन कार्ड फॉर्म एवं सदस्य सूची</h4>
+
+                <!-- ऑटो हिंदी टूलबार -->
+                <div class="typing-tool-bar d-flex flex-wrap justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-bold text-primary"><i class="bi bi-keyboard-fill me-1"></i> ऑटो इंग्लिश ➔ हिंदी टाइपिंग:</span>
+                        <small class="text-muted d-block">इंग्लिश में लिखें (उदा. <code>suman</code>) और <b>Space</b> दबाएँ, तुरंत हिंदी <b>सुमन</b> बन जाएगा।</small>
+                    </div>
+                    <div class="form-check form-switch mt-2 mt-md-0">
+                        <input class="form-check-input" type="checkbox" id="hindiTypingToggle" checked style="cursor: pointer; width: 45px; height: 22px;">
+                        <label class="form-check-label fw-bold ms-2" for="hindiTypingToggle" id="toggleLabel" style="cursor: pointer;">टाइपिंग चालू (ON)</label>
+                    </div>
+                </div>
+
+                <form id="cardForm" onsubmit="event.preventDefault(); renderAllCards();">
+
+                    <!-- लोगो विकल्प (असली 4-J लोगो डिफ़ॉल्ट + नया लोगो विकल्प + अपलोड) -->
+                    <div class="p-3 my-3 border rounded bg-light border-primary-subtle">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="badge bg-success mb-1 fs-6"><i class="bi bi-patch-check-fill me-1"></i> लोगो विकल्प (Full Colour Logo)</span>
+                                <small class="text-muted d-block">असली कार्ड वाला <b>4-J रंगीन झारखंड लोगो</b> सेट है। कागज़ सफ़ेद रहेगा (ताकि आप कोई भी रंगीन पेपर डाल सकें) और लोगो व कार्ड पूरा साफ़ प्रिंट होगा।</small>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0">
+                                <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="selectBuiltinLogo('classic')">
+                                    असली 4-J लोगो
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="selectBuiltinLogo('circle')">
+                                    नया गोल लोगो
+                                </button>
+                                <label for="logoUploader" class="btn btn-sm btn-primary fw-bold mb-0" style="cursor: pointer;">
+                                    <i class="bi bi-upload me-1"></i> अपना लोगो अपलोड करें
+                                </label>
+                                <input type="file" id="logoUploader" accept="image/*" style="display: none;" onchange="previewLogo(event)">
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3 mt-2 pt-2 border-top">
+                            <span class="small fw-bold text-dark">वर्तमान लोगो (Preview):</span>
+                            <div id="formLogoThumbnail" style="width: 48px; height: 48px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 2px;">
+                            </div>
+                            <span id="logoStatusText" class="badge bg-success">असली झारखंड 4-J लोगो (Colour) एक्टिव</span>
+                        </div>
+                    </div>
+
+                    <!-- मुख्य विवरण -->
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">राशन कार्ड संख्या</label>
+                            <input type="text" class="form-control" id="fRationNo" value="202002011117" required maxlength="15">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">कार्डधारी का नाम (हिंदी) <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fHolderHi" value="देवन्ती देवी" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Cardholder Name (English)</label>
+                            <input type="text" class="form-control" id="fHolderEn" value="DEVANTI DEVI" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">पिता/पति का नाम <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fFatherHusband" value="प्रकाश नायक" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">जिला का नाम <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fDistrict" value="बोकारो" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">प्रखंड / नगर-पालिका <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fBlock" value="पेटरवार" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">गाँव / वार्ड <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fVillage" value="खेतको" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">वितरक (डीलर) का नाम <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fDealerName" value="आशा महिला समिति" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">वितरक का पता <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fDealerAddress" value="खेतको" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">योजना का नाम <span class="badge bg-primary">ऑटो हिंदी</span></label>
+                            <input type="text" class="form-control auto-hindi" id="fScheme" value="पूर्वविक्ताप्राप्त गृहस्थी योजना" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">निर्गत करने की तिथि (Issue Date)</label>
+                            <input type="text" class="form-control" id="fIssueDate" value="15/02/2024">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">बैक कवर शीर्षक (पारिवारिक सूची)</label>
+                            <select class="form-select" id="fBackHeading">
+                                <option value="सामाजिक - आर्थिक एवं जाति जनगणना - २०११<br>के आलोक में पारिवारिक सूची" selected>सामाजिक - आर्थिक एवं जाति जनगणना - २०११</option>
+                                <option value="अपवर्जन / समावेशन मानक<br>के आलोक में पारिवारिक सूची">अपवर्जन / समावेशन मानक</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- पारिवारिक सदस्य तालिका -->
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>पारिवारिक सदस्य विवरण (Family Members)</h5>
+                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="addFamilyRow()">
+                                <i class="bi bi-plus-circle me-1"></i> + सदस्य जोड़ें
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 8%;">क्र.</th>
+                                        <th style="width: 36%;">पूरा नाम (Auto Hindi)</th>
+                                        <th style="width: 18%;">लिंग (Gender)</th>
+                                        <th style="width: 16%;">उम्र (Age)</th>
+                                        <th style="width: 16%;">संबंध (Auto Hindi)</th>
+                                        <th style="width: 6%;">हटाएं</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="familyInputsBody">
+                                    <tr>
+                                        <td class="text-center row-idx">1</td>
+                                        <td><input type="text" class="form-control form-control-sm in-name auto-hindi" value="प्रकाश नायक" required></td>
+                                        <td>
+                                            <select class="form-select form-select-sm in-gender">
+                                                <option value="म.">म.</option>
+                                                <option value="स्त्री">स्त्री</option>
+                                                <option value="पु." selected>पु.</option>
+                                                <option value="अन्य">अन्य</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control form-control-sm in-age" value="45" required></td>
+                                        <td><input type="text" class="form-control form-control-sm in-rel auto-hindi" value="स्वयं" required></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm btn-danger p-1" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-center row-idx">2</td>
+                                        <td><input type="text" class="form-control form-control-sm in-name auto-hindi" value="देवन्ती देवी" required></td>
+                                        <td>
+                                            <select class="form-select form-select-sm in-gender">
+                                                <option value="म." selected>म.</option>
+                                                <option value="स्त्री">स्त्री</option>
+                                                <option value="पु.">पु.</option>
+                                                <option value="अन्य">अन्य</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control form-control-sm in-age" value="40" required></td>
+                                        <td><input type="text" class="form-control form-control-sm in-rel auto-hindi" value="पत्नी" required></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm btn-danger p-1" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-center row-idx">3</td>
+                                        <td><input type="text" class="form-control form-control-sm in-name auto-hindi" value="सोनिया कुमारी" required></td>
+                                        <td>
+                                            <select class="form-select form-select-sm in-gender">
+                                                <option value="म." selected>म.</option>
+                                                <option value="स्त्री">स्त्री</option>
+                                                <option value="पु.">पु.</option>
+                                                <option value="अन्य">अन्य</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control form-control-sm in-age" value="5" required></td>
+                                        <td><input type="text" class="form-control form-control-sm in-rel auto-hindi" value="बेटी" required></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm btn-danger p-1" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mt-2 shadow">
+                        <i class="bi bi-book-half me-2"></i> असली राशन कार्ड (3-पेज A4) तैयार करें
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- आउटपुट कंटेनर -->
+<div id="outputArea" style="display: none;">
+
+    <div class="alert alert-success border-success no-print shadow-sm">
+        <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-2 text-success"></i>असली राशन कार्ड लेआउट तैयार है (रंगीन पेपर पर कलर प्रिंट के लिए)!</h6>
+        <small>पेज बैकग्राउंड सफ़ेद रखा गया है ताकि आप प्रिंटर में गुलाबी/पीला/हरा पेपर डाल सकें — लोगो रंगीन प्रिंट होगा। प्रिंट करते समय <b>Margins: None / Default</b> और <b>Background graphics: ON</b> रखें।</small>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-center gap-3 my-3 no-print">
+        <button class="btn btn-success btn-lg px-4 shadow fw-bold" onclick="downloadHD_PDF(this)">
+            <i class="bi bi-file-earmark-pdf-fill me-2"></i>📥 HD 3-पेज PDF डाउनलोड करें
+        </button>
+        <button class="btn btn-dark btn-lg px-4 shadow fw-bold" onclick="window.print()">
+            <i class="bi bi-printer-fill me-2"></i>🖨️ सीधे प्रिंट करें (A4 Portrait)
+        </button>
+    </div>
+
+    <!-- यह पूरा सेक्शन PDF/प्रिंट में जाएगा (3 A4 पेज) -->
+    <div id="printableSection">
+
+        <!-- =============================================================== -->
+        <!-- A4 पेज 1: कवर (आगे / Front) — केवल 1 कॉपी ऊपर, नीचे खाली      -->
+        <!-- =============================================================== -->
+        <div class="sheet-container">
+            <div class="sheet-heading">
+                📄 पेज 1 [Front / आगे] — शीट 1 (बायाँ: पारिवारिक सूची | दायाँ: मुख्य मुखपृष्ठ)
+            </div>
+            <div class="a4-page a4-page-break" id="a4Page1">
+                <div class="sheet-pair sheet1-slot"></div>
+                <div class="empty-half-spacer"></div>
+            </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- A4 पेज 2: कवर (पीछे / Back) — केवल 1 कॉपी ऊपर, नीचे खाली      -->
+        <!-- =============================================================== -->
+        <div class="sheet-container">
+            <div class="sheet-heading">
+                📄 पेज 2 [Back / पीछे] — शीट 2 (बायाँ: कार्डधारी विवरण | दायाँ: आवश्यक सूचनाएँ)
+            </div>
+            <div class="a4-page a4-page-break" id="a4Page2">
+                <div class="sheet-pair sheet2-slot"></div>
+                <div class="empty-half-spacer"></div>
+            </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- A4 पेज 3: वितरण पन्ने — ऊपर (शीट 3) और नीचे (शीट 4) दोनों     -->
+        <!-- =============================================================== -->
+        <div class="sheet-container">
+            <div class="sheet-heading">
+                📄 पेज 3 [वितरण पन्ने] — ऊपर: शीट 3 (वर्ष 4 + वर्ष 1) | नीचे: शीट 4 (वर्ष 2 + वर्ष 3) — कुल 4 तालिकाएँ
+            </div>
+            <div class="a4-page" id="a4Page3">
+                <div class="sheet-pair dist-pair-border">
+                    <div class="dist-page dist-slot"></div>
+                    <div class="fold-divider"></div>
+                    <div class="dist-page dist-slot"></div>
+                </div>
+                <div class="sheet-pair dist-pair-border">
+                    <div class="dist-page dist-slot"></div>
+                    <div class="fold-divider"></div>
+                    <div class="dist-page dist-slot"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    // ====================================================
+    // असली 4-J झारखंड लोगो SVG (हरा 4-J + नीला अशोक चक्र)
+    // ====================================================
+    function createClassic4JLogoSVG(idx) {
+        let spokes = '';
+        for (let i = 0; i < 24; i++) {
+            const angle = (i * 15) * Math.PI / 180;
+            const x2 = (100 + 23 * Math.cos(angle)).toFixed(2);
+            const y2 = (92 + 23 * Math.sin(angle)).toFixed(2);
+            spokes += `<line x1="100" y1="92" x2="${x2}" y2="${y2}" stroke="#243382" stroke-width="1.35" />`;
+        }
+
+        // प्रत्येक J आर्म के अंदर के हल्के सफ़ेद डॉट्स (असली लोगो की तरह)
+        let dots = '';
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 4; c++) {
+                dots += `<rect x="${74 + c * 4.2}" y="${41 + r * 4.2}" width="2.1" height="2.1" fill="#ffffff" opacity="0.85"/>`;
+            }
+        }
+
+        const arm = `
+            <g>
+                <path d="M 70,38 L 134,38 Q 144,38 150,18 L 157,18 Q 157,44 154,56 L 70,56 Z" fill="#1e754a"/>
+                ${dots}
+            </g>
+        `;
+
+        return `
+            <svg viewBox="0 0 200 218" xmlns="http://www.w3.org/2000/svg">
+                <!-- 4 हरे J पिनव्हील -->
+                <g>${arm}</g>
+                <g transform="rotate(90 100 92)">${arm}</g>
+                <g transform="rotate(180 100 92)">${arm}</g>
+                <g transform="rotate(270 100 92)">${arm}</g>
+
+                <!-- केंद्र में नीला अशोक चक्र -->
+                <circle cx="100" cy="92" r="24" fill="none" stroke="#243382" stroke-width="2.6"/>
+                ${spokes}
+                <circle cx="100" cy="92" r="4" fill="#243382"/>
+
+                <!-- नीचे झारखण्ड सरकार -->
+                <text x="100" y="198" text-anchor="middle" font-size="22" font-weight="800" fill="#111111" font-family="'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif">झारखण्ड सरकार</text>
+            </svg>
+        `;
+    }
+
+    // नया गोल लोगो (2020 वाला विकल्प)
+    function createCircleLogoSVG(idx) {
+        const topId = `arcTopText_${idx}`;
+        const botId = `arcBottomText_${idx}`;
+        let elephants = '';
+        for (let i = 0; i < 24; i++) {
+            const angle = (i * 15) * Math.PI / 180;
+            const r = 156;
+            const x = (250 + r * Math.sin(angle)).toFixed(2);
+            const y = (250 - r * Math.cos(angle)).toFixed(2);
+            elephants += `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#ffffff" transform="rotate(${i * 15}, ${x}, ${y})"></ellipse>`;
+        }
+
+        return `
+            <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="250" cy="250" r="242" fill="#ffffff" stroke="#006a38" stroke-width="4"></circle>
+                <path id="${topId}" d="M 60,250 A 190,190 0 0,1 440,250" fill="none"></path>
+                <text fill="#006a38" font-size="34" font-weight="900" font-family="'Segoe UI', Arial, sans-serif">
+                    <textPath href="#${topId}" startOffset="50%" text-anchor="middle">झारखण्ड सरकार</textPath>
+                </text>
+                <path id="${botId}" d="M 60,250 A 190,190 0 0,0 440,250" fill="none"></path>
+                <text fill="#006a38" font-size="22" font-weight="800" font-family="'Arial Black', Arial, sans-serif" letter-spacing="2">
+                    <textPath href="#${botId}" startOffset="50%" text-anchor="middle">GOVERNMENT OF JHARKHAND</textPath>
+                </text>
+                <circle cx="50" cy="250" r="7.5" fill="#006a38"></circle>
+                <circle cx="450" cy="250" r="7.5" fill="#006a38"></circle>
+                <circle cx="250" cy="250" r="156" fill="none" stroke="#006a38" stroke-width="36"></circle>
+                <g fill="#ffffff">${elephants}</g>
+                <circle cx="250" cy="250" r="126" fill="none" stroke="#ffffff" stroke-width="24"></circle>
+                <circle cx="250" cy="250" r="137" fill="none" stroke="#006a38" stroke-width="1.5"></circle>
+                <circle cx="250" cy="250" r="115" fill="none" stroke="#006a38" stroke-width="1.5"></circle>
+                <circle cx="250" cy="250" r="98" fill="none" stroke="#ffffff" stroke-width="28"></circle>
+                <circle cx="250" cy="250" r="82" fill="none" stroke="#006a38" stroke-width="3" stroke-dasharray="2, 5.5"></circle>
+                <circle cx="250" cy="250" r="78" fill="#ffffff"></circle>
+                <g transform="translate(250, 240) scale(0.68)">
+                    <path d="M-18,-50 C-12,-65 12,-65 18,-50 C24,-38 24,-20 18,-10 C14,-4 14,8 18,14 C12,18 -12,18 -18,14 C-14,8 -14,-4 -18,-10 C-24,-20 -24,-38 -18,-50 Z" fill="#2d3748"></path>
+                    <path d="M-18,-42 C-32,-48 -44,-32 -38,-15 C-34,-5 -24,4 -18,10 Z" fill="#4a5568"></path>
+                    <path d="M18,-42 C32,-48 44,-32 38,-15 C34,-5 24,4 18,10 Z" fill="#4a5568"></path>
+                    <ellipse cx="0" cy="-22" rx="10" ry="14" fill="#1a202c"></ellipse>
+                    <circle cx="-6" cy="-32" r="2.5" fill="#ffffff"></circle>
+                    <circle cx="6" cy="-32" r="2.5" fill="#ffffff"></circle>
+                    <rect x="-35" y="16" width="70" height="12" rx="2" fill="#2d3748"></rect>
+                    <circle cx="0" cy="22" r="5" fill="#ffffff" stroke="#1a202c" stroke-width="1.5"></circle>
+                    <rect x="-42" y="28" width="84" height="6" fill="#1a202c"></rect>
+                    <text x="0" y="44" font-size="10" font-weight="bold" fill="#1a202c" text-anchor="middle" font-family="'Segoe UI', sans-serif">सत्यमेव जयते</text>
+                </g>
+            </svg>
+        `;
+    }
+
+    // ====================================================
+    // शीट 1 (असली फोटो जैसा), शीट 2 और वितरण तालिकाएँ बनाना
+    // ====================================================
+    function buildSheet1Templates() {
+        const html = `
+            <!-- पृष्ठ 8: BACK COVER (पारिवारिक सूची - Photo 2 जैसा) -->
+            <div class="card-page">
+                <div class="real-frame">
+                    <div>
+                        <div class="back-title outBackHeading">
+                            सामाजिक - आर्थिक एवं जाति जनगणना - २०११<br>के आलोक में पारिवारिक सूची
+                        </div>
+
+                        <div class="rc-band">
+                            Ration Card No. / राशन कार्ड संख्या : <span class="outRationNo">202002011117</span>
+                        </div>
+
+                        <table class="family-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 10%;">क्र.</th>
+                                    <th style="width: 44%;">पूरा नाम</th>
+                                    <th style="width: 14%;">लिंग</th>
+                                    <th style="width: 13%;">उम्र</th>
+                                    <th style="width: 19%;">संबंध</th>
+                                </tr>
+                            </thead>
+                            <tbody class="renderFamilyRows"></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="5" class="full-row">कुल व्यक्तियों की संख्या : <span class="outTotalCount">3</span></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="full-row">कार्डधारी का हस्ताक्षर :</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="footer-note">
+                        Help Line No :- 18003456598<br>
+                        IT SUPPORT BY NATIONAL INFORMATICS CENTRE (NIC)
+                    </div>
+                </div>
+            </div>
+
+            <div class="fold-divider"></div>
+
+            <!-- पृष्ठ 1: FRONT COVER (राशन कार्ड - Photo 1 जैसा) -->
+            <div class="card-page">
+                <div class="real-frame">
+                    <div>
+                        <div class="front-top">
+                            <div class="front-head-title">राशन कार्ड</div>
+                            <div class="front-head-sub">खाद्य, सार्वजनिक वितरण एवं उपभोक्ता मामले विभाग</div>
+                        </div>
+
+                        <div class="logo-wrap">
+                            <div class="card-logo-container logoDisplayBox"></div>
+                        </div>
+
+                        <div class="front-scheme-wrap">
+                            <div class="front-act">राष्ट्रीय खाद्य सुरक्षा अधिनियम</div>
+                            <div class="front-scheme outSchemeDist">पूर्वविक्ताप्राप्त गृहस्थी योजना - बोकारो</div>
+                        </div>
+
+                        <div class="rc-band">
+                            Ration Card No. / राशन कार्ड संख्या : <span class="outRationNo">202002011117</span>
+                        </div>
+
+                        <div class="front-holder">
+                            कार्डधारी का नाम : <span class="outHolderFront">देवन्ती देवी</span>
+                        </div>
+                    </div>
+
+                    <div class="barcode-wrap">
+                        <svg class="barcodeFront"></svg>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.querySelectorAll('.sheet1-slot').forEach(slot => slot.innerHTML = html);
+    }
+
+    function buildSheet2Templates() {
+        const html = `
+            <!-- पृष्ठ 2: DETAILS PAGE -->
+            <div class="card-page">
+                <div class="real-frame">
+                    <div>
+                        <div class="rc-band" style="border-top: none;">
+                            Ration Card No. / राशन कार्ड संख्या : <span class="outRationNo">202002011117</span>
+                        </div>
+
+                        <div class="details-body">
+                            <div class="bold-item">1. कार्डधारी का नाम : <span class="outHolderHi">देवन्ती देवी</span></div>
+                            <div class="bold-item">2. Cardholder Name : <span class="outHolderEn">DEVANTI DEVI</span></div>
+
+                            <div class="sub-instruction">
+                                (वरिष्ठ महिला का नाम)<br>
+                                (गृहस्थी का मुखिया 18 वर्ष या उससे अधिक की महिला होगी| यदि 18 वर्ष से कम उम्र की महिलाएं हो तो पुरुष गृहस्थी का मुखिया होगा। जैसे ही 18 वर्ष महिला की उम्र होगी वह गृहस्थी की मुखिया हो जायेगी)
+                            </div>
+
+                            <div class="bold-item">3. पिता/पति का नाम : <span class="outFatherHusband">प्रकाश नायक</span></div>
+
+                            <div class="bold-item">4. आवासीय पता :-</div>
+                            <div class="address-sub">गाँव/वार्ड : <span class="outVillage">खेतको</span></div>
+                            <div class="address-sub">प्रखंड / नगर-पालिका : <span class="outBlock">पेटरवार</span></div>
+                            <div class="address-sub">जिला का नाम : <span class="outDistrict">बोकारो</span></div>
+
+                            <div class="bold-item">5. लक्षित जन वितरण प्रणाली के दुकानदार का नाम / पता :-</div>
+                            <div class="dealer-sub">वितरक का नाम : <span class="outDealerName">आशा महिला समिति</span></div>
+                            <div class="dealer-sub">वितरक का पता : <span class="outDealerAddress">खेतको</span></div>
+                        </div>
+                    </div>
+
+                    <div class="bottom-signs">
+                        <div>निर्गत करने की तिथि : <span class="outIssueDate">15/02/2024</span></div>
+                        <div>प्राधिकृत अधिकारी का हस्ताक्षर</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fold-divider"></div>
+
+            <!-- पृष्ठ 7: RULES PAGE -->
+            <div class="card-page">
+                <div class="real-frame">
+                    <div>
+                        <div class="rc-band rules-title">
+                            कार्डधारियों के लिए आवश्यक सूचनाएँ
+                        </div>
+
+                        <ol class="rules-list">
+                            <li>१. यह राशन कार्ड कार्डधारी को निजी रूप से दिया गया है | इसे कार्डधारी के अलावा कोई और व्यवहार में नहीं ला सकता है | कार्ड को सुरक्षित रखना कार्डधारी की निजी जिम्मेदारी है |</li>
+                            <li>२. प्राधिकृत उचित मूल्य के दूकान से राशन लेने के समय कार्ड में राशन की मात्रा अवश्य अंकित करा लें | अपने कार्ड को दूकान में किसी भी हालत में नहीं छोड़ना चाहिये |</li>
+                            <li>३. किसी माह का राशन अगर उसी माह में नहीं प्राप्त किया जाये तो वह राशन अगले माह में भी मिल सकता है |</li>
+                            <li>४. उचित मूल्य के दुकानदारों के विरुद्ध यदि कोई शिकायत हो तो उसकी सूचना उपायुक्त / अनुमंडल पदाधिकारी / जिला आपूर्ति पदाधिकारी / पणन पदाधिकारी / प्रखण्ड आपूर्ति पदाधिकारी / आपूर्ति निरीक्षक को भेजी जा सकती है |</li>
+                            <li>५. यह कार्ड निःशुल्क है | इसके खो जाने या अन्य कारणों से दूसरे कार्ड की आवश्यकता पड़ने पर इसकी आपूर्ति निर्धारित राशि प्राप्त होने के उपरांत, उचित जाँच के बाद जिला आपूर्ति पदाधिकारी / प्रखण्ड आपूर्ति पदाधिकारी के कार्यालय से प्राप्त की जा सकेगी |</li>
+                            <li>६. कार्डधारी अगर अपने निवास स्थान को बदले तो इसकी सूचना जिला आपूर्ति पदाधिकारी / प्रखण्ड आपूर्ति पदाधिकारी / आपूर्ति निरीक्षक को तुरंत दे और अपने नये निवास के वार्ड की दुकान में अपना कार्ड स्थानांतरित करवा ले |</li>
+                            <li>७. जब कार्डधारी का अपने राशनिंग क्षेत्र / अपने क्षेत्र के बाहर जाना निश्चित हो जाय तब इस राशन कार्ड को तुरंत आपूर्ति कार्यालय में समर्पित कर एक प्रमाणपत्र ले लेना आवश्यक होगा अन्यथा अन्य स्थान में नया कार्ड नहीं बन सकेगा |</li>
+                            <li>८. राशन वितरण के संबंध में किसी भी प्रकार की अन्य जानकारी विभागीय वेबसाइट - https://aahar.jharkhand.gov.in से प्राप्त की जा सकती है |</li>
+                            <li>९. आपूर्ति संबंधित कोई भी शिकायत होने पर टोल-फ्री हेल्पलाइन नंबर -1967 एवं 1800 212 5512 पर अपनी शिकायत दर्ज करा सकते हैं |</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.querySelectorAll('.sheet2-slot').forEach(slot => slot.innerHTML = html);
+    }
+
+    const distMonths = [
+        "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर",
+        "अक्टूबर", "नवम्बर", "दिसम्बर", "जनवरी", "फरवरी", "मार्च"
+    ];
+
+    function buildDistributionTables() {
+        const rowsHtml = distMonths.map(m => `
+            <tr>
+                <td class="month-cell">${m}</td>
+                <td></td><td></td><td></td><td></td>
+                <td></td><td></td><td></td><td></td>
+            </tr>
+        `).join('');
+
+        const tableHtml = `
+            <div class="dist-landscape-box">
+                <div class="dist-head-bar">
+                    <span>वर्ष ....................................</span>
+                    <span>(वितरण विवरणी)</span>
+                </div>
+                <table class="dist-table">
+                    <colgroup>
+                        <col class="col-month" />
+                        <col class="col-rice" />
+                        <col class="col-wheat" />
+                        <col class="col-coarse" />
+                        <col class="col-salt" />
+                        <col class="col-sugar" />
+                        <col class="col-kero" />
+                        <col class="col-other" />
+                        <col class="col-sign" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>माह</th>
+                            <th>चावल</th>
+                            <th>गेहूँ</th>
+                            <th>मोटा अनाज</th>
+                            <th>नमक</th>
+                            <th>चीनी</th>
+                            <th>किरासन तेल</th>
+                            <th>अन्य</th>
+                            <th>दुकानदार का हस्त० एवं तिथि</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        document.querySelectorAll('.dist-slot').forEach(slot => {
+            slot.innerHTML = tableHtml;
+        });
+    }
+
+    // ====================================================
+    // लोगो मैनेजमेंट (4-J असली लोगो / गोल लोगो / कस्टम लोगो)
+    // ====================================================
+    let activeLogoMode = localStorage.getItem('jharkhand_ration_logo_mode') || 'classic';
+
+    function refreshAllLogos() {
+        const savedCustomLogo = localStorage.getItem('jharkhand_ration_logo_saved');
+        const thumb = document.getElementById('formLogoThumbnail');
+        const statusEl = document.getElementById('logoStatusText');
+        const boxes = document.querySelectorAll('.logoDisplayBox');
+
+        if (activeLogoMode === 'custom' && savedCustomLogo) {
+            const imgHtml = `<img src="${savedCustomLogo}" alt="Logo" style="width:100%;height:100%;object-fit:contain;">`;
+            thumb.innerHTML = imgHtml;
+            boxes.forEach(box => box.innerHTML = imgHtml);
+            statusEl.innerText = "अपलोड किया गया कस्टम लोगो एक्टिव";
+        } else if (activeLogoMode === 'circle') {
+            thumb.innerHTML = createCircleLogoSVG('thumb');
+            boxes.forEach((box, idx) => box.innerHTML = createCircleLogoSVG(`card_${idx}`));
+            statusEl.innerText = "नया गोल झारखंड लोगो (Colour) एक्टिव";
+        } else {
+            thumb.innerHTML = createClassic4JLogoSVG('thumb');
+            boxes.forEach((box, idx) => box.innerHTML = createClassic4JLogoSVG(`card_${idx}`));
+            statusEl.innerText = "असली झारखंड 4-J लोगो (Colour) एक्टिव";
+        }
+    }
+
+    function selectBuiltinLogo(mode) {
+        activeLogoMode = mode;
+        localStorage.setItem('jharkhand_ration_logo_mode', mode);
+        refreshAllLogos();
+    }
+
+    function previewLogo(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                localStorage.setItem('jharkhand_ration_logo_saved', e.target.result);
+                activeLogoMode = 'custom';
+                localStorage.setItem('jharkhand_ration_logo_mode', 'custom');
+                refreshAllLogos();
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        buildSheet1Templates();
+        buildSheet2Templates();
+        buildDistributionTables();
+        refreshAllLogos();
+    });
+
+    // ====================================================
+    // ऑटोमैटिक इंग्लिश ➔ हिंदी ट्रांसलिट्रेशन
+    // ====================================================
+    let isHindiTypingEnabled = true;
+
+    document.getElementById('hindiTypingToggle').addEventListener('change', function() {
+        isHindiTypingEnabled = this.checked;
+        document.getElementById('toggleLabel').innerText = isHindiTypingEnabled ? "टाइपिंग चालू (ON)" : "टाइपिंग बंद (OFF)";
+    });
+
+    async function transliterateToHindi(word) {
+        if (!word || !/[a-zA-Z]/.test(word)) return word;
+        try {
+            const url = `https://inputtools.google.com/request?text=${encodeURIComponent(word)}&itc=hi-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data[0] === 'SUCCESS' && data[1] && data[1][0] && data[1][0][1] && data[1][0][1][0]) {
+                return data[1][0][1][0];
+            }
+        } catch (e) {
+            console.warn(e);
+        }
+        return word;
+    }
+
+    function bindAutoHindi(inputElement) {
+        inputElement.addEventListener('keydown', async function(e) {
+            if (!isHindiTypingEnabled) return;
+
+            if (e.key === ' ' || e.code === 'Space') {
+                const el = this;
+                const cursorPos = el.selectionStart;
+                const textBefore = el.value.slice(0, cursorPos);
+                const textAfter = el.value.slice(cursorPos);
+
+                const match = textBefore.match(/([a-zA-Z]+)$/);
+                if (match) {
+                    e.preventDefault();
+                    const engWord = match[1];
+                    const startIdx = match.index;
+
+                    const hindiWord = await transliterateToHindi(engWord);
+                    const newBefore = textBefore.slice(0, startIdx) + hindiWord + ' ';
+                    el.value = newBefore + textAfter;
+
+                    const newPos = newBefore.length;
+                    el.setSelectionRange(newPos, newPos);
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+        });
+
+        inputElement.addEventListener('blur', async function() {
+            if (!isHindiTypingEnabled) return;
+            const words = this.value.split(/(\s+)/);
+            let hasChanged = false;
+
+            for (let i = 0; i < words.length; i++) {
+                if (/[a-zA-Z]/.test(words[i])) {
+                    words[i] = await transliterateToHindi(words[i]);
+                    hasChanged = true;
+                }
+            }
+
+            if (hasChanged) {
+                this.value = words.join('');
+                this.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+    }
+
+    function initAutoHindiInputs() {
+        document.querySelectorAll('.auto-hindi').forEach(input => {
+            if (!input.dataset.hindiBound) {
+                bindAutoHindi(input);
+                input.dataset.hindiBound = "true";
+            }
+        });
+    }
+
+    initAutoHindiInputs();
+
+    // ====================================================
+    // सदस्य जोड़ने / हटाने के फंक्शन
+    // ====================================================
+    function addFamilyRow() {
+        const tbody = document.getElementById('familyInputsBody');
+        const count = tbody.getElementsByTagName('tr').length + 1;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="text-center row-idx">${count}</td>
+            <td><input type="text" class="form-control form-control-sm in-name auto-hindi" placeholder="नाम लिखें" required></td>
+            <td>
+                <select class="form-select form-select-sm in-gender">
+                    <option value="म." selected>म.</option>
+                    <option value="स्त्री">स्त्री</option>
+                    <option value="पु.">पु.</option>
+                    <option value="अन्य">अन्य</option>
+                </select>
+            </td>
+            <td><input type="number" class="form-control form-control-sm in-age" placeholder="उम्र" required></td>
+            <td><input type="text" class="form-control form-control-sm in-rel auto-hindi" placeholder="संबंध" required></td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-danger p-1" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+        reIndexRows();
+        initAutoHindiInputs();
+    }
+
+    function removeRow(btn) {
+        const tbody = document.getElementById('familyInputsBody');
+        if (tbody.getElementsByTagName('tr').length <= 1) {
+            alert("कम से कम 1 सदस्य होना जरूरी है!");
+            return;
+        }
+        btn.closest('tr').remove();
+        reIndexRows();
+    }
+
+    function reIndexRows() {
+        const rows = document.querySelectorAll('#familyInputsBody tr');
+        rows.forEach((r, i) => r.querySelector('.row-idx').innerText = i + 1);
+    }
+
+    // ====================================================
+    // कार्ड रेंडरिंग और HD 3-पेज PDF
+    // ====================================================
+    function renderAllCards() {
+        const rNo = document.getElementById('fRationNo').value.trim();
+        const holderHi = document.getElementById('fHolderHi').value.trim();
+        const holderEn = document.getElementById('fHolderEn').value.trim().toUpperCase();
+        const fatherHusband = document.getElementById('fFatherHusband').value.trim();
+        const dist = document.getElementById('fDistrict').value.trim();
+        const block = document.getElementById('fBlock').value.trim();
+        const village = document.getElementById('fVillage').value.trim();
+        const dealerName = document.getElementById('fDealerName').value.trim();
+        const dealerAddr = document.getElementById('fDealerAddress').value.trim();
+        const scheme = document.getElementById('fScheme').value.trim();
+        const issueDate = document.getElementById('fIssueDate').value.trim();
+        const backHeading = document.getElementById('fBackHeading').value;
+
+        document.querySelectorAll('.outRationNo').forEach(el => el.innerText = rNo);
+        document.querySelectorAll('.outSchemeDist').forEach(el => el.innerText = `${scheme} - ${dist}`);
+        document.querySelectorAll('.outHolderFront').forEach(el => el.innerText = holderHi);
+        document.querySelectorAll('.outBackHeading').forEach(el => el.innerHTML = backHeading);
+
+        document.querySelectorAll('.barcodeFront').forEach(svg => {
+            try {
+                JsBarcode(svg, rNo, {
+                    format: "CODE128",
+                    lineColor: "#000000",
+                    width: 1.7,
+                    height: 36,
+                    displayValue: false,
+                    margin: 0
+                });
+            } catch(e) {
+                console.warn(e);
+            }
+        });
+
+        const rows = document.querySelectorAll('#familyInputsBody tr');
+        let memberCount = 0;
+        let rowsHtml = '';
+
+        rows.forEach((r, idx) => {
+            const name = r.querySelector('.in-name').value.trim();
+            const gender = r.querySelector('.in-gender').value;
+            const age = r.querySelector('.in-age').value.trim();
+            const rel = r.querySelector('.in-rel').value.trim();
+
+            if (name) {
+                memberCount++;
+                rowsHtml += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td style="text-align: center; font-weight: 600;">${name}</td>
+                        <td>${gender}</td>
+                        <td>${age}</td>
+                        <td>${rel}</td>
+                    </tr>
+                `;
+            }
+        });
+
+        document.querySelectorAll('.renderFamilyRows').forEach(tb => tb.innerHTML = rowsHtml);
+        document.querySelectorAll('.outTotalCount').forEach(el => el.innerText = memberCount);
+
+        document.querySelectorAll('.outHolderHi').forEach(el => el.innerText = holderHi);
+        document.querySelectorAll('.outHolderEn').forEach(el => el.innerText = holderEn);
+        document.querySelectorAll('.outFatherHusband').forEach(el => el.innerText = fatherHusband);
+        document.querySelectorAll('.outVillage').forEach(el => el.innerText = village);
+        document.querySelectorAll('.outBlock').forEach(el => el.innerText = block);
+        document.querySelectorAll('.outDistrict').forEach(el => el.innerText = dist);
+        document.querySelectorAll('.outDealerName').forEach(el => el.innerText = dealerName);
+        document.querySelectorAll('.outDealerAddress').forEach(el => el.innerText = dealerAddr);
+        document.querySelectorAll('.outIssueDate').forEach(el => el.innerText = issueDate);
+
+        refreshAllLogos();
+
+        const outArea = document.getElementById('outputArea');
+        outArea.style.display = 'block';
+        outArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function downloadHD_PDF(btn) {
+        const element = document.getElementById('printableSection');
+        const rNo = document.getElementById('fRationNo').value.trim() || 'card';
+
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>HD 3-पेज PDF बन रही है...`;
+        btn.disabled = true;
+
+        window.scrollTo(0, 0);
+        document.body.classList.add('pdf-exporting');
+
+        const opt = {
+            margin:       0,
+            filename:     `Ration_Card_Real_3Pages_${rNo}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  {
+                scale: 3,
+                useCORS: true,
+                logging: false,
+                scrollX: 0,
+                scrollY: 0,
+                x: 0,
+                y: 0
+            },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak:    { mode: ['css'], after: '.a4-page-break' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            document.body.classList.remove('pdf-exporting');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }).catch(err => {
+            console.error("PDF Export error:", err);
+            document.body.classList.remove('pdf-exporting');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            window.print();
+        });
+    }
+</script>
+
+</body>
+</html>
