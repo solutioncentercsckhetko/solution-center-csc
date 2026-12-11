@@ -312,6 +312,7 @@ select{padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:0.78
     <button class="btn btn-purple" onclick="window.open('staff-chat.html','_blank')">🔒 Staff Chat</button>
     <button class="btn btn-blue" onclick="window.open('hisab.html','_blank')">📒 Live Hisab</button>
     <a class="btn btn-purple" target="_blank" href="/card-print.html">💳 Card Print</a>
+    <span id="customDockButtonsSlot" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;"></span>
     <div class="other-dropdown-wrap">
       <button type="button" class="btn btn-dark" id="otherToolsBtn" onclick="toggleOtherMenu(event)">📂 Other ▾</button>
       <div class="other-dropdown-menu" id="otherToolsMenu">
@@ -324,6 +325,9 @@ select{padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:0.78
         <div class="other-menu-title">CSC Print Tools</div>
         <button type="button" class="other-menu-item" onclick="switchMainTab('rationcard');closeOtherMenu();">📕 Ration Card Maker <span class="new-pill">NEW</span></button>
         <a class="other-menu-item" href="/pan-tool.html" target="_blank" rel="noopener noreferrer">🪪 PAN Photo &amp; Sign (UTIITSL)</a>
+        <div id="customOtherButtonsSlot"></div>
+<div class="other-menu-sep"></div>
+<button type="button" class="other-menu-item" onclick="openCustomBtnManager();closeOtherMenu();" style="color:#0f3d7a;font-weight:800;">⚙️ नया बटन / HTML जोड़ें</button>
       </div>
     </div>
   </div>
@@ -917,6 +921,269 @@ if(ADMIN_PIN){document.getElementById('pinInput').value=ADMIN_PIN;login();}
     else{pgs.forEach((p,i)=>{if(i>0)pdf.addPage();const cw=p.finalCanvas.width,ch=p.finalCanvas.height,r=Math.min((pw-mg*2)/cw,(ph-mg*2)/ch),dw=cw*r,dh=ch*r;pdf.addImage(p.finalCanvas.toDataURL('image/jpeg',0.92),'JPEG',(pw-dw)/2,(ph-dh)/2,dw,dh);});}
     pdf.save(`CSC_Document_${Date.now()}.pdf`);toast('📄 PDF Download ho gayi!');
   });
+})();
+</script>
+  <!-- ===== CUSTOM BUTTON & HTML TOOL MANAGER ===== -->
+<div id="cbm-modal-overlay" class="lt-modal-overlay">
+  <div class="lt-modal-box">
+    <div class="lt-header">
+      <div>
+        <h2 style="font-size:1.15rem;color:#0f172a;">⚙️ Custom Button &amp; HTML Tool Manager</h2>
+        <p style="font-size:0.78rem;color:#64748b;">यहाँ से बिना GitHub खोले सीधे नए लिंक या HTML कोड वाले बटन जोड़ें (हमेशा सेव रहेंगे)</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="cbm-export-btn" class="btn btn-outline">⬇️ Backup</button>
+        <label class="btn btn-outline" style="margin:0;cursor:pointer;">⬆️ Restore<input type="file" id="cbm-import-file" accept=".json" class="lt-hidden" /></label>
+        <button type="button" id="cbm-close-btn" class="btn btn-light">✖ बंद करें</button>
+      </div>
+    </div>
+
+    <div class="lt-card">
+      <h3 id="cbm-form-title" style="font-size:0.95rem;margin-bottom:10px;color:#0f3d7a;">➕ नया बटन जोड़ें</h3>
+      <form id="cbm-form">
+        <input type="hidden" id="cbm-edit-id" />
+        <div class="lt-form-grid">
+          <div class="lt-field">
+            <label>बटन का नाम (Icon सहित) *</label>
+            <input type="text" id="cbm-name" placeholder="जैसे: 📜 Jharsewa या 🧮 Calculator" required />
+          </div>
+          <div class="lt-field">
+            <label>बटन का प्रकार *</label>
+            <select id="cbm-type" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.85rem;">
+              <option value="link">🔗 Website / Page Link</option>
+              <option value="html">🧩 HTML Code पेस्ट करें</option>
+            </select>
+          </div>
+          <div class="lt-field">
+            <label>कहाँ दिखाना है?</label>
+            <select id="cbm-place" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.85rem;">
+              <option value="other">📂 Other मेनू में</option>
+              <option value="dock">🧰 ऊपर Tools बार में</option>
+            </select>
+          </div>
+          <div class="lt-field">
+            <label>बटन का रंग (Tools बार के लिए)</label>
+            <select id="cbm-color" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.85rem;">
+              <option value="btn-blue">🔵 Blue</option>
+              <option value="btn-green">🟢 Green</option>
+              <option value="btn-purple">🟣 Purple</option>
+              <option value="btn-amber">🟠 Orange/Amber</option>
+              <option value="btn-teal">🩵 Teal</option>
+              <option value="btn-indigo">🟪 Indigo</option>
+              <option value="btn-red">🔴 Red</option>
+              <option value="btn-dark">⚫ Dark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lt-field" id="cbm-url-wrap" style="margin-top:8px;">
+          <label>Website / File Link (URL) *</label>
+          <input type="text" id="cbm-url" placeholder="जैसे: https://jharsewa.jharkhand.gov.in/ या ration-card.html" />
+        </div>
+
+        <div class="lt-field lt-hidden" id="cbm-html-wrap" style="margin-top:8px;">
+          <label>यहाँ पूरा HTML कोड पेस्ट करें *</label>
+          <textarea id="cbm-html" rows="6" placeholder="<!DOCTYPE html>... अपना HTML कोड यहाँ पेस्ट करें" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;font-family:monospace;font-size:0.8rem;"></textarea>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="submit" id="cbm-save-btn" class="btn btn-blue">💾 बटन सेव करें</button>
+          <button type="button" id="cbm-cancel-btn" class="btn btn-light lt-hidden">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="lt-card">
+      <h3 style="font-size:0.92rem;margin-bottom:10px;color:#0f3d7a;">📋 आपके जोड़े गए Custom Buttons</h3>
+      <div id="cbm-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- पेस्ट किए गए HTML टूल को चलाने वाला व्यूअर -->
+<div id="cbm-viewer-overlay" class="lt-modal-overlay">
+  <div class="lt-modal-box" style="max-width:1240px;height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#0f3d7a,#1e3a8a);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <strong id="cbm-viewer-title" style="font-size:1rem;">Custom Tool</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="cbm-viewer-print" class="btn btn-green">🖨️ Print</button>
+        <button type="button" id="cbm-viewer-newtab" class="btn btn-amber">🌐 New Tab में खोलें</button>
+        <button type="button" id="cbm-viewer-close" class="btn btn-red">✖ बंद करें</button>
+      </div>
+    </div>
+    <iframe id="cbm-viewer-frame" style="width:100%;flex:1;border:none;background:#fff;"></iframe>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CBM_KEY = 'csc_custom_buttons_v1';
+  const overlay = document.getElementById('cbm-modal-overlay');
+  const viewer = document.getElementById('cbm-viewer-overlay');
+  const frame = document.getElementById('cbm-viewer-frame');
+  const form = document.getElementById('cbm-form');
+  const typeSel = document.getElementById('cbm-type');
+  const urlWrap = document.getElementById('cbm-url-wrap');
+  const htmlWrap = document.getElementById('cbm-html-wrap');
+  let activeHtmlCode = '';
+
+  function loadBtns(){ try{ return JSON.parse(localStorage.getItem(CBM_KEY) || '[]'); }catch{ return []; } }
+  function saveBtns(list){ try{ localStorage.setItem(CBM_KEY, JSON.stringify(list)); }catch(e){ alert('Storage full! Purane bade HTML tools delete karein.'); } }
+
+  function toggleTypeUI(){
+    const isHtml = typeSel.value === 'html';
+    urlWrap.classList.toggle('lt-hidden', isHtml);
+    htmlWrap.classList.toggle('lt-hidden', !isHtml);
+  }
+  typeSel.addEventListener('change', toggleTypeUI);
+
+  function resetForm(){
+    form.reset();
+    document.getElementById('cbm-edit-id').value = '';
+    document.getElementById('cbm-form-title').textContent = '➕ नया बटन जोड़ें';
+    document.getElementById('cbm-save-btn').textContent = '💾 बटन सेव करें';
+    document.getElementById('cbm-cancel-btn').classList.add('lt-hidden');
+    toggleTypeUI();
+  }
+
+  function renderCustomUI(){
+    const btns = loadBtns();
+    const dockSlot = document.getElementById('customDockButtonsSlot');
+    const otherSlot = document.getElementById('customOtherButtonsSlot');
+    const listEl = document.getElementById('cbm-list');
+
+    if(dockSlot){
+      dockSlot.innerHTML = btns.filter(b => b.place === 'dock').map(b =>
+        `<button type="button" class="btn ${escapeHtml(b.color || 'btn-blue')}" onclick="runCustomBtn('${escapeHtml(b.id)}')">${escapeHtml(b.name)}</button>`
+      ).join('');
+    }
+    if(otherSlot){
+      otherSlot.innerHTML = btns.filter(b => b.place !== 'dock').map(b =>
+        `<button type="button" class="other-menu-item" onclick="runCustomBtn('${escapeHtml(b.id)}');closeOtherMenu();">${escapeHtml(b.name)}</button>`
+      ).join('');
+    }
+    if(listEl){
+      if(!btns.length){
+        listEl.innerHTML = '<div style="color:#64748b;font-size:0.85rem;">अभी कोई Custom Button नहीं जोड़ा गया है। ऊपर फॉर्म से जोड़ें!</div>';
+      } else {
+        listEl.innerHTML = btns.map(b => `
+          <div class="svc-row">
+            <div>
+              <div style="font-weight:700;font-size:0.9rem;">${escapeHtml(b.name)}
+                <span class="status-pill ${b.type==='html'?'sp-Ready':'sp-Completed'}" style="margin-left:6px;">${b.type==='html'?'HTML Tool':'Link'}</span>
+                <span class="status-pill sp-Pending" style="margin-left:4px;">${b.place==='dock'?'Tools Bar':'Other Menu'}</span>
+              </div>
+              <div style="font-size:0.75rem;color:#64748b;">${b.type==='html'?'Saved HTML Code ('+(b.html||'').length+' chars)':escapeHtml(b.url)}</div>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn btn-green btn-xs" onclick="runCustomBtn('${escapeHtml(b.id)}')">▶ खोलें</button>
+              <button type="button" class="btn btn-outline btn-xs" data-cbm="edit" data-id="${escapeHtml(b.id)}">✏️ Edit</button>
+              <button type="button" class="btn btn-red btn-xs" data-cbm="del" data-id="${escapeHtml(b.id)}">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  window.openCustomBtnManager = function(){ renderCustomUI(); overlay.classList.add('lt-open'); };
+  window.runCustomBtn = function(id){
+    const b = loadBtns().find(x => x.id === id);
+    if(!b) return;
+    if(b.type === 'html'){
+      activeHtmlCode = b.html || '';
+      document.getElementById('cbm-viewer-title').textContent = b.name;
+      frame.srcdoc = activeHtmlCode;
+      viewer.classList.add('lt-open');
+    } else if(b.url){
+      const url = /^https?:\/\//i.test(b.url) || b.url.startsWith('/') ? b.url : b.url;
+      window.open(url, '_blank');
+    }
+  };
+
+  document.getElementById('cbm-close-btn').addEventListener('click', () => overlay.classList.remove('lt-open'));
+  overlay.addEventListener('click', e => { if(e.target === overlay) overlay.classList.remove('lt-open'); });
+  document.getElementById('cbm-viewer-close').addEventListener('click', () => { viewer.classList.remove('lt-open'); frame.srcdoc = ''; });
+  document.getElementById('cbm-viewer-print').addEventListener('click', () => { try{ frame.contentWindow.focus(); frame.contentWindow.print(); }catch{ alert('New Tab में खोलकर प्रिंट करें।'); } });
+  document.getElementById('cbm-viewer-newtab').addEventListener('click', () => {
+    const blob = new Blob([activeHtmlCode], { type: 'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  });
+  document.getElementById('cbm-cancel-btn').addEventListener('click', resetForm);
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const eid = document.getElementById('cbm-edit-id').value;
+    const name = document.getElementById('cbm-name').value.trim();
+    const type = typeSel.value;
+    const place = document.getElementById('cbm-place').value;
+    const color = document.getElementById('cbm-color').value;
+    const url = document.getElementById('cbm-url').value.trim();
+    const html = document.getElementById('cbm-html').value;
+
+    if(type === 'link' && !url) return alert('कृपया Link (URL) डालें!');
+    if(type === 'html' && !html.trim()) return alert('कृपया HTML Code पेस्ट करें!');
+
+    const btns = loadBtns();
+    const item = { id: eid || ('cb_' + Date.now()), name, type, place, color, url, html };
+    if(eid){
+      const idx = btns.findIndex(x => x.id === eid);
+      if(idx !== -1) btns[idx] = item;
+    } else {
+      btns.push(item);
+    }
+    saveBtns(btns);
+    resetForm();
+    renderCustomUI();
+    alert('✅ बटन सेव हो गया! अब यह हमेशा आपके डैशबोर्ड में दिखेगा।');
+  });
+
+  document.getElementById('cbm-list').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-cbm]');
+    if(!btn) return;
+    const act = btn.dataset.cbm, id = btn.dataset.id, btns = loadBtns(), b = btns.find(x => x.id === id);
+    if(!b) return;
+    if(act === 'edit'){
+      document.getElementById('cbm-edit-id').value = b.id;
+      document.getElementById('cbm-name').value = b.name;
+      typeSel.value = b.type || 'link';
+      document.getElementById('cbm-place').value = b.place || 'other';
+      document.getElementById('cbm-color').value = b.color || 'btn-blue';
+      document.getElementById('cbm-url').value = b.url || '';
+      document.getElementById('cbm-html').value = b.html || '';
+      toggleTypeUI();
+      document.getElementById('cbm-form-title').textContent = '✏️ बटन Edit करें';
+      document.getElementById('cbm-save-btn').textContent = '💾 Update करें';
+      document.getElementById('cbm-cancel-btn').classList.remove('lt-hidden');
+      overlay.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if(act === 'del'){
+      if(!confirm(`"${b.name}" को हटाना चाहते हैं?`)) return;
+      saveBtns(btns.filter(x => x.id !== id));
+      renderCustomUI();
+    }
+  });
+
+  document.getElementById('cbm-export-btn').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(loadBtns(), null, 2)], { type: 'application/json' }));
+    a.download = `custom-buttons-backup.json`;
+    a.click();
+  });
+  document.getElementById('cbm-import-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try{ const d = JSON.parse(ev.target.result); if(!Array.isArray(d)) throw 0; saveBtns(d); renderCustomUI(); alert('Backup restore हो गया!'); }
+      catch{ alert('गलत फ़ाइल है।'); }
+    };
+    r.readAsText(f); e.target.value = '';
+  });
+
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ overlay.classList.remove('lt-open'); viewer.classList.remove('lt-open'); }
+  });
+
+  renderCustomUI();
 })();
 </script>
 </body>
