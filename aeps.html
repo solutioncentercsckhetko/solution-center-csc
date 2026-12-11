@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital AEPS Transaction Register - Solution Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Signature canvas styling */
+    #signatureCanvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+
+    /* Custom subtle scrollbar for wide table */
+    .table-container::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-container::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .table-container::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print Styling for Clean A4 Landscape Register */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm 10mm;
+      }
+      body {
+        background-color: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #1e3a8a;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+      }
+      .card-shell {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+      }
+      .table-container {
+        overflow: visible !important;
+      }
+      table.register-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8.5pt !important;
+      }
+      table.register-table th {
+        background-color: #1e3a8a !important;
+        color: #ffffff !important;
+        border: 1px solid #1e293b !important;
+        padding: 5px 4px !important;
+      }
+      table.register-table td {
+        border: 1px solid #475569 !important;
+        padding: 4px 4px !important;
+        color: #0f172a !important;
+      }
+      .action-col {
+        display: none !important;
+      }
+      .sig-thumb {
+        max-height: 24px !important;
+        max-width: 75px !important;
+      }
+      .print-footer {
+        display: flex !important;
+        justify-content: space-between;
+        margin-top: 14px;
+        font-size: 8.5pt;
+        font-weight: 600;
+        color: #1e293b;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300">
+    <span id="toastIcon"></span>
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- Custom Confirm Modal (No alert/confirm used) -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 mt-2">Are you sure you want to proceed?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation / Portal Masthead (Screen View) -->
+  <header class="no-print bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <!-- Digital Banking / CSC Icon -->
+          <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight uppercase">SOLUTION CENTER</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              CSC ID: 174364420018
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-blue-200 mt-0.5">
+            Digital AEPS Transaction Register &bull; Common Service Centre
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+          Export Excel / CSV
+        </button>
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-blue-950 hover:bg-blue-50 shadow-xs transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+          Print Register
+        </button>
+        <div class="relative inline-flex rounded-xl bg-white/10 p-0.5 border border-white/15">
+          <button type="button" onclick="backupJSON()" title="Download JSON Backup" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-100 hover:bg-white/15 transition cursor-pointer">
+            Backup
+          </button>
+          <label title="Restore from JSON Backup" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-100 hover:bg-white/15 transition cursor-pointer">
+            Restore
+            <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-Only Header -->
+  <div class="print-header hidden">
+    <div>
+      <div style="font-size: 16pt; font-weight: 800; color: #1e3a8a; line-height: 1.1;">SOLUTION CENTER</div>
+      <div style="font-size: 9.5pt; font-weight: 700; color: #0f172a; margin-top: 2px;">CSC ID: 174364420018</div>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-size: 13pt; font-weight: 700; color: #0f172a;">AEPS TRANSACTION REGISTER BOOK</div>
+      <div id="printMetaInfo" style="font-size: 8.5pt; color: #334155; font-weight: 600; margin-top: 2px;">Printed on: --</div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Live Summary Stats Cards -->
+    <section class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Entries</p>
+          <p id="statTotalEntries" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="statFilteredHint" class="text-[11px] text-slate-400 mt-0.5">All saved records</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Withdrawal</p>
+          <p id="statTotalWithdrawal" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Cash Out (AEPS)</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Deposit</p>
+          <p id="statTotalDeposit" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Cash In (AEPS)</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total DMT</p>
+          <p id="statTotalDMT" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Money Transfer</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Digital Transaction Entry Form Card -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h2 id="formHeading" class="text-base font-bold text-slate-800">New Customer AEPS Entry</h2>
+        </div>
+        <span id="editModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+          Editing Existing Entry
+        </span>
+      </div>
+
+      <form id="aepsForm" class="p-5 space-y-5" autocomplete="off">
+        <input type="hidden" id="editEntryId" value="" />
+
+        <!-- Row 1: Date & Time, Customer Name, Bank Name, Txn Type -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="dateTime" class="block text-xs font-semibold text-slate-700 mb-1">Date &amp; Time <span class="text-rose-500">*</span></label>
+            <div class="flex gap-1.5">
+              <input type="datetime-local" id="dateTime" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+              <button type="button" onclick="setCurrentDateTime()" title="Set Current Time" class="px-2.5 py-2 text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-xl shrink-0 transition cursor-pointer">
+                Now
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="customerName" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name <span class="text-rose-500">*</span></label>
+            <input type="text" id="customerName" required placeholder="e.g. Rajesh Kumar" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="bankName" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name <span class="text-rose-500">*</span></label>
+            <input type="text" id="bankName" list="indianBanks" required placeholder="Select or type bank..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            <datalist id="indianBanks">
+              <option value="State Bank of India (SBI)"></option>
+              <option value="Bank of India (BOI)"></option>
+              <option value="Punjab National Bank (PNB)"></option>
+              <option value="Bank of Baroda (BOB)"></option>
+              <option value="Canara Bank"></option>
+              <option value="Union Bank of India"></option>
+              <option value="Central Bank of India"></option>
+              <option value="Indian Bank"></option>
+              <option value="UCO Bank"></option>
+              <option value="Jharkhand Rajya Gramin Bank (JRGB)"></option>
+              <option value="HDFC Bank"></option>
+              <option value="ICICI Bank"></option>
+              <option value="Axis Bank"></option>
+              <option value="Kotak Mahindra Bank"></option>
+              <option value="Airtel Payments Bank"></option>
+              <option value="India Post Payments Bank (IPPB)"></option>
+              <option value="Paytm Payments Bank"></option>
+              <option value="Fino Payments Bank"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label for="txnType" class="block text-xs font-semibold text-slate-700 mb-1">Transaction Type <span class="text-rose-500">*</span></label>
+            <select id="txnType" onchange="handleTxnTypeChange()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+              <option value="Withdrawal">Cash Withdrawal (AEPS)</option>
+              <option value="Deposit">Cash Deposit (AEPS)</option>
+              <option value="DMT">Money Transfer (DMT)</option>
+              <option value="Balance Enquiry">Balance Enquiry</option>
+              <option value="Mini Statement">Mini Statement</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: RRN, Withdrawal Amt, Deposit Amt, DMT Amt, Last Balance -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label for="rrnNo" class="block text-xs font-semibold text-slate-700 mb-1">RRN No. (12 Digits)</label>
+            <input type="text" id="rrnNo" maxlength="12" inputmode="numeric" placeholder="e.g. 634512987450" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="withdrawalAmt" class="block text-xs font-semibold text-rose-700 mb-1">Withdrawal Amount (₹)</label>
+            <input type="number" id="withdrawalAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="depositAmt" class="block text-xs font-semibold text-emerald-700 mb-1">Deposit Amount (₹)</label>
+            <input type="number" id="depositAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="dmtAmt" class="block text-xs font-semibold text-indigo-700 mb-1">DMT Amount (₹)</label>
+            <input type="number" id="dmtAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="lastBalance" class="block text-xs font-semibold text-slate-700 mb-1">Last Balance (₹)</label>
+            <input type="number" id="lastBalance" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+          </div>
+        </div>
+
+        <!-- Row 3: Aadhaar Last 4, Mobile No., Status, Customer Signature Pad -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="aadhaarLast4" class="block text-xs font-semibold text-slate-700 mb-1">Aadhaar (Last 4) <span class="text-rose-500">*</span></label>
+              <input type="text" id="aadhaarLast4" required maxlength="4" minlength="4" inputmode="numeric" placeholder="XXXX" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="mobileNo" class="block text-xs font-semibold text-slate-700 mb-1">Mobile No. (10 Digits)</label>
+              <input type="tel" id="mobileNo" maxlength="10" inputmode="numeric" placeholder="9876543210" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+              <select id="status" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                <option value="Success">Success</option>
+                <option value="Pending">Pending</option>
+                <option value="Failed">Failed</option>
+              </select>
+            </div>
+
+            <!-- Action Buttons inside left half on desktop -->
+            <div class="sm:col-span-3 flex flex-wrap items-center gap-3 pt-1">
+              <button type="submit" id="submitBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-900 hover:bg-blue-800 shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <span id="submitBtnText">Save Entry to Register</span>
+              </button>
+              <button type="button" onclick="resetForm()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                Clear Form
+              </button>
+            </div>
+          </div>
+
+          <!-- Digital Signature Pad -->
+          <div class="lg:col-span-6">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Customer Digital Signature (Sign with Mouse / Touch / Stylus)</label>
+              <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline cursor-pointer">
+                Clear Sign
+              </button>
+            </div>
+            <div class="relative border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden">
+              <canvas id="signatureCanvas" class="w-full h-24 block"></canvas>
+              <span id="sigPlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none">
+                Customer Sign Here
+              </span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Live Register Table Card -->
+    <section class="card-shell bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <!-- Search & Filter Bar (Hidden on Print) -->
+      <div class="no-print p-4 sm:px-5 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <!-- Search Input -->
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search Name, RRN, Mobile, Aadhaar..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+
+          <!-- Date Filter -->
+          <input type="date" id="dateFilter" onchange="renderTable()" title="Filter by Date" class="px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
+
+          <!-- Status Filter -->
+          <select id="statusFilter" onchange="renderTable()" class="px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="ALL">All Status</option>
+            <option value="Success">Success Only</option>
+            <option value="Pending">Pending Only</option>
+            <option value="Failed">Failed Only</option>
+          </select>
+
+          <button type="button" onclick="clearFilters()" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+            Reset Filters
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-3">
+          <span id="recordCountLabel" class="text-xs font-semibold text-slate-500">Showing 0 entries</span>
+          <button type="button" onclick="confirmClearAll()" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer">
+            Delete All Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Table Wrapper -->
+      <div class="table-container overflow-x-auto">
+        <table class="register-table w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-blue-950 text-white text-xs uppercase tracking-wider">
+              <th class="py-3 px-2.5 text-center border-r border-blue-900 w-12">Sr.</th>
+              <th class="py-3 px-2.5 border-r border-blue-900 whitespace-nowrap">Date &amp; Time</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">Customer Name</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">Bank Name</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">Txn Type</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">RRN No.</th>
+              <th class="py-3 px-2.5 text-right border-r border-blue-900">Withdrawal</th>
+              <th class="py-3 px-2.5 text-right border-r border-blue-900">Deposit</th>
+              <th class="py-3 px-2.5 text-right border-r border-blue-900">DMT</th>
+              <th class="py-3 px-2.5 text-right border-r border-blue-900">Last Bal.</th>
+              <th class="py-3 px-2.5 text-center border-r border-blue-900">Aadhaar</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">Mobile No.</th>
+              <th class="py-3 px-2.5 text-center border-r border-blue-900">Status</th>
+              <th class="py-3 px-2.5 text-center border-r border-blue-900">Customer Sign</th>
+              <th class="action-col py-3 px-2.5 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="registerTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+            <!-- Rows rendered dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-12 px-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800">No AEPS Transactions Found</h3>
+        <p class="text-xs text-slate-500 mt-1">Fill out the form above to record your first customer transaction.</p>
+      </div>
+    </section>
+
+    <!-- Print-Only Footer Sign-Off -->
+    <div class="print-footer hidden">
+      <span>Solution Center &bull; CSC ID: 174364420018</span>
+      <span>VLE / Operator Signature: __________________________</span>
+    </div>
+  </main>
+
+  <script>
+    // Storage key specific to Solution Center CSC ID
+    const STORAGE_KEY = 'solution_center_aeps_register_174364420018';
+    let transactions = [];
+    let hasSigned = false;
+    let existingSignatureDataUrl = '';
+
+    // Signature Canvas Setup
+    const canvas = document.getElementById('signatureCanvas');
+    const ctx = canvas.getContext('2d');
+    const sigPlaceholder = document.getElementById('sigPlaceholder');
+    let isDrawing = false;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const tempData = hasSigned ? canvas.toDataURL() : null;
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (tempData) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = tempData;
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function startDrawing(e) {
+      e.preventDefault();
+      isDrawing = true;
+      hasSigned = true;
+      existingSignatureDataUrl = '';
+      sigPlaceholder.classList.add('hidden');
+      const { x, y } = getCanvasCoords(e);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getCanvasCoords(e);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    window.addEventListener('touchend', stopDrawing);
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSigned = false;
+      existingSignatureDataUrl = '';
+      sigPlaceholder.classList.remove('hidden');
+    }
+
+    // Set current local Date & Time in datetime-local format
+    function setCurrentDateTime() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      const localISOTime = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+      document.getElementById('dateTime').value = localISOTime;
+    }
+
+    // Highlight relevant amount field based on selected Txn Type
+    function handleTxnTypeChange() {
+      const type = document.getElementById('txnType').value;
+      const wd = document.getElementById('withdrawalAmt');
+      const dep = document.getElementById('depositAmt');
+      const dmt = document.getElementById('dmtAmt');
+
+      [wd, dep, dmt].forEach(el => {
+        el.classList.remove('bg-rose-50/50', 'border-rose-300', 'bg-emerald-50/50', 'border-emerald-300', 'bg-indigo-50/50', 'border-indigo-300');
+        el.classList.add('bg-slate-50', 'border-slate-300');
+      });
+
+      if (type === 'Withdrawal') {
+        wd.classList.remove('bg-slate-50', 'border-slate-300');
+        wd.classList.add('bg-rose-50/50', 'border-rose-300');
+      } else if (type === 'Deposit') {
+        dep.classList.remove('bg-slate-50', 'border-slate-300');
+        dep.classList.add('bg-emerald-50/50', 'border-emerald-300');
+      } else if (type === 'DMT') {
+        dmt.classList.remove('bg-slate-50', 'border-slate-300');
+        dmt.classList.add('bg-indigo-50/50', 'border-indigo-300');
+      }
+    }
+
+    // Toast notification helper
+    let toastTimer;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toast.className = 'no-print fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300';
+      if (type === 'success') {
+        toast.classList.add('bg-emerald-700');
+        toastIcon.innerHTML = '✓';
+      } else if (type === 'error') {
+        toast.classList.add('bg-rose-700');
+        toastIcon.innerHTML = '!';
+      } else {
+        toast.classList.add('bg-blue-900');
+        toastIcon.innerHTML = 'i';
+      }
+
+      toastMsg.textContent = message;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Custom Confirmation Dialog helper
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // Load & Save LocalStorage
+    function loadTransactions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        transactions = saved ? JSON.parse(saved) : [];
+      } catch (err) {
+        console.error('Failed to read localStorage:', err);
+        transactions = [];
+      }
+    }
+
+    function saveTransactions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      } catch (err) {
+        showToast('Storage quota warning! Please export a backup.', 'error');
+      }
+    }
+
+    // Format Currency
+    function formatINR(val) {
+      const num = parseFloat(val);
+      if (!num || num === 0) return '-';
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    // Format Date & Time neatly
+    function formatDisplayDateTime(isoStr) {
+      if (!isoStr) return '-';
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return isoStr;
+      return dt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }) + ' ' + dt.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // Form Submission (Add or Update)
+    document.getElementById('aepsForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const aadhaarVal = document.getElementById('aadhaarLast4').value.trim();
+      if (aadhaarVal.length !== 4) {
+        showToast('Please enter exact 4 digits of Aadhaar.', 'error');
+        return;
+      }
+
+      const mobileVal = document.getElementById('mobileNo').value.trim();
+      if (mobileVal && mobileVal.length !== 10) {
+        showToast('Mobile number must be 10 digits.', 'error');
+        return;
+      }
+
+      // Capture signature image
+      let signatureUrl = '';
+      if (hasSigned) {
+        signatureUrl = canvas.toDataURL('image/png');
+      } else if (existingSignatureDataUrl) {
+        signatureUrl = existingSignatureDataUrl;
+      }
+
+      const editId = document.getElementById('editEntryId').value;
+      const entryData = {
+        id: editId || 'TXN_' + Date.now(),
+        dateTime: document.getElementById('dateTime').value,
+        customerName: document.getElementById('customerName').value.trim(),
+        bankName: document.getElementById('bankName').value.trim(),
+        txnType: document.getElementById('txnType').value,
+        rrnNo: document.getElementById('rrnNo').value.trim(),
+        withdrawalAmt: parseFloat(document.getElementById('withdrawalAmt').value) || 0,
+        depositAmt: parseFloat(document.getElementById('depositAmt').value) || 0,
+        dmtAmt: parseFloat(document.getElementById('dmtAmt').value) || 0,
+        lastBalance: document.getElementById('lastBalance').value !== '' ? parseFloat(document.getElementById('lastBalance').value) : null,
+        aadhaarLast4: aadhaarVal,
+        mobileNo: mobileVal,
+        status: document.getElementById('status').value,
+        signature: signatureUrl
+      };
+
+      if (editId) {
+        const index = transactions.findIndex(item => item.id === editId);
+        if (index !== -1) {
+          transactions[index] = entryData;
+          showToast('Transaction entry updated successfully!', 'success');
+        }
+      } else {
+        transactions.unshift(entryData);
+        showToast('Transaction added to Solution Center register!', 'success');
+      }
+
+      saveTransactions();
+      resetForm();
+      renderTable();
+    });
+
+    // Reset Form to Default State
+    function resetForm() {
+      document.getElementById('aepsForm').reset();
+      document.getElementById('editEntryId').value = '';
+      document.getElementById('formHeading').textContent = 'New Customer AEPS Entry';
+      document.getElementById('submitBtnText').textContent = 'Save Entry to Register';
+      document.getElementById('editModeBadge').classList.add('hidden');
+      setCurrentDateTime();
+      handleTxnTypeChange();
+      clearSignature();
+    }
+
+    // Edit Existing Entry
+    function editEntry(id) {
+      const entry = transactions.find(t => t.id === id);
+      if (!entry) return;
+
+      document.getElementById('editEntryId').value = entry.id;
+      document.getElementById('dateTime').value = entry.dateTime;
+      document.getElementById('customerName').value = entry.customerName;
+      document.getElementById('bankName').value = entry.bankName;
+      document.getElementById('txnType').value = entry.txnType;
+      document.getElementById('rrnNo').value = entry.rrnNo || '';
+      document.getElementById('withdrawalAmt').value = entry.withdrawalAmt || '';
+      document.getElementById('depositAmt').value = entry.depositAmt || '';
+      document.getElementById('dmtAmt').value = entry.dmtAmt || '';
+      document.getElementById('lastBalance').value = entry.lastBalance !== null ? entry.lastBalance : '';
+      document.getElementById('aadhaarLast4').value = entry.aadhaarLast4;
+      document.getElementById('mobileNo').value = entry.mobileNo || '';
+      document.getElementById('status').value = entry.status;
+
+      handleTxnTypeChange();
+
+      // Load signature onto canvas if available
+      clearSignature();
+      if (entry.signature) {
+        existingSignatureDataUrl = entry.signature;
+        sigPlaceholder.classList.add('hidden');
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = entry.signature;
+      }
+
+      document.getElementById('formHeading').textContent = 'Edit Customer AEPS Entry';
+      document.getElementById('submitBtnText').textContent = 'Update Entry';
+      document.getElementById('editModeBadge').classList.remove('hidden');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Loaded entry for editing', 'info');
+    }
+
+    // Delete Single Entry
+    function deleteEntry(id) {
+      openConfirmModal(
+        'Delete Transaction Entry?',
+        'Are you sure you want to remove this customer transaction from the register? This cannot be undone.',
+        () => {
+          transactions = transactions.filter(t => t.id !== id);
+          saveTransactions();
+          renderTable();
+          showToast('Entry deleted from register.', 'info');
+        }
+      );
+    }
+
+    // Delete All Entries
+    function confirmClearAll() {
+      if (transactions.length === 0) {
+        showToast('Register is already empty.', 'info');
+        return;
+      }
+      openConfirmModal(
+        'Clear Entire Register?',
+        'This will permanently delete all ' + transactions.length + ' saved records from this browser. Export a CSV or JSON backup first if needed.',
+        () => {
+          transactions = [];
+          saveTransactions();
+          renderTable();
+          showToast('All register entries cleared.', 'info');
+        }
+      );
+    }
+
+    // Clear Search & Filter Inputs
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('dateFilter').value = '';
+      document.getElementById('statusFilter').value = 'ALL';
+      renderTable();
+    }
+
+    // Render Table and Update Summary Cards
+    function renderTable() {
+      const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+      const dateFilter = document.getElementById('dateFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = transactions.filter(item => {
+        const matchesSearch = !searchQuery ||
+          (item.customerName && item.customerName.toLowerCase().includes(searchQuery)) ||
+          (item.rrnNo && item.rrnNo.toLowerCase().includes(searchQuery)) ||
+          (item.mobileNo && item.mobileNo.includes(searchQuery)) ||
+          (item.aadhaarLast4 && item.aadhaarLast4.includes(searchQuery)) ||
+          (item.bankName && item.bankName.toLowerCase().includes(searchQuery));
+
+        const matchesDate = !dateFilter || (item.dateTime && item.dateTime.startsWith(dateFilter));
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+
+        return matchesSearch && matchesDate && matchesStatus;
+      });
+
+      // Update Summary Cards based on filtered view (only count Success or all non-failed for financial totals)
+      let totalWd = 0;
+      let totalDep = 0;
+      let totalDmt = 0;
+
+      filtered.forEach(item => {
+        if (item.status !== 'Failed') {
+          totalWd += Number(item.withdrawalAmt || 0);
+          totalDep += Number(item.depositAmt || 0);
+          totalDmt += Number(item.dmtAmt || 0);
+        }
+      });
+
+      document.getElementById('statTotalEntries').textContent = filtered.length;
+      document.getElementById('statFilteredHint').textContent =
+        filtered.length === transactions.length ? 'All saved records' : `Filtered from ${transactions.length} total`;
+      document.getElementById('statTotalWithdrawal').textContent = '₹' + totalWd.toLocaleString('en-IN');
+      document.getElementById('statTotalDeposit').textContent = '₹' + totalDep.toLocaleString('en-IN');
+      document.getElementById('statTotalDMT').textContent = '₹' + totalDmt.toLocaleString('en-IN');
+
+      document.getElementById('recordCountLabel').textContent = `Showing ${filtered.length} of ${transactions.length} entries`;
+      document.getElementById('printMetaInfo').textContent =
+        `Printed: ${new Date().toLocaleDateString('en-IN')} | Total Records: ${filtered.length}`;
+
+      const tbody = document.getElementById('registerTableBody');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map((item, idx) => {
+        let statusBadge = '';
+        if (item.status === 'Success') {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Success</span>';
+        } else if (item.status === 'Pending') {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+        } else {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Failed</span>';
+        }
+
+        const sigCell = item.signature
+          ? `<img src="${item.signature}" alt="Sign" class="sig-thumb h-8 max-w-[90px] mx-auto object-contain" />`
+          : `<span class="text-[11px] text-slate-400 italic">No Sign</span>`;
+
+        return `
+          <tr class="hover:bg-blue-50/40 transition">
+            <td class="py-2.5 px-2.5 text-center font-semibold text-slate-500 border-r border-slate-200">${idx + 1}</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap text-slate-700 border-r border-slate-200">${formatDisplayDateTime(item.dateTime)}</td>
+            <td class="py-2.5 px-2.5 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(item.customerName)}</td>
+            <td class="py-2.5 px-2.5 text-slate-700 border-r border-slate-200">${escapeHtml(item.bankName)}</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap font-medium text-slate-700 border-r border-slate-200">${escapeHtml(item.txnType)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-700 border-r border-slate-200">${escapeHtml(item.rrnNo || '-')}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-rose-700 border-r border-slate-200">${formatINR(item.withdrawalAmt)}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-emerald-700 border-r border-slate-200">${formatINR(item.depositAmt)}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-indigo-700 border-r border-slate-200">${formatINR(item.dmtAmt)}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-700 border-r border-slate-200">${item.lastBalance !== null ? formatINR(item.lastBalance) : '-'}</td>
+            <td class="py-2.5 px-2.5 text-center font-mono text-xs text-slate-800 border-r border-slate-200">XXXX-${escapeHtml(item.aadhaarLast4)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-700 border-r border-slate-200">${escapeHtml(item.mobileNo || '-')}</td>
+            <td class="py-2.5 px-2.5 text-center border-r border-slate-200">${statusBadge}</td>
+            <td class="py-2.5 px-2.5 text-center border-r border-slate-200">${sigCell}</td>
+            <td class="action-col py-2.5 px-2.5 text-center whitespace-nowrap">
+              <button type="button" onclick="editEntry('${item.id}')" title="Edit Entry" class="p-1.5 text-blue-700 hover:bg-blue-100 rounded-lg transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
+              </button>
+              <button type="button" onclick="deleteEntry('${item.id}')" title="Delete Entry" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Export CSV / Excel compatible file
+    function exportCSV() {
+      if (transactions.length === 0) {
+        showToast('No entries available to export.', 'error');
+        return;
+      }
+
+      const headers = [
+        'Sr No',
+        'Date & Time',
+        'Customer Name',
+        'Bank Name',
+        'Txn Type',
+        'RRN No',
+        'Withdrawal Amount',
+        'Deposit Amount',
+        'DMT Amount',
+        'Last Balance',
+        'Aadhaar Last 4',
+        'Mobile No',
+        'Status',
+        'Signed'
+      ];
+
+      const rows = transactions.map((t, index) => [
+        index + 1,
+        `"${formatDisplayDateTime(t.dateTime)}"`,
+        `"${(t.customerName || '').replace(/"/g, '""')}"`,
+        `"${(t.bankName || '').replace(/"/g, '""')}"`,
+        `"${t.txnType}"`,
+        `"\t${t.rrnNo || ''}"`,
+        t.withdrawalAmt || 0,
+        t.depositAmt || 0,
+        t.dmtAmt || 0,
+        t.lastBalance !== null ? t.lastBalance : '',
+        `"XXXX-${t.aadhaarLast4}"`,
+        `"\t${t.mobileNo || ''}"`,
+        `"${t.status}"`,
+        t.signature ? 'Yes' : 'No'
+      ]);
+
+      const csvContent =
+        'SOLUTION CENTER - CSC ID: 174364420018 - AEPS TRANSACTION REGISTER\n' +
+        headers.join(',') + '\n' +
+        rows.map(r => r.join(',')).join('\n');
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `Solution_Center_AEPS_Register_${todayStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Excel / CSV register downloaded!', 'success');
+    }
+
+    // JSON Backup & Restore
+    function backupJSON() {
+      if (transactions.length === 0) {
+        showToast('No records to backup.', 'error');
+        return;
+      }
+      const payload = {
+        centerName: 'SOLUTION CENTER',
+        cscId: '174364420018',
+        exportedAt: new Date().toISOString(),
+        records: transactions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Solution_Center_AEPS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup file downloaded!', 'success');
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const records = Array.isArray(parsed) ? parsed : parsed.records;
+          if (!Array.isArray(records)) throw new Error('Invalid format');
+
+          openConfirmModal(
+            'Restore Backup Data?',
+            `Found ${records.length} records in backup file. This will replace your current register entries.`,
+            () => {
+              transactions = records;
+              saveTransactions();
+              renderTable();
+              showToast(`Restored ${records.length} entries successfully!`, 'success');
+            }
+          );
+        } catch (err) {
+          showToast('Invalid backup JSON file.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // Initialize Application
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTransactions();
+      setCurrentDateTime();
+      handleTxnTypeChange();
+      resizeCanvas();
+      renderTable();
+    });
+  </script>
+</body>
+</html>
