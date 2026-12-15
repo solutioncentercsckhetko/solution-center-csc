@@ -8,6 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Libraries for Excel/CSV, PDF, and Screenshot OCR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -15,7 +21,6 @@
       color: #0f172a;
     }
 
-    /* Signature canvas styling */
     #signatureCanvas {
       touch-action: none;
       cursor: crosshair;
@@ -23,25 +28,14 @@
       background-size: 12px 12px;
     }
 
-    /* Custom subtle scrollbar for wide table */
-    .table-container::-webkit-scrollbar {
-      height: 8px;
-    }
-    .table-container::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-    .table-container::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    .table-container::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
+    .table-container::-webkit-scrollbar { height: 8px; }
+    .table-container::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .table-container::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* Print Styling for Clean A4 Landscape Register */
+    /* Print Styling */
     @media print {
-      @page {
+      body:not(.printing-receipt) @page {
         size: A4 landscape;
         margin: 8mm 10mm;
       }
@@ -53,13 +47,24 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .no-print {
+      body.printing-receipt > *:not(#receiptModal) {
         display: none !important;
       }
-      .print-only {
+      body.printing-receipt #receiptModal {
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
         display: block !important;
       }
-      .print-header {
+      body.printing-receipt #receiptCard {
+        box-shadow: none !important;
+        border: 1px solid #0f172a !important;
+        max-width: 100% !important;
+      }
+      body:not(.printing-receipt) .no-print {
+        display: none !important;
+      }
+      body:not(.printing-receipt) .print-header {
         display: flex !important;
         justify-content: space-between;
         align-items: flex-end;
@@ -67,40 +72,40 @@
         padding-bottom: 6px;
         margin-bottom: 10px;
       }
-      .card-shell {
+      body:not(.printing-receipt) .card-shell {
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
         background: transparent !important;
       }
-      .table-container {
+      body:not(.printing-receipt) .table-container {
         overflow: visible !important;
       }
-      table.register-table {
+      body:not(.printing-receipt) table.register-table {
         width: 100% !important;
         border-collapse: collapse !important;
         font-size: 8.5pt !important;
       }
-      table.register-table th {
+      body:not(.printing-receipt) table.register-table th {
         background-color: #1e3a8a !important;
         color: #ffffff !important;
         border: 1px solid #1e293b !important;
         padding: 5px 4px !important;
       }
-      table.register-table td {
+      body:not(.printing-receipt) table.register-table td {
         border: 1px solid #475569 !important;
         padding: 4px 4px !important;
         color: #0f172a !important;
       }
-      .action-col {
+      body:not(.printing-receipt) .action-col {
         display: none !important;
       }
-      .sig-thumb {
+      body:not(.printing-receipt) .sig-thumb {
         max-height: 24px !important;
         max-width: 75px !important;
       }
-      .print-footer {
+      body:not(.printing-receipt) .print-footer {
         display: flex !important;
         justify-content: space-between;
         margin-top: 14px;
@@ -114,29 +119,291 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification Banner -->
-  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300">
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-[80] hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300">
     <span id="toastIcon"></span>
     <span id="toastMsg">Notification</span>
   </div>
 
-  <!-- Custom Confirm Modal (No alert/confirm used) -->
-  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
       <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
       <p id="confirmMessage" class="text-sm text-slate-600 mt-2">Are you sure you want to proceed?</p>
       <div class="mt-6 flex justify-end gap-3">
-        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
-        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">Confirm</button>
       </div>
     </div>
   </div>
 
-  <!-- Top Navigation / Portal Masthead (Screen View) -->
+  <!-- Cross-Browser Sync & Safe Storage Modal -->
+  <div id="syncModal" class="no-print fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>
+            Permanent Data Vault &amp; Cross-Browser Sync
+          </h3>
+          <p class="text-xs text-emerald-200 mt-0.5">Save safely across Chrome, Edge, Firefox, or another Computer</p>
+        </div>
+        <button type="button" onclick="closeSyncModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <!-- Storage Health Status -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600 uppercase">Browser Vault Status</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Dual Mirror Active (LocalStorage + IndexedDB)</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Even if browser cache is partially cleared, IndexedDB automatically recovers your records.
+            To open this same data in <strong>another browser or another PC</strong>, use a Sync File below:
+          </p>
+          <div id="linkedFileStatusBox" class="mt-2 p-2.5 rounded-lg bg-white border border-slate-200 text-xs flex items-center justify-between">
+            <span id="linkedFileLabel" class="font-medium text-slate-600">No PC Auto-Save file linked yet.</span>
+            <button id="reconnectFileBtn" type="button" onclick="reconnectSavedFileHandle()" class="hidden px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer">
+              Reconnect File
+            </button>
+          </div>
+        </div>
+
+        <!-- Option 1 & 2: Link Auto-Save File or Open From Any Browser -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="linkNewAutoSaveFile()" class="flex flex-col items-start p-4 rounded-xl border-2 border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 text-left transition cursor-pointer">
+            <span class="text-sm font-bold text-emerald-900">1. Create / Link Auto-Save File</span>
+            <span class="text-xs text-slate-600 mt-1">Choose a folder on your PC (e.g. D: Drive or Google Drive folder). Every entry auto-saves directly to this file!</span>
+          </button>
+
+          <button type="button" onclick="openSyncedFileFromPC()" class="flex flex-col items-start p-4 rounded-xl border-2 border-blue-200 bg-blue-50/50 hover:bg-blue-50 text-left transition cursor-pointer">
+            <span class="text-sm font-bold text-blue-900">2. Load Data in Any Browser / PC</span>
+            <span class="text-xs text-slate-600 mt-1">Opened in Edge, Firefox, or a new PC? Pick your saved <code>.json</code> file to load &amp; sync all entries immediately.</span>
+          </button>
+        </div>
+
+        <!-- Option 3: Manual One-Click Download / Restore -->
+        <div class="border-t border-slate-200 pt-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-500">
+            Last manual backup: <strong id="lastBackupLabel" class="text-slate-700">Never</strong>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="backupJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">
+              Download Full Backup (.json)
+            </button>
+            <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer">
+              Import Backup (.json)
+              <input type="file" accept=".json" class="hidden" onchange="restoreJSON(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recycle Bin (Trash) Modal -->
+  <div id="trashModal" class="no-print fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full border border-slate-200 overflow-hidden my-auto max-h-[85vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold">Recycle Bin (Deleted Transactions)</h3>
+          <p class="text-xs text-slate-300">Deleted entries stay here safely — restore any entry with 1 click.</p>
+        </div>
+        <button type="button" onclick="closeTrashModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1">
+        <div id="trashEmptyState" class="hidden py-10 text-center text-sm text-slate-500">
+          Recycle Bin is empty. Deleted transactions appear here so nothing is ever lost by mistake.
+        </div>
+        <div class="overflow-x-auto">
+          <table id="trashTable" class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 uppercase">
+              <tr>
+                <th class="p-2.5">Sr.</th>
+                <th class="p-2.5">Date &amp; Time</th>
+                <th class="p-2.5">Customer</th>
+                <th class="p-2.5">Txn Type</th>
+                <th class="p-2.5">RRN</th>
+                <th class="p-2.5 text-right">Amount</th>
+                <th class="p-2.5">Deleted On</th>
+                <th class="p-2.5 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trashTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center shrink-0">
+        <button type="button" onclick="emptyTrash()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
+          Empty Trash Permanently
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="restoreAllFromTrash()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer">
+            Restore All
+          </button>
+          <button type="button" onclick="closeTrashModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Customer Receipt Print Modal -->
+  <div id="receiptModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div id="receiptCard" class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-300 overflow-hidden my-auto">
+      <div class="p-5 space-y-4">
+        <div class="text-center border-b-2 border-dashed border-slate-300 pb-3">
+          <h3 class="text-lg font-extrabold text-blue-950 uppercase tracking-wide">SOLUTION CENTER</h3>
+          <p class="text-xs font-bold text-slate-700">CSC ID: 174364420018 &bull; AEPS Receipt</p>
+          <p id="rcptDate" class="text-[11px] text-slate-500 mt-1">--</p>
+        </div>
+
+        <div id="receiptDetails" class="space-y-2 text-xs text-slate-800"></div>
+
+        <div id="receiptSigBox" class="hidden border-t border-dashed border-slate-300 pt-2 text-center">
+          <p class="text-[10px] font-semibold text-slate-500 uppercase mb-1">Customer Signature</p>
+          <img id="receiptSigImg" src="" alt="Signature" class="h-12 mx-auto object-contain" />
+        </div>
+
+        <div class="text-center border-t-2 border-dashed border-slate-300 pt-3 text-[11px] text-slate-500">
+          Thank you for visiting Solution Center!<br/>Keep RRN number for any bank reference.
+        </div>
+      </div>
+
+      <div class="no-print bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeReceiptModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">
+          Close
+        </button>
+        <button type="button" onclick="printSingleReceipt()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-900 hover:bg-blue-800 cursor-pointer">
+          Print Customer Receipt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Import Modal (Screenshot / Excel / PDF / Paste) -->
+  <div id="importModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-6xl w-full border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div class="bg-gradient-to-r from-blue-950 to-indigo-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            Smart AEPS Import (Screenshot / Excel / PDF)
+          </h3>
+          <p class="text-xs text-blue-200 mt-0.5">Upload portal screenshot, Excel/CSV, or PDF statement — records save in serial order with exact Txn Type.</p>
+        </div>
+        <button type="button" onclick="closeImportModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="dropZone" class="border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-5 text-center transition flex flex-col items-center justify-center">
+            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            </div>
+            <p class="text-sm font-bold text-slate-800">Upload Screenshot, Excel, CSV, or PDF</p>
+            <p class="text-xs text-slate-500 mt-1">Supports PNG, JPG, WEBP, XLSX, XLS, CSV, PDF<br/>Tip: Press <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-mono">Ctrl + V</kbd> anywhere here to paste a screenshot!</p>
+            <label class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-900 hover:bg-blue-800 cursor-pointer transition">
+              <span>Choose File</span>
+              <input type="file" id="smartImportFile" accept=".png,.jpg,.jpeg,.webp,.bmp,.xlsx,.xls,.csv,.pdf" class="hidden" onchange="handleImportFile(event)" />
+            </label>
+          </div>
+
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <label for="pasteTextInput" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Or Paste Copied Portal Table / Text</label>
+              <button type="button" onclick="parsePastedText()" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+                Extract Rows
+              </button>
+            </div>
+            <textarea id="pasteTextInput" rows="5" placeholder="Copy rows directly from your AEPS Transaction History page and paste here (Ctrl+V)..." class="w-full flex-1 p-3 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"></textarea>
+          </div>
+        </div>
+
+        <div id="importProgressBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs font-bold text-amber-900 mb-1.5">
+            <span id="importProgressText">Processing file...</span>
+            <span id="importProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-amber-200 rounded-full overflow-hidden">
+            <div id="importProgressBar" class="h-full bg-amber-600 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="importPreviewSection" class="hidden space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-100 px-4 py-3 rounded-xl border border-slate-200">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">
+                Extracted Transactions (<span id="previewCount">0</span> found)
+              </h4>
+              <p class="text-xs text-slate-600">Verify Txn Type (Cash Withdrawal / Balance Enquiry / Mini Statement) before saving.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="sortChronologicalCheck" checked onchange="recomputePreviewSerials()" class="rounded text-blue-700" />
+                Sort Oldest → Newest (Serial No. 1, 2, 3...)
+              </label>
+              <button type="button" onclick="toggleSelectAllPreview(true)" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Select All</button>
+              <button type="button" onclick="toggleSelectAllPreview(false)" class="text-xs font-semibold text-slate-600 hover:underline cursor-pointer">Unselect All</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-800 text-white sticky top-0 z-10">
+                <tr>
+                  <th class="p-2 text-center w-10">Save</th>
+                  <th class="p-2 text-center w-14">Sr. No.</th>
+                  <th class="p-2">Date &amp; Time</th>
+                  <th class="p-2">RRN No.</th>
+                  <th class="p-2">Client Ref No.</th>
+                  <th class="p-2">Aadhaar (4)</th>
+                  <th class="p-2">Txn Type</th>
+                  <th class="p-2 text-right">Amount (₹)</th>
+                  <th class="p-2">Status</th>
+                  <th class="p-2">Customer Name</th>
+                  <th class="p-2">Bank Name</th>
+                </tr>
+              </thead>
+              <tbody id="importPreviewBody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+
+          <details id="rawTextDetails" class="hidden text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <summary class="font-semibold text-slate-700 cursor-pointer">View Raw Extracted Text (for verification)</summary>
+            <pre id="rawExtractedText" class="mt-2 whitespace-pre-wrap font-mono text-[11px] text-slate-600 max-h-40 overflow-y-auto"></pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <span id="importModalHint" class="text-xs text-slate-500">All imported entries auto-save in your vault &amp; linked sync file.</span>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="button" id="confirmImportBtn" onclick="commitImportedRows()" disabled class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            Save Selected to Register
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation / Portal Masthead -->
   <header class="no-print bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-          <!-- Digital Banking / CSC Icon -->
           <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
           </svg>
@@ -149,30 +416,42 @@
             </span>
           </div>
           <p class="text-xs sm:text-sm text-blue-200 mt-0.5">
-            Digital AEPS Transaction Register &bull; Common Service Centre
+            Digital AEPS Transaction Register &bull; Dual-Safe &amp; Cross-Browser Ready
           </p>
         </div>
       </div>
 
-      <!-- Quick Action Toolbar -->
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Sync / Cross-Browser File Button -->
+        <button type="button" onclick="openSyncModal()" id="headerSyncBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition cursor-pointer">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncBtnLabel">Sync File / Cloud Save</span>
+        </button>
+
+        <!-- Safe Lock Toggle -->
+        <button type="button" onclick="toggleSafeLock()" id="safeLockBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer">
+          <span id="safeLockIcon">🔓</span>
+          <span id="safeLockLabel">Unlocked</span>
+        </button>
+
+        <!-- Recycle Bin (Trash) -->
+        <button type="button" onclick="openTrashModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-blue-100 border border-white/15 transition cursor-pointer">
+          <span>🗑️ Trash</span>
+          <span id="trashCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+        </button>
+
+        <button type="button" onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+          Import Screenshot / Excel / PDF
+        </button>
+
         <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-          Export Excel / CSV
+          Export CSV
         </button>
+
         <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-blue-950 hover:bg-blue-50 shadow-xs transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
-          Print Register
+          Print
         </button>
-        <div class="relative inline-flex rounded-xl bg-white/10 p-0.5 border border-white/15">
-          <button type="button" onclick="backupJSON()" title="Download JSON Backup" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-100 hover:bg-white/15 transition cursor-pointer">
-            Backup
-          </button>
-          <label title="Restore from JSON Backup" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-100 hover:bg-white/15 transition cursor-pointer">
-            Restore
-            <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreJSON(event)" />
-          </label>
-        </div>
       </div>
     </div>
   </header>
@@ -190,7 +469,7 @@
   </div>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <!-- Live Summary Stats Cards -->
     <section class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -198,9 +477,9 @@
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Entries</p>
           <p id="statTotalEntries" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
-          <p id="statFilteredHint" class="text-[11px] text-slate-400 mt-0.5">All saved records</p>
+          <p id="statTypeBreakdown" class="text-[11px] font-medium text-slate-500 mt-0.5">CW: 0 &bull; BE: 0 &bull; MS: 0</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
         </div>
       </div>
@@ -209,9 +488,9 @@
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Withdrawal</p>
           <p id="statTotalWithdrawal" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Cash Out (AEPS)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Cash Out (Success)</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/></svg>
         </div>
       </div>
@@ -220,9 +499,9 @@
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Deposit</p>
           <p id="statTotalDeposit" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Cash In (AEPS)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Cash In (Success)</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
       </div>
@@ -233,28 +512,53 @@
           <p id="statTotalDMT" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Money Transfer</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
         </div>
       </div>
     </section>
 
+    <!-- Today's Cashbook / Aaj Ka Hisab Strip -->
+    <section class="no-print bg-gradient-to-r from-slate-900 to-blue-950 text-white rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-white/10 font-bold text-amber-300">Aaj Ka Hisab (Today)</span>
+        <span>Txns: <strong id="todayCount">0</strong> (<span id="todaySuccess" class="text-emerald-300">0 OK</span> / <span id="todayFail" class="text-rose-300">0 Fail</span>)</span>
+        <span class="hidden sm:inline text-white/30">|</span>
+        <span>Cash Given (WD): <strong id="todayOut" class="text-rose-300">₹0</strong></span>
+        <span class="hidden sm:inline text-white/30">|</span>
+        <span>Cash Received (Dep+DMT): <strong id="todayIn" class="text-emerald-300">₹0</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="filterTodayOnly()" class="px-3 py-1 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 transition cursor-pointer">
+          Show Today Only
+        </button>
+        <button type="button" id="backupReminderBtn" onclick="openSyncModal()" class="hidden px-3 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer">
+          Sync / Backup Recommended
+        </button>
+      </div>
+    </section>
+
     <!-- Digital Transaction Entry Form Card -->
     <section class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-      <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+      <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <h2 id="formHeading" class="text-base font-bold text-slate-800">New Customer AEPS Entry</h2>
         </div>
-        <span id="editModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-          Editing Existing Entry
-        </span>
+        <div class="flex items-center gap-2">
+          <span id="editModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+            Editing Existing Entry
+          </span>
+          <button type="button" onclick="openImportModal()" class="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition cursor-pointer">
+            + Bulk Import from Screenshot / Excel / PDF
+          </button>
+        </div>
       </div>
 
       <form id="aepsForm" class="p-5 space-y-5" autocomplete="off">
         <input type="hidden" id="editEntryId" value="" />
 
-        <!-- Row 1: Date & Time, Customer Name, Bank Name, Txn Type -->
+        <!-- Row 1 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label for="dateTime" class="block text-xs font-semibold text-slate-700 mb-1">Date &amp; Time <span class="text-rose-500">*</span></label>
@@ -267,13 +571,13 @@
           </div>
 
           <div>
-            <label for="customerName" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name <span class="text-rose-500">*</span></label>
-            <input type="text" id="customerName" required placeholder="e.g. Rajesh Kumar" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            <label for="customerName" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
+            <input type="text" id="customerName" placeholder="e.g. Rajesh Kumar" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="bankName" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name <span class="text-rose-500">*</span></label>
-            <input type="text" id="bankName" list="indianBanks" required placeholder="Select or type bank..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            <label for="bankName" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+            <input type="text" id="bankName" list="indianBanks" placeholder="Select or type bank..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
             <datalist id="indianBanks">
               <option value="State Bank of India (SBI)"></option>
               <option value="Bank of India (BOI)"></option>
@@ -298,55 +602,61 @@
 
           <div>
             <label for="txnType" class="block text-xs font-semibold text-slate-700 mb-1">Transaction Type <span class="text-rose-500">*</span></label>
-            <select id="txnType" onchange="handleTxnTypeChange()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
-              <option value="Withdrawal">Cash Withdrawal (AEPS)</option>
-              <option value="Deposit">Cash Deposit (AEPS)</option>
-              <option value="DMT">Money Transfer (DMT)</option>
-              <option value="Balance Enquiry">Balance Enquiry</option>
-              <option value="Mini Statement">Mini Statement</option>
+            <select id="txnType" onchange="handleTxnTypeChange()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+              <option value="Cash Withdrawal">Cash Withdrawal (CW)</option>
+              <option value="Balance Enquiry">Balance Enquiry (BE)</option>
+              <option value="Mini Statement">Mini Statement (MS)</option>
+              <option value="Cash Deposit">Cash Deposit (CD)</option>
+              <option value="Money Transfer (DMT)">Money Transfer (DMT)</option>
             </select>
+            <p id="txnTypeHint" class="text-[11px] text-slate-500 mt-1">Select Withdrawal, Balance Enquiry, or Mini Statement</p>
           </div>
         </div>
 
-        <!-- Row 2: RRN, Withdrawal Amt, Deposit Amt, DMT Amt, Last Balance -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Row 2 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           <div>
             <label for="rrnNo" class="block text-xs font-semibold text-slate-700 mb-1">RRN No. (12 Digits)</label>
-            <input type="text" id="rrnNo" maxlength="12" inputmode="numeric" placeholder="e.g. 634512987450" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            <input type="text" id="rrnNo" maxlength="12" inputmode="numeric" placeholder="e.g. 634917501208" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="withdrawalAmt" class="block text-xs font-semibold text-rose-700 mb-1">Withdrawal Amount (₹)</label>
-            <input type="number" id="withdrawalAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
+            <label for="clientRef" class="block text-xs font-semibold text-slate-700 mb-1">Client Ref No.</label>
+            <input type="text" id="clientRef" placeholder="e.g. DDP2012..." class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="depositAmt" class="block text-xs font-semibold text-emerald-700 mb-1">Deposit Amount (₹)</label>
-            <input type="number" id="depositAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            <label for="withdrawalAmt" class="block text-xs font-semibold text-rose-700 mb-1">Withdrawal (₹)</label>
+            <input type="number" id="withdrawalAmt" min="0" step="0.01" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="dmtAmt" class="block text-xs font-semibold text-indigo-700 mb-1">DMT Amount (₹)</label>
-            <input type="number" id="dmtAmt" min="0" step="1" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            <label for="depositAmt" class="block text-xs font-semibold text-emerald-700 mb-1">Deposit (₹)</label>
+            <input type="number" id="depositAmt" min="0" step="0.01" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="lastBalance" class="block text-xs font-semibold text-slate-700 mb-1">Last Balance (₹)</label>
+            <label for="dmtAmt" class="block text-xs font-semibold text-indigo-700 mb-1">DMT (₹)</label>
+            <input type="number" id="dmtAmt" min="0" step="0.01" placeholder="0" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="lastBalance" class="block text-xs font-semibold text-slate-700 mb-1">Last / Checked Bal. (₹)</label>
             <input type="number" id="lastBalance" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
           </div>
         </div>
 
-        <!-- Row 3: Aadhaar Last 4, Mobile No., Status, Customer Signature Pad -->
+        <!-- Row 3 -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label for="aadhaarLast4" class="block text-xs font-semibold text-slate-700 mb-1">Aadhaar (Last 4) <span class="text-rose-500">*</span></label>
-              <input type="text" id="aadhaarLast4" required maxlength="4" minlength="4" inputmode="numeric" placeholder="XXXX" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+              <input type="text" id="aadhaarLast4" required maxlength="4" minlength="4" inputmode="numeric" placeholder="XXXX" oninput="this.value = this.value.replace(/[^0-9]/g, ''); checkCustomerAutofill()" class="w-full px-3 py-2 text-sm font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
             </div>
 
             <div>
               <label for="mobileNo" class="block text-xs font-semibold text-slate-700 mb-1">Mobile No. (10 Digits)</label>
-              <input type="tel" id="mobileNo" maxlength="10" inputmode="numeric" placeholder="9876543210" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+              <input type="tel" id="mobileNo" maxlength="10" inputmode="numeric" placeholder="9876543210" oninput="this.value = this.value.replace(/[^0-9]/g, ''); checkCustomerAutofill()" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
             </div>
 
             <div>
@@ -358,7 +668,14 @@
               </select>
             </div>
 
-            <!-- Action Buttons inside left half on desktop -->
+            <!-- Repeat Customer Auto-Fill Banner -->
+            <div id="autofillBanner" class="hidden sm:col-span-3 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <span id="autofillText" class="text-blue-900 font-medium">Previous customer found!</span>
+              <button type="button" id="autofillApplyBtn" class="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold shrink-0 cursor-pointer">
+                Auto-Fill Details
+              </button>
+            </div>
+
             <div class="sm:col-span-3 flex flex-wrap items-center gap-3 pt-1">
               <button type="submit" id="submitBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-900 hover:bg-blue-800 shadow-sm transition cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
@@ -373,7 +690,7 @@
           <!-- Digital Signature Pad -->
           <div class="lg:col-span-6">
             <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-semibold text-slate-700">Customer Digital Signature (Sign with Mouse / Touch / Stylus)</label>
+              <label class="block text-xs font-semibold text-slate-700">Customer Digital Signature (Mouse / Touch / Stylus)</label>
               <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline cursor-pointer">
                 Clear Sign
               </button>
@@ -391,19 +708,24 @@
 
     <!-- Live Register Table Card -->
     <section class="card-shell bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-      <!-- Search & Filter Bar (Hidden on Print) -->
-      <div class="no-print p-4 sm:px-5 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-          <!-- Search Input -->
-          <div class="relative flex-1 max-w-md">
+      <div class="no-print p-4 sm:px-5 bg-slate-50 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
-            <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search Name, RRN, Mobile, Aadhaar..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search Name, RRN, Aadhaar..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
           </div>
 
-          <!-- Date Filter -->
           <input type="date" id="dateFilter" onchange="renderTable()" title="Filter by Date" class="px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
 
-          <!-- Status Filter -->
+          <select id="txnTypeFilter" onchange="renderTable()" class="px-3 py-2 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="ALL">All Txn Types</option>
+            <option value="Cash Withdrawal">Cash Withdrawal (CW)</option>
+            <option value="Balance Enquiry">Balance Enquiry (BE)</option>
+            <option value="Mini Statement">Mini Statement (MS)</option>
+            <option value="Cash Deposit">Cash Deposit (CD)</option>
+            <option value="Money Transfer (DMT)">Money Transfer (DMT)</option>
+          </select>
+
           <select id="statusFilter" onchange="renderTable()" class="px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
             <option value="ALL">All Status</option>
             <option value="Success">Success Only</option>
@@ -411,30 +733,37 @@
             <option value="Failed">Failed Only</option>
           </select>
 
+          <select id="sortOrder" onchange="renderTable()" class="px-3 py-2 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="sr_asc">Sr. No. (1 → Latest)</option>
+            <option value="sr_desc">Latest First (Latest → 1)</option>
+          </select>
+
           <button type="button" onclick="clearFilters()" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition cursor-pointer">
-            Reset Filters
+            Reset
           </button>
         </div>
 
-        <div class="flex items-center justify-between sm:justify-end gap-3">
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
           <span id="recordCountLabel" class="text-xs font-semibold text-slate-500">Showing 0 entries</span>
+          <button type="button" onclick="resequenceSerialNumbers()" title="Renumber all entries chronologically 1, 2, 3..." class="text-xs font-semibold text-blue-700 hover:text-blue-900 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 transition cursor-pointer">
+            Re-index Sr. No.
+          </button>
           <button type="button" onclick="confirmClearAll()" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer">
-            Delete All Data
+            Move All to Trash
           </button>
         </div>
       </div>
 
-      <!-- Responsive Table Wrapper -->
       <div class="table-container overflow-x-auto">
         <table class="register-table w-full text-left border-collapse">
           <thead>
             <tr class="bg-blue-950 text-white text-xs uppercase tracking-wider">
-              <th class="py-3 px-2.5 text-center border-r border-blue-900 w-12">Sr.</th>
+              <th class="py-3 px-2.5 text-center border-r border-blue-900 w-14">Sr. No.</th>
               <th class="py-3 px-2.5 border-r border-blue-900 whitespace-nowrap">Date &amp; Time</th>
               <th class="py-3 px-2.5 border-r border-blue-900">Customer Name</th>
               <th class="py-3 px-2.5 border-r border-blue-900">Bank Name</th>
-              <th class="py-3 px-2.5 border-r border-blue-900">Txn Type</th>
-              <th class="py-3 px-2.5 border-r border-blue-900">RRN No.</th>
+              <th class="py-3 px-2.5 border-r border-blue-900 text-center">Txn Type</th>
+              <th class="py-3 px-2.5 border-r border-blue-900">RRN / Client Ref No.</th>
               <th class="py-3 px-2.5 text-right border-r border-blue-900">Withdrawal</th>
               <th class="py-3 px-2.5 text-right border-r border-blue-900">Deposit</th>
               <th class="py-3 px-2.5 text-right border-r border-blue-900">DMT</th>
@@ -446,23 +775,19 @@
               <th class="action-col py-3 px-2.5 text-center">Actions</th>
             </tr>
           </thead>
-          <tbody id="registerTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
-            <!-- Rows rendered dynamically via JS -->
-          </tbody>
+          <tbody id="registerTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
         </table>
       </div>
 
-      <!-- Empty State -->
       <div id="emptyState" class="hidden py-12 px-4 text-center">
         <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
         </div>
         <h3 class="text-sm font-bold text-slate-800">No AEPS Transactions Found</h3>
-        <p class="text-xs text-slate-500 mt-1">Fill out the form above to record your first customer transaction.</p>
+        <p class="text-xs text-slate-500 mt-1">Fill out the form above, import a screenshot/Excel/PDF, or click <strong>Sync File / Cloud Save</strong> to load from another browser.</p>
       </div>
     </section>
 
-    <!-- Print-Only Footer Sign-Off -->
     <div class="print-footer hidden">
       <span>Solution Center &bull; CSC ID: 174364420018</span>
       <span>VLE / Operator Signature: __________________________</span>
@@ -470,13 +795,368 @@
   </main>
 
   <script>
-    // Storage key specific to Solution Center CSC ID
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
     const STORAGE_KEY = 'solution_center_aeps_register_174364420018';
+    const TRASH_KEY = 'solution_center_aeps_trash_174364420018';
+    const SORT_PREF_KEY = 'solution_center_aeps_sort_pref';
+    const LOCK_PREF_KEY = 'solution_center_aeps_safe_lock';
+    const LAST_BACKUP_KEY = 'solution_center_aeps_last_backup';
+    const IDB_NAME = 'SolutionCenterAEPSVault';
+    const IDB_VERSION = 1;
+
     let transactions = [];
+    let trashItems = [];
+    let isSafeLocked = false;
     let hasSigned = false;
     let existingSignatureDataUrl = '';
+    let previewRows = [];
+    let linkedFileHandle = null;
 
-    // Signature Canvas Setup
+    // =========================================================================
+    // INDEXEDDB MIRROR + FILE SYSTEM AUTO-SYNC ENGINE
+    // =========================================================================
+    function openVaultDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('vault')) db.createObjectStore('vault');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, val) {
+      try {
+        const db = await openVaultDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('vault', 'readwrite');
+          tx.objectStore('vault').put(val, key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn('IDB write skipped:', err);
+      }
+    }
+
+    async function idbGet(key) {
+      try {
+        const db = await openVaultDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction('vault', 'readonly');
+          const req = tx.objectStore('vault').get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function buildExportPayload() {
+      return {
+        centerName: 'SOLUTION CENTER',
+        cscId: '174364420018',
+        exportedAt: new Date().toISOString(),
+        records: transactions,
+        trash: trashItems
+      };
+    }
+
+    async function writeToLinkedFileIfReady() {
+      if (!linkedFileHandle) return;
+      try {
+        const perm = await linkedFileHandle.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          updateSyncUI('Permission needed (click Reconnect)', false);
+          return;
+        }
+        const writable = await linkedFileHandle.createWritable();
+        await writable.write(JSON.stringify(buildExportPayload(), null, 2));
+        await writable.close();
+        localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+        updateSyncUI(`Auto-Synced: ${linkedFileHandle.name}`, true);
+      } catch (err) {
+        console.warn('Auto-sync write failed:', err);
+        updateSyncUI('Reconnect Sync File', false);
+      }
+    }
+
+    async function linkNewAutoSaveFile() {
+      if (!('showSaveFilePicker' in window)) {
+        showToast('Your browser does not support direct file linking. Downloading backup file instead.', 'info');
+        backupJSON();
+        return;
+      }
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'Solution_Center_AEPS_Master_Data.json',
+          types: [{ description: 'AEPS Register JSON Data', accept: { 'application/json': ['.json'] } }]
+        });
+        linkedFileHandle = handle;
+        await idbSet('linkedFileHandle', handle);
+        await writeToLinkedFileIfReady();
+        showToast('PC / Cloud Auto-Save File Linked! Every change saves here automatically.', 'success');
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('Direct linking blocked in this mode — use Download Backup instead.', 'info');
+          backupJSON();
+        }
+      }
+    }
+
+    async function openSyncedFileFromPC() {
+      if ('showOpenFilePicker' in window) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'AEPS Register JSON Data', accept: { 'application/json': ['.json'] } }]
+          });
+          const file = await handle.getFile();
+          const text = await file.text();
+          applyLoadedBackupText(text, async () => {
+            linkedFileHandle = handle;
+            await idbSet('linkedFileHandle', handle);
+            updateSyncUI(`Auto-Synced: ${handle.name}`, true);
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      // Fallback for Firefox/Safari
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json';
+      inp.onchange = (e) => restoreJSON(e);
+      inp.click();
+    }
+
+    async function reconnectSavedFileHandle() {
+      if (!linkedFileHandle) return;
+      try {
+        const perm = await linkedFileHandle.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          await writeToLinkedFileIfReady();
+          showToast('Reconnected & synced with ' + linkedFileHandle.name, 'success');
+        }
+      } catch (err) {
+        showToast('Could not reconnect. Please re-link your file.', 'error');
+      }
+    }
+
+    function updateSyncUI(label, isConnected) {
+      const dot = document.getElementById('syncStatusDot');
+      const btnLabel = document.getElementById('syncBtnLabel');
+      const fileLabel = document.getElementById('linkedFileLabel');
+      const reconnectBtn = document.getElementById('reconnectFileBtn');
+
+      if (isConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        btnLabel.textContent = 'Synced to PC File';
+        fileLabel.textContent = label;
+        reconnectBtn.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        btnLabel.textContent = 'Sync File / Cloud Save';
+        fileLabel.textContent = label || 'No PC Auto-Save file linked yet.';
+        if (linkedFileHandle) reconnectBtn.classList.remove('hidden');
+        else reconnectBtn.classList.add('hidden');
+      }
+
+      const lastBk = localStorage.getItem(LAST_BACKUP_KEY);
+      document.getElementById('lastBackupLabel').textContent = lastBk
+        ? formatDisplayDateTime(lastBk)
+        : 'Never';
+    }
+
+    function openSyncModal() {
+      updateSyncUI(linkedFileHandle ? `Linked: ${linkedFileHandle.name}` : 'No PC Auto-Save file linked yet.', !!linkedFileHandle);
+      const m = document.getElementById('syncModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeSyncModal() {
+      const m = document.getElementById('syncModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // SAFE LOCK & RECYCLE BIN (TRASH)
+    // =========================================================================
+    function toggleSafeLock() {
+      isSafeLocked = !isSafeLocked;
+      localStorage.setItem(LOCK_PREF_KEY, isSafeLocked ? '1' : '0');
+      updateSafeLockUI();
+      renderTable();
+      showToast(
+        isSafeLocked ? 'Safe Lock ON — Entries cannot be deleted!' : 'Safe Lock OFF — Delete unlocked.',
+        isSafeLocked ? 'success' : 'info'
+      );
+    }
+
+    function updateSafeLockUI() {
+      const btn = document.getElementById('safeLockBtn');
+      const icon = document.getElementById('safeLockIcon');
+      const lbl = document.getElementById('safeLockLabel');
+      if (isSafeLocked) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 transition cursor-pointer';
+        icon.textContent = '🔒';
+        lbl.textContent = 'Safe Locked';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer';
+        icon.textContent = '🔓';
+        lbl.textContent = 'Unlocked';
+      }
+    }
+
+    function openTrashModal() {
+      renderTrashTable();
+      const m = document.getElementById('trashModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeTrashModal() {
+      const m = document.getElementById('trashModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderTrashTable() {
+      const tbody = document.getElementById('trashTableBody');
+      const empty = document.getElementById('trashEmptyState');
+      const table = document.getElementById('trashTable');
+      document.getElementById('trashCountBadge').textContent = trashItems.length;
+
+      if (trashItems.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        table.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      table.classList.remove('hidden');
+
+      tbody.innerHTML = trashItems.map(item => {
+        const amt = item.withdrawalAmt || item.depositAmt || item.dmtAmt || 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold text-slate-700">${item.srNo || '-'}</td>
+            <td class="p-2.5 whitespace-nowrap">${formatDisplayDateTime(item.dateTime)}</td>
+            <td class="p-2.5 font-semibold">${escapeHtml(item.customerName || '-')}</td>
+            <td class="p-2.5">${getTxnTypeBadge(item.txnType)}</td>
+            <td class="p-2.5 font-mono">${escapeHtml(item.rrnNo || '-')}</td>
+            <td class="p-2.5 text-right font-semibold">${amt ? '₹' + amt.toLocaleString('en-IN') : '-'}</td>
+            <td class="p-2.5 text-slate-500">${formatDisplayDateTime(item.deletedAt)}</td>
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <button type="button" onclick="restoreFromTrash('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold cursor-pointer">Restore</button>
+              <button type="button" onclick="permanentlyDeleteTrashItem('${item.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer ml-1">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function restoreFromTrash(id) {
+      const idx = trashItems.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const item = { ...trashItems[idx] };
+      delete item.deletedAt;
+      transactions.push(item);
+      trashItems.splice(idx, 1);
+      saveAllState();
+      renderTable();
+      renderTrashTable();
+      showToast('Entry restored to register!', 'success');
+    }
+
+    function restoreAllFromTrash() {
+      if (trashItems.length === 0) return;
+      const restored = trashItems.map(t => {
+        const copy = { ...t };
+        delete copy.deletedAt;
+        return copy;
+      });
+      transactions.push(...restored);
+      trashItems = [];
+      saveAllState();
+      renderTable();
+      renderTrashTable();
+      showToast(`Restored ${restored.length} entries!`, 'success');
+    }
+
+    function permanentlyDeleteTrashItem(id) {
+      if (isSafeLocked) {
+        showToast('Safe Lock is ON! Unlock from the top bar to delete permanently.', 'error');
+        return;
+      }
+      trashItems = trashItems.filter(t => t.id !== id);
+      saveAllState();
+      renderTrashTable();
+      showToast('Permanently removed from Trash.', 'info');
+    }
+
+    function emptyTrash() {
+      if (isSafeLocked) {
+        showToast('Safe Lock is ON! Unlock from the top bar first.', 'error');
+        return;
+      }
+      if (trashItems.length === 0) return;
+      openConfirmModal(
+        'Empty Recycle Bin?',
+        'This will permanently erase all ' + trashItems.length + ' items inside Trash.',
+        () => {
+          trashItems = [];
+          saveAllState();
+          renderTrashTable();
+          showToast('Recycle Bin emptied.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // CANONICAL TXN TYPES & BADGES
+    // =========================================================================
+    function canonicalTxnType(raw) {
+      const t = String(raw || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!t) return 'Cash Withdrawal';
+      if (t === 'CW' || t === 'C W' || t === 'AEPS CW' || t.includes('WITHDRAW')) return 'Cash Withdrawal';
+      if (t === 'CD' || t === 'C D' || t === 'AEPS CD' || t.includes('DEPOSIT')) return 'Cash Deposit';
+      if (t === 'DMT' || t === 'FT' || t.includes('TRANSFER')) return 'Money Transfer (DMT)';
+      if (t === 'BE' || t === 'B E' || t === 'AEPS BE' || t === '8E' || t.includes('BAL') || t.includes('ENQ') || t.includes('INQ')) return 'Balance Enquiry';
+      if (t === 'MS' || t === 'M S' || t === 'AEPS MS' || t === 'M5' || t.includes('MINI') || t.includes('STMT') || t.includes('STAT')) return 'Mini Statement';
+      return 'Cash Withdrawal';
+    }
+
+    function getTxnTypeBadge(txnType) {
+      const canonical = canonicalTxnType(txnType);
+      if (canonical === 'Cash Withdrawal') {
+        return '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Cash Withdrawal (CW)</span>';
+      }
+      if (canonical === 'Balance Enquiry') {
+        return '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">Balance Enquiry (BE)</span>';
+      }
+      if (canonical === 'Mini Statement') {
+        return '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Mini Statement (MS)</span>';
+      }
+      if (canonical === 'Cash Deposit') {
+        return '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Cash Deposit (CD)</span>';
+      }
+      if (canonical === 'Money Transfer (DMT)') {
+        return '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">Money Transfer (DMT)</span>';
+      }
+      return `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-800">${escapeHtml(canonical)}</span>`;
+    }
+
+    // =========================================================================
+    // SIGNATURE CANVAS SETUP
+    // =========================================================================
     const canvas = document.getElementById('signatureCanvas');
     const ctx = canvas.getContext('2d');
     const sigPlaceholder = document.getElementById('sigPlaceholder');
@@ -503,10 +1183,7 @@
       const rect = canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
-      };
+      return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
     function startDrawing(e) {
@@ -528,14 +1205,11 @@
       ctx.stroke();
     }
 
-    function stopDrawing() {
-      isDrawing = false;
-    }
+    function stopDrawing() { isDrawing = false; }
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
     window.addEventListener('mouseup', stopDrawing);
-
     canvas.addEventListener('touchstart', startDrawing, { passive: false });
     canvas.addEventListener('touchmove', draw, { passive: false });
     window.addEventListener('touchend', stopDrawing);
@@ -547,46 +1221,147 @@
       sigPlaceholder.classList.remove('hidden');
     }
 
-    // Set current local Date & Time in datetime-local format
+    // =========================================================================
+    // HELPERS: DATE, FORMATTING, TOAST, MODAL, AUTOFILL, RECEIPT
+    // =========================================================================
     function setCurrentDateTime() {
       const now = new Date();
       const offsetMs = now.getTimezoneOffset() * 60000;
-      const localISOTime = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
-      document.getElementById('dateTime').value = localISOTime;
+      document.getElementById('dateTime').value = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
     }
 
-    // Highlight relevant amount field based on selected Txn Type
+    function filterTodayOnly() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      document.getElementById('dateFilter').value = new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+      renderTable();
+    }
+
+    function checkCustomerAutofill() {
+      const aadhaar = document.getElementById('aadhaarLast4').value.trim();
+      const mob = document.getElementById('mobileNo').value.trim();
+      const banner = document.getElementById('autofillBanner');
+
+      if (aadhaar.length < 4 && mob.length < 10) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const match = [...transactions].reverse().find(t =>
+        (t.customerName && t.customerName !== '-') &&
+        ((aadhaar.length === 4 && t.aadhaarLast4 === aadhaar) || (mob.length === 10 && t.mobileNo === mob))
+      );
+
+      if (!match) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      document.getElementById('autofillText').textContent =
+        `Repeat Customer: ${match.customerName} (${match.bankName !== '-' ? match.bankName : 'Bank N/A'})`;
+      document.getElementById('autofillApplyBtn').onclick = () => {
+        if (!document.getElementById('customerName').value) document.getElementById('customerName').value = match.customerName;
+        if (!document.getElementById('bankName').value && match.bankName !== '-') document.getElementById('bankName').value = match.bankName;
+        if (!document.getElementById('mobileNo').value && match.mobileNo) document.getElementById('mobileNo').value = match.mobileNo;
+        if (!document.getElementById('aadhaarLast4').value && match.aadhaarLast4) document.getElementById('aadhaarLast4').value = match.aadhaarLast4;
+        banner.classList.add('hidden');
+        showToast('Customer details auto-filled!', 'info');
+      };
+    }
+
+    function openReceiptModal(id) {
+      const item = transactions.find(t => t.id === id);
+      if (!item) return;
+
+      document.getElementById('rcptDate').textContent = `Sr. No. #${item.srNo} • ${formatDisplayDateTime(item.dateTime)}`;
+      const amt = item.withdrawalAmt || item.depositAmt || item.dmtAmt || 0;
+
+      document.getElementById('receiptDetails').innerHTML = `
+        <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Customer Name:</span><strong>${escapeHtml(item.customerName || '-')}</strong></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Bank Name:</span><strong>${escapeHtml(item.bankName || '-')}</strong></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Transaction Type:</span><strong>${escapeHtml(canonicalTxnType(item.txnType))}</strong></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Aadhaar No.:</span><strong class="font-mono">XXXX-XXXX-${escapeHtml(item.aadhaarLast4)}</strong></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">RRN Number:</span><strong class="font-mono">${escapeHtml(item.rrnNo || '-')}</strong></div>
+        ${item.clientRef ? `<div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Client Ref No.:</span><strong class="font-mono text-[11px]">${escapeHtml(item.clientRef)}</strong></div>` : ''}
+        <div class="flex justify-between py-1.5 border-b border-slate-100 text-sm"><span class="text-slate-600 font-semibold">Amount:</span><strong class="text-blue-950">₹${Number(amt).toLocaleString('en-IN')}</strong></div>
+        ${item.lastBalance !== null ? `<div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-500">Available / Last Bal.:</span><strong>₹${Number(item.lastBalance).toLocaleString('en-IN')}</strong></div>` : ''}
+        <div class="flex justify-between py-1"><span class="text-slate-500">Status:</span><strong class="${item.status === 'Success' ? 'text-emerald-700' : (item.status === 'Failed' ? 'text-rose-700' : 'text-amber-700')}">${escapeHtml(item.status).toUpperCase()}</strong></div>
+      `;
+
+      const sigBox = document.getElementById('receiptSigBox');
+      if (item.signature) {
+        document.getElementById('receiptSigImg').src = item.signature;
+        sigBox.classList.remove('hidden');
+      } else {
+        sigBox.classList.add('hidden');
+      }
+
+      const m = document.getElementById('receiptModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeReceiptModal() {
+      const m = document.getElementById('receiptModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function printSingleReceipt() {
+      document.body.classList.add('printing-receipt');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-receipt'), 500);
+    }
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-receipt'));
+
     function handleTxnTypeChange() {
       const type = document.getElementById('txnType').value;
       const wd = document.getElementById('withdrawalAmt');
       const dep = document.getElementById('depositAmt');
       const dmt = document.getElementById('dmtAmt');
+      const bal = document.getElementById('lastBalance');
+      const hint = document.getElementById('txnTypeHint');
 
-      [wd, dep, dmt].forEach(el => {
-        el.classList.remove('bg-rose-50/50', 'border-rose-300', 'bg-emerald-50/50', 'border-emerald-300', 'bg-indigo-50/50', 'border-indigo-300');
+      [wd, dep, dmt, bal].forEach(el => {
+        el.disabled = false;
+        el.classList.remove('bg-rose-50/50', 'border-rose-300', 'bg-emerald-50/50', 'border-emerald-300', 'bg-indigo-50/50', 'border-indigo-300', 'bg-sky-50/50', 'border-sky-300', 'opacity-50', 'cursor-not-allowed');
         el.classList.add('bg-slate-50', 'border-slate-300');
       });
 
-      if (type === 'Withdrawal') {
+      if (type === 'Cash Withdrawal') {
         wd.classList.remove('bg-slate-50', 'border-slate-300');
         wd.classList.add('bg-rose-50/50', 'border-rose-300');
-      } else if (type === 'Deposit') {
+        hint.textContent = 'Enter Withdrawal amount (₹) and customer details.';
+      } else if (type === 'Cash Deposit') {
         dep.classList.remove('bg-slate-50', 'border-slate-300');
         dep.classList.add('bg-emerald-50/50', 'border-emerald-300');
-      } else if (type === 'DMT') {
+        hint.textContent = 'Enter Deposit amount (₹) and customer details.';
+      } else if (type === 'Money Transfer (DMT)') {
         dmt.classList.remove('bg-slate-50', 'border-slate-300');
         dmt.classList.add('bg-indigo-50/50', 'border-indigo-300');
+        hint.textContent = 'Enter DMT transfer amount (₹) and customer details.';
+      } else if (type === 'Balance Enquiry' || type === 'Mini Statement') {
+        [wd, dep, dmt].forEach(el => {
+          el.value = '';
+          el.disabled = true;
+          el.classList.add('opacity-50', 'cursor-not-allowed');
+        });
+        bal.classList.remove('bg-slate-50', 'border-slate-300');
+        bal.classList.add('bg-sky-50/50', 'border-sky-300');
+        hint.textContent = type === 'Balance Enquiry'
+          ? 'Saved as Balance Enquiry (BE). You can enter Last/Checked Balance if needed.'
+          : 'Saved as Mini Statement (MS). You can enter Last/Checked Balance if needed.';
       }
     }
 
-    // Toast notification helper
     let toastTimer;
     function showToast(message, type = 'success') {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMsg');
       const toastIcon = document.getElementById('toastIcon');
 
-      toast.className = 'no-print fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300';
+      toast.className = 'no-print fixed bottom-5 right-5 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300';
       if (type === 'success') {
         toast.classList.add('bg-emerald-700');
         toastIcon.innerHTML = '✓';
@@ -600,12 +1375,9 @@
 
       toastMsg.textContent = message;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 3200);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
     }
 
-    // Custom Confirmation Dialog helper
     function openConfirmModal(title, message, onConfirm) {
       const modal = document.getElementById('confirmModal');
       document.getElementById('confirmTitle').textContent = title;
@@ -613,64 +1385,151 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      const cancelBtn = document.getElementById('confirmCancelBtn');
-      const okBtn = document.getElementById('confirmOkBtn');
-
       const cleanup = () => {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       };
-
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
+      document.getElementById('confirmCancelBtn').onclick = cleanup;
+      document.getElementById('confirmOkBtn').onclick = () => {
         cleanup();
         onConfirm();
       };
     }
 
-    // Load & Save LocalStorage
-    function loadTransactions() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        transactions = saved ? JSON.parse(saved) : [];
-      } catch (err) {
-        console.error('Failed to read localStorage:', err);
-        transactions = [];
-      }
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function saveTransactions() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-      } catch (err) {
-        showToast('Storage quota warning! Please export a backup.', 'error');
-      }
-    }
-
-    // Format Currency
     function formatINR(val) {
       const num = parseFloat(val);
       if (!num || num === 0) return '-';
       return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
     }
 
-    // Format Date & Time neatly
     function formatDisplayDateTime(isoStr) {
       if (!isoStr) return '-';
       const dt = new Date(isoStr);
       if (isNaN(dt.getTime())) return isoStr;
       return dt.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
+        day: '2-digit', month: 'short', year: 'numeric'
       }) + ' ' + dt.toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     }
 
-    // Form Submission (Add or Update)
+    // =========================================================================
+    // STORAGE (DUAL MIRROR: LOCALSTORAGE + INDEXEDDB + LINKED FILE)
+    // =========================================================================
+    function getNextSrNo() {
+      const all = [...transactions, ...trashItems];
+      if (all.length === 0) return 1;
+      return Math.max(...all.map(t => Number(t.srNo) || 0)) + 1;
+    }
+
+    async function loadAllState() {
+      try {
+        const lsSaved = localStorage.getItem(STORAGE_KEY);
+        const lsTrash = localStorage.getItem(TRASH_KEY);
+        transactions = lsSaved ? JSON.parse(lsSaved) : [];
+        trashItems = lsTrash ? JSON.parse(lsTrash) : [];
+
+        // Auto-recover from IndexedDB if localStorage was cleared!
+        if (transactions.length === 0) {
+          const idbRecords = await idbGet('records');
+          const idbTrash = await idbGet('trash');
+          if (Array.isArray(idbRecords) && idbRecords.length > 0) {
+            transactions = idbRecords;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+            showToast(`Recovered ${transactions.length} records from IndexedDB Backup Vault!`, 'success');
+          }
+          if (Array.isArray(idbTrash) && idbTrash.length > 0) {
+            trashItems = idbTrash;
+            localStorage.setItem(TRASH_KEY, JSON.stringify(trashItems));
+          }
+        }
+
+        let changed = false;
+        transactions.forEach((t, idx) => {
+          if (!t.srNo) { t.srNo = idx + 1; changed = true; }
+          const canonical = canonicalTxnType(t.txnType);
+          if (t.txnType !== canonical) { t.txnType = canonical; changed = true; }
+        });
+        if (changed) saveAllState();
+
+        // Check previously linked file handle
+        const savedHandle = await idbGet('linkedFileHandle');
+        if (savedHandle) {
+          linkedFileHandle = savedHandle;
+          const perm = await savedHandle.queryPermission({ mode: 'readwrite' }).catch(() => 'prompt');
+          updateSyncUI(
+            perm === 'granted' ? `Auto-Synced: ${savedHandle.name}` : `Click Reconnect: ${savedHandle.name}`,
+            perm === 'granted'
+          );
+        }
+      } catch (err) {
+        console.error('Load state error:', err);
+      }
+
+      const savedSort = localStorage.getItem(SORT_PREF_KEY);
+      if (savedSort) document.getElementById('sortOrder').value = savedSort;
+
+      isSafeLocked = localStorage.getItem(LOCK_PREF_KEY) === '1';
+      updateSafeLockUI();
+      checkBackupReminder();
+    }
+
+    function saveAllState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        localStorage.setItem(TRASH_KEY, JSON.stringify(trashItems));
+      } catch (err) {
+        showToast('Browser storage full! Please link a PC Auto-Save file or Export Backup.', 'error');
+      }
+      idbSet('records', transactions);
+      idbSet('trash', trashItems);
+      writeToLinkedFileIfReady();
+      document.getElementById('trashCountBadge').textContent = trashItems.length;
+      checkBackupReminder();
+    }
+
+    function checkBackupReminder() {
+      const btn = document.getElementById('backupReminderBtn');
+      if (transactions.length === 0 || linkedFileHandle) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const lastBk = localStorage.getItem(LAST_BACKUP_KEY);
+      const hoursSince = lastBk ? (Date.now() - new Date(lastBk).getTime()) / 36e5 : 999;
+      if (hoursSince >= 24) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function resequenceSerialNumbers() {
+      if (transactions.length === 0) return;
+      openConfirmModal(
+        'Re-index Serial Numbers?',
+        'This will sort all saved entries chronologically (Oldest → Newest) and assign clean Serial Numbers 1, 2, 3...',
+        () => {
+          transactions.sort((a, b) => new Date(a.dateTime || 0) - new Date(b.dateTime || 0));
+          transactions.forEach((t, i) => { t.srNo = i + 1; });
+          saveAllState();
+          renderTable();
+          showToast('All Serial Numbers re-indexed (1 to ' + transactions.length + ')!', 'success');
+        }
+      );
+    }
+
+    // =========================================================================
+    // MANUAL FORM SUBMIT / EDIT / DELETE (SOFT DELETE TO TRASH)
+    // =========================================================================
     document.getElementById('aepsForm').addEventListener('submit', function(e) {
       e.preventDefault();
 
@@ -686,25 +1545,26 @@
         return;
       }
 
-      // Capture signature image
       let signatureUrl = '';
-      if (hasSigned) {
-        signatureUrl = canvas.toDataURL('image/png');
-      } else if (existingSignatureDataUrl) {
-        signatureUrl = existingSignatureDataUrl;
-      }
+      if (hasSigned) signatureUrl = canvas.toDataURL('image/png');
+      else if (existingSignatureDataUrl) signatureUrl = existingSignatureDataUrl;
 
       const editId = document.getElementById('editEntryId').value;
+      const existingItem = editId ? transactions.find(item => item.id === editId) : null;
+      const selectedTxnType = canonicalTxnType(document.getElementById('txnType').value);
+
       const entryData = {
-        id: editId || 'TXN_' + Date.now(),
+        id: editId || 'TXN_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        srNo: existingItem ? existingItem.srNo : getNextSrNo(),
         dateTime: document.getElementById('dateTime').value,
-        customerName: document.getElementById('customerName').value.trim(),
-        bankName: document.getElementById('bankName').value.trim(),
-        txnType: document.getElementById('txnType').value,
+        customerName: document.getElementById('customerName').value.trim() || '-',
+        bankName: document.getElementById('bankName').value.trim() || '-',
+        txnType: selectedTxnType,
         rrnNo: document.getElementById('rrnNo').value.trim(),
-        withdrawalAmt: parseFloat(document.getElementById('withdrawalAmt').value) || 0,
-        depositAmt: parseFloat(document.getElementById('depositAmt').value) || 0,
-        dmtAmt: parseFloat(document.getElementById('dmtAmt').value) || 0,
+        clientRef: document.getElementById('clientRef').value.trim(),
+        withdrawalAmt: (selectedTxnType === 'Balance Enquiry' || selectedTxnType === 'Mini Statement') ? 0 : (parseFloat(document.getElementById('withdrawalAmt').value) || 0),
+        depositAmt: (selectedTxnType === 'Balance Enquiry' || selectedTxnType === 'Mini Statement') ? 0 : (parseFloat(document.getElementById('depositAmt').value) || 0),
+        dmtAmt: (selectedTxnType === 'Balance Enquiry' || selectedTxnType === 'Mini Statement') ? 0 : (parseFloat(document.getElementById('dmtAmt').value) || 0),
         lastBalance: document.getElementById('lastBalance').value !== '' ? parseFloat(document.getElementById('lastBalance').value) : null,
         aadhaarLast4: aadhaarVal,
         mobileNo: mobileVal,
@@ -716,41 +1576,41 @@
         const index = transactions.findIndex(item => item.id === editId);
         if (index !== -1) {
           transactions[index] = entryData;
-          showToast('Transaction entry updated successfully!', 'success');
+          showToast('Transaction entry updated!', 'success');
         }
       } else {
-        transactions.unshift(entryData);
-        showToast('Transaction added to Solution Center register!', 'success');
+        transactions.push(entryData);
+        showToast(`Saved ${entryData.txnType} at Sr. No. ${entryData.srNo}!`, 'success');
       }
 
-      saveTransactions();
+      saveAllState();
       resetForm();
       renderTable();
     });
 
-    // Reset Form to Default State
     function resetForm() {
       document.getElementById('aepsForm').reset();
       document.getElementById('editEntryId').value = '';
       document.getElementById('formHeading').textContent = 'New Customer AEPS Entry';
       document.getElementById('submitBtnText').textContent = 'Save Entry to Register';
       document.getElementById('editModeBadge').classList.add('hidden');
+      document.getElementById('autofillBanner').classList.add('hidden');
       setCurrentDateTime();
       handleTxnTypeChange();
       clearSignature();
     }
 
-    // Edit Existing Entry
     function editEntry(id) {
       const entry = transactions.find(t => t.id === id);
       if (!entry) return;
 
       document.getElementById('editEntryId').value = entry.id;
       document.getElementById('dateTime').value = entry.dateTime;
-      document.getElementById('customerName').value = entry.customerName;
-      document.getElementById('bankName').value = entry.bankName;
-      document.getElementById('txnType').value = entry.txnType;
+      document.getElementById('customerName').value = entry.customerName === '-' ? '' : (entry.customerName || '');
+      document.getElementById('bankName').value = entry.bankName === '-' ? '' : (entry.bankName || '');
+      document.getElementById('txnType').value = canonicalTxnType(entry.txnType);
       document.getElementById('rrnNo').value = entry.rrnNo || '';
+      document.getElementById('clientRef').value = entry.clientRef || '';
       document.getElementById('withdrawalAmt').value = entry.withdrawalAmt || '';
       document.getElementById('depositAmt').value = entry.depositAmt || '';
       document.getElementById('dmtAmt').value = entry.dmtAmt || '';
@@ -760,8 +1620,6 @@
       document.getElementById('status').value = entry.status;
 
       handleTxnTypeChange();
-
-      // Load signature onto canvas if available
       clearSignature();
       if (entry.signature) {
         existingSignatureDataUrl = entry.signature;
@@ -771,7 +1629,7 @@
         img.src = entry.signature;
       }
 
-      document.getElementById('formHeading').textContent = 'Edit Customer AEPS Entry';
+      document.getElementById('formHeading').textContent = `Edit Entry (Sr. No. ${entry.srNo})`;
       document.getElementById('submitBtnText').textContent = 'Update Entry';
       document.getElementById('editModeBadge').classList.remove('hidden');
 
@@ -779,72 +1637,130 @@
       showToast('Loaded entry for editing', 'info');
     }
 
-    // Delete Single Entry
     function deleteEntry(id) {
+      if (isSafeLocked) {
+        showToast('Safe Lock is ON! Click "Safe Locked" in top bar to allow deleting.', 'error');
+        return;
+      }
+      const entry = transactions.find(t => t.id === id);
+      if (!entry) return;
+
       openConfirmModal(
-        'Delete Transaction Entry?',
-        'Are you sure you want to remove this customer transaction from the register? This cannot be undone.',
+        'Move Entry to Trash?',
+        `Entry Sr. No. ${entry.srNo} (${entry.customerName || 'Customer'}) will move to Recycle Bin. You can restore it anytime from Trash.`,
         () => {
           transactions = transactions.filter(t => t.id !== id);
-          saveTransactions();
+          trashItems.unshift({ ...entry, deletedAt: new Date().toISOString() });
+          saveAllState();
           renderTable();
-          showToast('Entry deleted from register.', 'info');
+          showToast('Moved to Trash (can be restored anytime).', 'info');
         }
       );
     }
 
-    // Delete All Entries
     function confirmClearAll() {
+      if (isSafeLocked) {
+        showToast('Safe Lock is ON! Unlock from the top bar first.', 'error');
+        return;
+      }
       if (transactions.length === 0) {
         showToast('Register is already empty.', 'info');
         return;
       }
       openConfirmModal(
-        'Clear Entire Register?',
-        'This will permanently delete all ' + transactions.length + ' saved records from this browser. Export a CSV or JSON backup first if needed.',
+        'Move All Entries to Trash?',
+        `All ${transactions.length} entries will be moved to the Recycle Bin (Trash). You can restore them later if needed.`,
         () => {
+          const nowIso = new Date().toISOString();
+          trashItems.unshift(...transactions.map(t => ({ ...t, deletedAt: nowIso })));
           transactions = [];
-          saveTransactions();
+          saveAllState();
           renderTable();
-          showToast('All register entries cleared.', 'info');
+          showToast('All entries moved to Trash.', 'info');
         }
       );
     }
 
-    // Clear Search & Filter Inputs
     function clearFilters() {
       document.getElementById('searchInput').value = '';
       document.getElementById('dateFilter').value = '';
+      document.getElementById('txnTypeFilter').value = 'ALL';
       document.getElementById('statusFilter').value = 'ALL';
       renderTable();
     }
 
-    // Render Table and Update Summary Cards
+    // =========================================================================
+    // RENDER REGISTER TABLE & TODAY'S HISAB
+    // =========================================================================
     function renderTable() {
+      document.getElementById('trashCountBadge').textContent = trashItems.length;
+
+      // Today's Hisab Summary
+      const now = new Date();
+      const todayPrefix = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      let todayCount = 0, todayOk = 0, todayFail = 0, todayOut = 0, todayIn = 0;
+
+      transactions.forEach(t => {
+        if (t.dateTime && t.dateTime.startsWith(todayPrefix)) {
+          todayCount++;
+          if (t.status === 'Success') {
+            todayOk++;
+            todayOut += Number(t.withdrawalAmt || 0);
+            todayIn += Number(t.depositAmt || 0) + Number(t.dmtAmt || 0);
+          } else if (t.status === 'Failed') {
+            todayFail++;
+          }
+        }
+      });
+
+      document.getElementById('todayCount').textContent = todayCount;
+      document.getElementById('todaySuccess').textContent = `${todayOk} OK`;
+      document.getElementById('todayFail').textContent = `${todayFail} Fail`;
+      document.getElementById('todayOut').textContent = '₹' + todayOut.toLocaleString('en-IN');
+      document.getElementById('todayIn').textContent = '₹' + todayIn.toLocaleString('en-IN');
+
+      // Filtering
       const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
       const dateFilter = document.getElementById('dateFilter').value;
+      const txnTypeFilter = document.getElementById('txnTypeFilter').value;
       const statusFilter = document.getElementById('statusFilter').value;
+      const sortOrder = document.getElementById('sortOrder').value;
+      localStorage.setItem(SORT_PREF_KEY, sortOrder);
 
       const filtered = transactions.filter(item => {
+        const canonicalType = canonicalTxnType(item.txnType);
         const matchesSearch = !searchQuery ||
           (item.customerName && item.customerName.toLowerCase().includes(searchQuery)) ||
           (item.rrnNo && item.rrnNo.toLowerCase().includes(searchQuery)) ||
+          (item.clientRef && item.clientRef.toLowerCase().includes(searchQuery)) ||
           (item.mobileNo && item.mobileNo.includes(searchQuery)) ||
           (item.aadhaarLast4 && item.aadhaarLast4.includes(searchQuery)) ||
-          (item.bankName && item.bankName.toLowerCase().includes(searchQuery));
+          (item.bankName && item.bankName.toLowerCase().includes(searchQuery)) ||
+          canonicalType.toLowerCase().includes(searchQuery) ||
+          String(item.srNo).includes(searchQuery);
 
         const matchesDate = !dateFilter || (item.dateTime && item.dateTime.startsWith(dateFilter));
+        const matchesType = txnTypeFilter === 'ALL' || canonicalType === txnTypeFilter;
         const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
 
-        return matchesSearch && matchesDate && matchesStatus;
+        return matchesSearch && matchesDate && matchesType && matchesStatus;
       });
 
-      // Update Summary Cards based on filtered view (only count Success or all non-failed for financial totals)
-      let totalWd = 0;
-      let totalDep = 0;
-      let totalDmt = 0;
+      filtered.sort((a, b) => {
+        const srA = Number(a.srNo) || 0;
+        const srB = Number(b.srNo) || 0;
+        return sortOrder === 'sr_asc' ? srA - srB : srB - srA;
+      });
+
+      let totalWd = 0, totalDep = 0, totalDmt = 0;
+      let cwCount = 0, beCount = 0, msCount = 0;
 
       filtered.forEach(item => {
+        const t = canonicalTxnType(item.txnType);
+        if (t === 'Cash Withdrawal') cwCount++;
+        else if (t === 'Balance Enquiry') beCount++;
+        else if (t === 'Mini Statement') msCount++;
+
         if (item.status !== 'Failed') {
           totalWd += Number(item.withdrawalAmt || 0);
           totalDep += Number(item.depositAmt || 0);
@@ -853,8 +1769,7 @@
       });
 
       document.getElementById('statTotalEntries').textContent = filtered.length;
-      document.getElementById('statFilteredHint').textContent =
-        filtered.length === transactions.length ? 'All saved records' : `Filtered from ${transactions.length} total`;
+      document.getElementById('statTypeBreakdown').textContent = `CW: ${cwCount} • BE: ${beCount} • MS: ${msCount}`;
       document.getElementById('statTotalWithdrawal').textContent = '₹' + totalWd.toLocaleString('en-IN');
       document.getElementById('statTotalDeposit').textContent = '₹' + totalDep.toLocaleString('en-IN');
       document.getElementById('statTotalDMT').textContent = '₹' + totalDmt.toLocaleString('en-IN');
@@ -873,7 +1788,7 @@
       }
 
       emptyState.classList.add('hidden');
-      tbody.innerHTML = filtered.map((item, idx) => {
+      tbody.innerHTML = filtered.map(item => {
         let statusBadge = '';
         if (item.status === 'Success') {
           statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Success</span>';
@@ -887,14 +1802,25 @@
           ? `<img src="${item.signature}" alt="Sign" class="sig-thumb h-8 max-w-[90px] mx-auto object-contain" />`
           : `<span class="text-[11px] text-slate-400 italic">No Sign</span>`;
 
+        const refSubline = item.clientRef
+          ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.clientRef)}</div>`
+          : '';
+
+        const delBtnClass = isSafeLocked
+          ? 'p-1.5 text-slate-300 cursor-not-allowed'
+          : 'p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition cursor-pointer';
+
         return `
           <tr class="hover:bg-blue-50/40 transition">
-            <td class="py-2.5 px-2.5 text-center font-semibold text-slate-500 border-r border-slate-200">${idx + 1}</td>
+            <td class="py-2.5 px-2.5 text-center font-bold text-blue-900 border-r border-slate-200">${item.srNo}</td>
             <td class="py-2.5 px-2.5 whitespace-nowrap text-slate-700 border-r border-slate-200">${formatDisplayDateTime(item.dateTime)}</td>
-            <td class="py-2.5 px-2.5 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(item.customerName)}</td>
-            <td class="py-2.5 px-2.5 text-slate-700 border-r border-slate-200">${escapeHtml(item.bankName)}</td>
-            <td class="py-2.5 px-2.5 whitespace-nowrap font-medium text-slate-700 border-r border-slate-200">${escapeHtml(item.txnType)}</td>
-            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-700 border-r border-slate-200">${escapeHtml(item.rrnNo || '-')}</td>
+            <td class="py-2.5 px-2.5 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(item.customerName || '-')}</td>
+            <td class="py-2.5 px-2.5 text-slate-700 border-r border-slate-200">${escapeHtml(item.bankName || '-')}</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap text-center border-r border-slate-200">${getTxnTypeBadge(item.txnType)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-800 border-r border-slate-200">
+              <div class="font-semibold">${escapeHtml(item.rrnNo || '-')}</div>
+              ${refSubline}
+            </td>
             <td class="py-2.5 px-2.5 text-right font-semibold text-rose-700 border-r border-slate-200">${formatINR(item.withdrawalAmt)}</td>
             <td class="py-2.5 px-2.5 text-right font-semibold text-emerald-700 border-r border-slate-200">${formatINR(item.depositAmt)}</td>
             <td class="py-2.5 px-2.5 text-right font-semibold text-indigo-700 border-r border-slate-200">${formatINR(item.dmtAmt)}</td>
@@ -904,10 +1830,13 @@
             <td class="py-2.5 px-2.5 text-center border-r border-slate-200">${statusBadge}</td>
             <td class="py-2.5 px-2.5 text-center border-r border-slate-200">${sigCell}</td>
             <td class="action-col py-2.5 px-2.5 text-center whitespace-nowrap">
+              <button type="button" onclick="openReceiptModal('${item.id}')" title="Print Customer Slip" class="p-1.5 text-emerald-700 hover:bg-emerald-100 rounded-lg transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185z"/></svg>
+              </button>
               <button type="button" onclick="editEntry('${item.id}')" title="Edit Entry" class="p-1.5 text-blue-700 hover:bg-blue-100 rounded-lg transition cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
               </button>
-              <button type="button" onclick="deleteEntry('${item.id}')" title="Delete Entry" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition cursor-pointer">
+              <button type="button" onclick="deleteEntry('${item.id}')" title="${isSafeLocked ? 'Locked (Unlock to Delete)' : 'Move to Trash'}" class="${delBtnClass}">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
               </button>
             </td>
@@ -916,46 +1845,590 @@
       }).join('');
     }
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    // =========================================================================
+    // SMART IMPORT MODAL (SCREENSHOT OCR / EXCEL / CSV / PDF / PASTE)
+    // =========================================================================
+    function openImportModal() {
+      const modal = document.getElementById('importModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      resetImportModalState();
     }
 
-    // Export CSV / Excel compatible file
+    function closeImportModal() {
+      const modal = document.getElementById('importModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetImportModalState() {
+      previewRows = [];
+      document.getElementById('smartImportFile').value = '';
+      document.getElementById('pasteTextInput').value = '';
+      document.getElementById('importProgressBox').classList.add('hidden');
+      document.getElementById('importPreviewSection').classList.add('hidden');
+      document.getElementById('rawTextDetails').classList.add('hidden');
+      document.getElementById('confirmImportBtn').disabled = true;
+    }
+
+    function setImportProgress(text, pct) {
+      const box = document.getElementById('importProgressBox');
+      box.classList.remove('hidden');
+      document.getElementById('importProgressText').textContent = text;
+      document.getElementById('importProgressPct').textContent = Math.round(pct) + '%';
+      document.getElementById('importProgressBar').style.width = Math.round(pct) + '%';
+    }
+
+    const dropZone = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.add('border-blue-600', 'bg-blue-100/70');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-blue-600', 'bg-blue-100/70');
+      });
+    });
+    dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) processImportFile(file);
+    });
+
+    window.addEventListener('paste', e => {
+      const modalOpen = !document.getElementById('importModal').classList.contains('hidden');
+      if (!modalOpen) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) processImportFile(file);
+          return;
+        }
+      }
+    });
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (file) processImportFile(file);
+    }
+
+    async function processImportFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      document.getElementById('importPreviewSection').classList.add('hidden');
+
+      try {
+        if (['xlsx', 'xls', 'csv'].includes(ext)) {
+          await importFromExcel(file);
+        } else if (ext === 'pdf') {
+          await importFromPDF(file);
+        } else if (['png', 'jpg', 'jpeg', 'webp', 'bmp'].includes(ext) || file.type.startsWith('image/')) {
+          await importFromScreenshot(file);
+        } else {
+          showToast('Unsupported file type. Use Screenshot, Excel/CSV, or PDF.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read file: ' + (err.message || 'Unknown error'), 'error');
+        document.getElementById('importProgressBox').classList.add('hidden');
+      }
+    }
+
+    async function importFromExcel(file) {
+      if (!window.XLSX) throw new Error('Excel parser library failed to load. Check internet connection.');
+      setImportProgress('Reading Excel / CSV sheet...', 40);
+
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: '' });
+
+      setImportProgress('Extracting AEPS transactions...', 85);
+      const parsed = parseSpreadsheetRows(rows);
+      document.getElementById('rawExtractedText').textContent = rows.map(r => r.join(' | ')).join('\n');
+      document.getElementById('rawTextDetails').classList.remove('hidden');
+
+      setImportProgress('Completed!', 100);
+      setTimeout(() => document.getElementById('importProgressBox').classList.add('hidden'), 500);
+      showExtractedPreview(parsed);
+    }
+
+    async function importFromPDF(file) {
+      if (!window.pdfjsLib) throw new Error('PDF reader library failed to load. Check internet connection.');
+      setImportProgress('Loading PDF document...', 15);
+
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+      const allLines = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        setImportProgress(`Reading PDF page ${p} of ${pdf.numPages}...`, 15 + (p / pdf.numPages) * 75);
+        const page = await pdf.getPage(p);
+        const textContent = await page.getTextContent();
+
+        const rowBuckets = [];
+        textContent.items.forEach(item => {
+          const str = (item.str || '').trim();
+          if (!str) return;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          let bucket = rowBuckets.find(b => Math.abs(b.y - y) <= 4);
+          if (!bucket) {
+            bucket = { y, items: [] };
+            rowBuckets.push(bucket);
+          }
+          bucket.items.push({ x, str });
+        });
+
+        rowBuckets.sort((a, b) => b.y - a.y);
+        rowBuckets.forEach(b => {
+          b.items.sort((a, b2) => a.x - b2.x);
+          allLines.push(b.items.map(i => i.str).join(' '));
+        });
+      }
+
+      document.getElementById('rawExtractedText').textContent = allLines.join('\n');
+      document.getElementById('rawTextDetails').classList.remove('hidden');
+
+      const parsed = parseAEPSLines(allLines);
+      setImportProgress('Completed!', 100);
+      setTimeout(() => document.getElementById('importProgressBox').classList.add('hidden'), 500);
+      showExtractedPreview(parsed);
+    }
+
+    async function importFromScreenshot(file) {
+      if (!window.Tesseract) throw new Error('OCR library failed to load. Check internet connection.');
+      setImportProgress('Preparing screenshot for high-accuracy OCR...', 10);
+
+      const processedCanvas = await preprocessImageForOCR(file);
+      setImportProgress('Initializing OCR engine...', 20);
+
+      const result = await Tesseract.recognize(processedCanvas, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            setImportProgress('Scanning transactions from screenshot...', 25 + m.progress * 70);
+          }
+        }
+      });
+
+      const rawText = result.data.text || '';
+      document.getElementById('rawExtractedText').textContent = rawText;
+      document.getElementById('rawTextDetails').classList.remove('hidden');
+
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = parseAEPSLines(lines);
+
+      setImportProgress('Scan complete!', 100);
+      setTimeout(() => document.getElementById('importProgressBox').classList.add('hidden'), 500);
+      showExtractedPreview(parsed);
+    }
+
+    function preprocessImageForOCR(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width < 1600 ? 2 : 1.5;
+          const off = document.createElement('canvas');
+          off.width = Math.round(img.width * scale);
+          off.height = Math.round(img.height * scale);
+          const octx = off.getContext('2d');
+          octx.fillStyle = '#ffffff';
+          octx.fillRect(0, 0, off.width, off.height);
+          octx.filter = 'grayscale(100%) contrast(135%)';
+          octx.drawImage(img, 0, 0, off.width, off.height);
+          URL.revokeObjectURL(img.src);
+          resolve(off);
+        };
+        img.onerror = () => reject(new Error('Could not load screenshot image.'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function parsePastedText() {
+      const txt = document.getElementById('pasteTextInput').value.trim();
+      if (!txt) {
+        showToast('Please paste some transaction rows first.', 'error');
+        return;
+      }
+      const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      document.getElementById('rawExtractedText').textContent = txt;
+      document.getElementById('rawTextDetails').classList.remove('hidden');
+      showExtractedPreview(parseAEPSLines(lines));
+    }
+
+    function normalizeStatus(raw) {
+      const s = (raw || '').toUpperCase().trim();
+      if (s.includes('FAIL') || s.includes('DECLIN') || s.includes('ERROR')) return 'Failed';
+      if (s.includes('PEND') || s.includes('INIT') || s.includes('PROC')) return 'Pending';
+      if (s.includes('SUCC') || s.includes('COMP') || s === 'PASS' || s === 'OK') return 'Success';
+      return 'Success';
+    }
+
+    function parseFlexibleDateTime(raw) {
+      if (!raw) return '';
+      let s = String(raw).trim();
+      s = s.replace(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[,\s]+/i, '');
+
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?)?$/i);
+      if (dmy) {
+        const day = dmy[1].padStart(2, '0');
+        const mon = dmy[2].padStart(2, '0');
+        let yr = dmy[3];
+        if (yr.length === 2) yr = '20' + yr;
+        let hr = parseInt(dmy[4] || '12', 10);
+        const min = (dmy[5] || '00').padStart(2, '0');
+        const ampm = (dmy[6] || '').toLowerCase();
+        if (ampm === 'pm' && hr < 12) hr += 12;
+        if (ampm === 'am' && hr === 12) hr = 0;
+        return `${yr}-${mon}-${day}T${String(hr).padStart(2, '0')}:${min}`;
+      }
+
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime())) {
+        const offsetMs = dt.getTimezoneOffset() * 60000;
+        return new Date(dt.getTime() - offsetMs).toISOString().slice(0, 16);
+      }
+      return '';
+    }
+
+    function parseSpreadsheetRows(rows) {
+      if (!rows || rows.length === 0) return [];
+
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(rows.length, 15); i++) {
+        const joined = rows[i].map(c => String(c || '').toLowerCase()).join(' ');
+        const hits = ['rrn', 'aadhaar', 'amount', 'status', 'date', 'type', 'client', 'ref', 'withdrawal', 'deposit'].filter(k => joined.includes(k));
+        if (hits.length >= 2) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) {
+        return parseAEPSLines(rows.map(r => r.join(' ')));
+      }
+
+      const headers = rows[headerIdx].map(h => String(h || '').toLowerCase().trim());
+      const col = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+      const idxRRN = col(['rrn']);
+      const idxRef = col(['client ref', 'reference', 'ref no', 'client_ref']);
+      const idxAadhaar = col(['aadhaar', 'virtual id', 'aadhar']);
+      const idxDate = col(['date', 'time']);
+      const idxType = col(['txn type', 'transaction type', 'type']);
+      const idxAmt = col(['amount']);
+      const idxWd = col(['withdrawal']);
+      const idxDep = col(['deposit']);
+      const idxDmt = col(['dmt']);
+      const idxBal = col(['balance', 'last bal']);
+      const idxStatus = col(['status']);
+      const idxName = col(['customer', 'name']);
+      const idxBank = col(['bank']);
+      const idxMob = col(['mobile', 'phone']);
+
+      const extracted = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.every(c => !String(c || '').trim())) continue;
+
+        const rowJoined = r.join(' ');
+        const rrnRaw = idxRRN >= 0 ? String(r[idxRRN] || '').replace(/\D/g, '') : (rowJoined.match(/\b(\d{10,12})\b/)?.[1] || '');
+        const refRaw = idxRef >= 0 ? String(r[idxRef] || '').trim() : '';
+        const aadhaarStr = idxAadhaar >= 0 ? String(r[idxAadhaar] || '') : rowJoined;
+        const aadhaarMatch = aadhaarStr.match(/(\d{4})\s*$/);
+        const aadhaarLast4 = aadhaarMatch ? aadhaarMatch[1] : (aadhaarStr.replace(/\D/g, '').slice(-4) || '');
+
+        if (!rrnRaw && !refRaw && !aadhaarLast4) continue;
+
+        const cleanNum = (v) => parseFloat(String(v || '').replace(/[^\d.]/g, '')) || 0;
+        let wd = idxWd >= 0 ? cleanNum(r[idxWd]) : 0;
+        let dep = idxDep >= 0 ? cleanNum(r[idxDep]) : 0;
+        let dmt = idxDmt >= 0 ? cleanNum(r[idxDmt]) : 0;
+        const amt = idxAmt >= 0 ? cleanNum(r[idxAmt]) : (wd || dep || dmt);
+
+        let txnType = canonicalTxnType(idxType >= 0 ? r[idxType] : '');
+        if (idxType === -1 && amt === 0 && wd === 0 && dep === 0 && dmt === 0) {
+          txnType = 'Balance Enquiry';
+        }
+
+        if (idxWd === -1 && idxDep === -1 && idxDmt === -1 && amt > 0) {
+          if (txnType === 'Cash Deposit') dep = amt;
+          else if (txnType === 'Money Transfer (DMT)') dmt = amt;
+          else if (txnType === 'Cash Withdrawal') wd = amt;
+        }
+
+        extracted.push({
+          dateTime: parseFlexibleDateTime(idxDate >= 0 ? r[idxDate] : '') || getCurrentIsoLocal(),
+          rrnNo: rrnRaw,
+          clientRef: refRaw,
+          aadhaarLast4: aadhaarLast4 || '0000',
+          txnType,
+          amount: amt,
+          withdrawalAmt: wd,
+          depositAmt: dep,
+          dmtAmt: dmt,
+          lastBalance: idxBal >= 0 && r[idxBal] !== '' ? cleanNum(r[idxBal]) : null,
+          status: normalizeStatus(idxStatus >= 0 ? r[idxStatus] : 'Success'),
+          customerName: idxName >= 0 && r[idxName] ? String(r[idxName]).trim() : '-',
+          bankName: idxBank >= 0 && r[idxBank] ? String(r[idxBank]).trim() : '-',
+          mobileNo: idxMob >= 0 ? String(r[idxMob] || '').replace(/\D/g, '').slice(-10) : ''
+        });
+      }
+
+      return extracted;
+    }
+
+    function parseAEPSLines(lines) {
+      const results = [];
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/\s+/g, ' ').trim();
+        if (line.length < 12) continue;
+        if (/rrn\s+client\s+reference/i.test(line) || /aadhaar\/virtual/i.test(line)) continue;
+
+        const rrnMatch = line.match(/\b(\d{12})\b/) || line.match(/\b(\d{10,11})\b/);
+        const refMatch = line.match(/\b([A-Z]{2,6}\d{8,24})\b/i);
+        const aadhaarMatch = line.match(/(?:[xX*]{3,4}[\s-]*){1,2}(\d{4})\b/);
+
+        if (!rrnMatch && !refMatch) continue;
+
+        const dateMatch =
+          line.match(/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}(?:\s+\d{1,2}[:.]\d{2}(?::\d{2})?\s*(?:am|pm)?)?/i) ||
+          line.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}(?:\s+\d{1,2}[:.]\d{2}(?::\d{2})?\s*(?:am|pm)?)?/i) ||
+          line.match(/\b\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2})?)?/);
+
+        const dateStrNormalized = dateMatch ? dateMatch[0].replace(/(\d{1,2})\.(\d{2})/, '$1:$2') : '';
+        const parsedDate = parseFlexibleDateTime(dateStrNormalized) || getCurrentIsoLocal();
+
+        let amt = 0;
+        const currMatch = line.match(/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const decMatches = [...line.matchAll(/\b([\d,]+\.\d{2})\b/g)];
+        if (currMatch) {
+          amt = parseFloat(currMatch[1].replace(/,/g, '')) || 0;
+        } else if (decMatches.length > 0) {
+          amt = parseFloat(decMatches[decMatches.length - 1][1].replace(/,/g, '')) || 0;
+        }
+
+        const typeMatch = line.match(/\b(C\.?W\.?|B\.?E\.?|M\.?S\.?|C\.?D\.?|DMT|FT|8E|M5|CASH\s*WITHDRAWAL|CASH\s*DEPOSIT|BALANCE\s*ENQUIRY|BALANCE\s*INQUIRY|BAL\s*ENQ|MINI\s*STATEMENT|MINISTATEMENT|MINI\s*STMT|MONEY\s*TRANSFER|WITHDRAWAL|DEPOSIT)\b/i);
+        let txnType = typeMatch ? canonicalTxnType(typeMatch[1]) : (amt === 0 ? 'Balance Enquiry' : 'Cash Withdrawal');
+
+        const statusMatch = line.match(/\b(SUCCESS|SUCCEEDED|FAIL|FAILED|PENDING|IN\s*PROGRESS|INITIATED)\b/i);
+        const status = normalizeStatus(statusMatch ? statusMatch[1] : 'Success');
+
+        let wd = 0, dep = 0, dmt = 0;
+        if (txnType === 'Cash Deposit') dep = amt;
+        else if (txnType === 'Money Transfer (DMT)') dmt = amt;
+        else if (txnType === 'Cash Withdrawal') wd = amt;
+
+        results.push({
+          dateTime: parsedDate,
+          rrnNo: rrnMatch ? rrnMatch[1] : '',
+          clientRef: refMatch ? refMatch[1].toUpperCase() : '',
+          aadhaarLast4: aadhaarMatch ? aadhaarMatch[1] : '0000',
+          txnType,
+          amount: amt,
+          withdrawalAmt: wd,
+          depositAmt: dep,
+          dmtAmt: dmt,
+          lastBalance: null,
+          status,
+          customerName: '-',
+          bankName: '-',
+          mobileNo: ''
+        });
+      }
+      return results;
+    }
+
+    function getCurrentIsoLocal() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+
+    function isDuplicateInRegister(row) {
+      return transactions.some(existing =>
+        (row.rrnNo && existing.rrnNo && row.rrnNo === existing.rrnNo) ||
+        (row.clientRef && existing.clientRef && row.clientRef === existing.clientRef)
+      );
+    }
+
+    function showExtractedPreview(rows) {
+      if (!rows || rows.length === 0) {
+        showToast('No AEPS transaction rows detected. Try cropping closer or use Copy-Paste.', 'error');
+        return;
+      }
+
+      previewRows = rows.map((r, idx) => {
+        const dup = isDuplicateInRegister(r);
+        return {
+          ...r,
+          txnType: canonicalTxnType(r.txnType),
+          origOrder: idx,
+          isDup: dup,
+          selected: !dup
+        };
+      });
+
+      document.getElementById('importPreviewSection').classList.remove('hidden');
+      recomputePreviewSerials();
+      showToast(`Found ${previewRows.length} transactions! Review Txn Type and click Save.`, 'success');
+    }
+
+    function recomputePreviewSerials() {
+      const sortChrono = document.getElementById('sortChronologicalCheck').checked;
+      if (sortChrono) {
+        previewRows.sort((a, b) => new Date(a.dateTime || 0) - new Date(b.dateTime || 0));
+      } else {
+        previewRows.sort((a, b) => a.origOrder - b.origOrder);
+      }
+
+      let nextSr = getNextSrNo();
+      previewRows.forEach(r => {
+        r.assignedSrNo = r.selected ? nextSr++ : '-';
+      });
+
+      renderPreviewTable();
+    }
+
+    function togglePreviewRowSelection(idx, checked) {
+      previewRows[idx].selected = checked;
+      recomputePreviewSerials();
+    }
+
+    function toggleSelectAllPreview(val) {
+      previewRows.forEach(r => { r.selected = val; });
+      recomputePreviewSerials();
+    }
+
+    function updatePreviewField(idx, field, val) {
+      previewRows[idx][field] = val;
+      if (field === 'amount' || field === 'txnType') {
+        const amt = parseFloat(previewRows[idx].amount) || 0;
+        const t = canonicalTxnType(previewRows[idx].txnType);
+        previewRows[idx].txnType = t;
+        previewRows[idx].withdrawalAmt = t === 'Cash Withdrawal' ? amt : 0;
+        previewRows[idx].depositAmt = t === 'Cash Deposit' ? amt : 0;
+        previewRows[idx].dmtAmt = t === 'Money Transfer (DMT)' ? amt : 0;
+      }
+    }
+
+    function renderPreviewTable() {
+      const tbody = document.getElementById('importPreviewBody');
+      const selectedCount = previewRows.filter(r => r.selected).length;
+
+      document.getElementById('previewCount').textContent = previewRows.length;
+      document.getElementById('confirmImportBtn').disabled = selectedCount === 0;
+      document.getElementById('confirmImportBtn').textContent = `Save ${selectedCount} Selected to Register`;
+
+      tbody.innerHTML = previewRows.map((r, i) => `
+        <tr class="${r.isDup ? 'bg-amber-50/70' : (r.selected ? 'bg-white' : 'bg-slate-50 opacity-60')}">
+          <td class="p-2 text-center">
+            <input type="checkbox" ${r.selected ? 'checked' : ''} onchange="togglePreviewRowSelection(${i}, this.checked)" class="rounded text-emerald-600 cursor-pointer" />
+          </td>
+          <td class="p-2 text-center font-bold text-blue-900">
+            ${r.assignedSrNo}
+            ${r.isDup ? '<div class="text-[9px] font-bold text-amber-700">DUP</div>' : ''}
+          </td>
+          <td class="p-2">
+            <input type="datetime-local" value="${escapeHtml(r.dateTime)}" onchange="updatePreviewField(${i}, 'dateTime', this.value)" class="px-1.5 py-1 border border-slate-300 rounded text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <input type="text" value="${escapeHtml(r.rrnNo)}" onchange="updatePreviewField(${i}, 'rrnNo', this.value)" class="w-28 px-1.5 py-1 border border-slate-300 rounded font-mono text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <input type="text" value="${escapeHtml(r.clientRef)}" onchange="updatePreviewField(${i}, 'clientRef', this.value)" class="w-36 px-1.5 py-1 border border-slate-300 rounded font-mono text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <input type="text" maxlength="4" value="${escapeHtml(r.aadhaarLast4)}" onchange="updatePreviewField(${i}, 'aadhaarLast4', this.value)" class="w-14 px-1.5 py-1 border border-slate-300 rounded font-mono text-center text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <select onchange="updatePreviewField(${i}, 'txnType', this.value)" class="px-1.5 py-1 border border-slate-300 rounded text-[11px] font-semibold bg-white">
+              <option value="Cash Withdrawal" ${r.txnType === 'Cash Withdrawal' ? 'selected' : ''}>Cash Withdrawal (CW)</option>
+              <option value="Balance Enquiry" ${r.txnType === 'Balance Enquiry' ? 'selected' : ''}>Balance Enquiry (BE)</option>
+              <option value="Mini Statement" ${r.txnType === 'Mini Statement' ? 'selected' : ''}>Mini Statement (MS)</option>
+              <option value="Cash Deposit" ${r.txnType === 'Cash Deposit' ? 'selected' : ''}>Cash Deposit (CD)</option>
+              <option value="Money Transfer (DMT)" ${r.txnType === 'Money Transfer (DMT)' ? 'selected' : ''}>Money Transfer (DMT)</option>
+            </select>
+          </td>
+          <td class="p-2 text-right">
+            <input type="number" step="0.01" value="${r.amount}" onchange="updatePreviewField(${i}, 'amount', this.value)" class="w-20 px-1.5 py-1 border border-slate-300 rounded text-right font-semibold text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <select onchange="updatePreviewField(${i}, 'status', this.value)" class="px-1.5 py-1 border border-slate-300 rounded text-[11px] font-semibold bg-white">
+              <option value="Success" ${r.status === 'Success' ? 'selected' : ''}>Success</option>
+              <option value="Failed" ${r.status === 'Failed' ? 'selected' : ''}>Failed</option>
+              <option value="Pending" ${r.status === 'Pending' ? 'selected' : ''}>Pending</option>
+            </select>
+          </td>
+          <td class="p-2">
+            <input type="text" placeholder="Optional name" value="${r.customerName === '-' ? '' : escapeHtml(r.customerName)}" onchange="updatePreviewField(${i}, 'customerName', this.value || '-')" class="w-28 px-1.5 py-1 border border-slate-300 rounded text-[11px] bg-white" />
+          </td>
+          <td class="p-2">
+            <input type="text" placeholder="Optional bank" value="${r.bankName === '-' ? '' : escapeHtml(r.bankName)}" onchange="updatePreviewField(${i}, 'bankName', this.value || '-')" class="w-28 px-1.5 py-1 border border-slate-300 rounded text-[11px] bg-white" />
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function commitImportedRows() {
+      const toSave = previewRows.filter(r => r.selected);
+      if (toSave.length === 0) return;
+
+      let nextSr = getNextSrNo();
+      toSave.forEach((r, idx) => {
+        const canonicalType = canonicalTxnType(r.txnType);
+        transactions.push({
+          id: 'TXN_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000),
+          srNo: nextSr++,
+          dateTime: r.dateTime,
+          customerName: r.customerName || '-',
+          bankName: r.bankName || '-',
+          txnType: canonicalType,
+          rrnNo: r.rrnNo || '',
+          clientRef: r.clientRef || '',
+          withdrawalAmt: canonicalType === 'Cash Withdrawal' ? (Number(r.withdrawalAmt) || 0) : 0,
+          depositAmt: canonicalType === 'Cash Deposit' ? (Number(r.depositAmt) || 0) : 0,
+          dmtAmt: canonicalType === 'Money Transfer (DMT)' ? (Number(r.dmtAmt) || 0) : 0,
+          lastBalance: r.lastBalance !== null ? Number(r.lastBalance) : null,
+          aadhaarLast4: (r.aadhaarLast4 || '0000').slice(-4),
+          mobileNo: r.mobileNo || '',
+          status: r.status || 'Success',
+          signature: ''
+        });
+      });
+
+      saveAllState();
+      renderTable();
+      closeImportModal();
+      showToast(`Saved ${toSave.length} transactions in Serial No. order!`, 'success');
+    }
+
+    // =========================================================================
+    // EXPORT CSV & BACKUP / RESTORE JSON
+    // =========================================================================
     function exportCSV() {
       if (transactions.length === 0) {
         showToast('No entries available to export.', 'error');
         return;
       }
 
+      const sorted = [...transactions].sort((a, b) => (Number(a.srNo) || 0) - (Number(b.srNo) || 0));
       const headers = [
-        'Sr No',
-        'Date & Time',
-        'Customer Name',
-        'Bank Name',
-        'Txn Type',
-        'RRN No',
-        'Withdrawal Amount',
-        'Deposit Amount',
-        'DMT Amount',
-        'Last Balance',
-        'Aadhaar Last 4',
-        'Mobile No',
-        'Status',
-        'Signed'
+        'Sr No', 'Date & Time', 'Customer Name', 'Bank Name', 'Txn Type',
+        'RRN No', 'Client Ref No', 'Withdrawal Amount', 'Deposit Amount',
+        'DMT Amount', 'Last Balance', 'Aadhaar Last 4', 'Mobile No', 'Status', 'Signed'
       ];
 
-      const rows = transactions.map((t, index) => [
-        index + 1,
+      const rows = sorted.map(t => [
+        t.srNo,
         `"${formatDisplayDateTime(t.dateTime)}"`,
-        `"${(t.customerName || '').replace(/"/g, '""')}"`,
-        `"${(t.bankName || '').replace(/"/g, '""')}"`,
-        `"${t.txnType}"`,
+        `"${(t.customerName || '-').replace(/"/g, '""')}"`,
+        `"${(t.bankName || '-').replace(/"/g, '""')}"`,
+        `"${canonicalTxnType(t.txnType)}"`,
         `"\t${t.rrnNo || ''}"`,
+        `"\t${t.clientRef || ''}"`,
         t.withdrawalAmt || 0,
         t.depositAmt || 0,
         t.dmtAmt || 0,
@@ -974,9 +2447,8 @@
       const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const todayStr = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.download = `Solution_Center_AEPS_Register_${todayStr}.csv`;
+      link.download = `Solution_Center_AEPS_Register_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -984,18 +2456,12 @@
       showToast('Excel / CSV register downloaded!', 'success');
     }
 
-    // JSON Backup & Restore
     function backupJSON() {
-      if (transactions.length === 0) {
+      if (transactions.length === 0 && trashItems.length === 0) {
         showToast('No records to backup.', 'error');
         return;
       }
-      const payload = {
-        centerName: 'SOLUTION CENTER',
-        cscId: '174364420018',
-        exportedAt: new Date().toISOString(),
-        records: transactions
-      };
+      const payload = buildExportPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1005,7 +2471,39 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast('JSON backup file downloaded!', 'success');
+      localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+      checkBackupReminder();
+      updateSyncUI(linkedFileHandle ? `Linked: ${linkedFileHandle.name}` : 'Backup downloaded!', !!linkedFileHandle);
+      showToast('Full JSON backup file downloaded!', 'success');
+    }
+
+    function applyLoadedBackupText(text, onSuccessCallback) {
+      try {
+        const parsed = JSON.parse(text);
+        const records = Array.isArray(parsed) ? parsed : parsed.records;
+        const loadedTrash = Array.isArray(parsed?.trash) ? parsed.trash : [];
+        if (!Array.isArray(records)) throw new Error('Invalid format');
+
+        openConfirmModal(
+          'Load / Restore Saved Data?',
+          `Found ${records.length} transactions${loadedTrash.length ? ` and ${loadedTrash.length} trash items` : ''}. Load this data into the register?`,
+          () => {
+            transactions = records.map((r, i) => ({
+              ...r,
+              srNo: r.srNo || (i + 1),
+              txnType: canonicalTxnType(r.txnType)
+            }));
+            trashItems = loadedTrash;
+            saveAllState();
+            renderTable();
+            closeSyncModal();
+            if (onSuccessCallback) onSuccessCallback();
+            showToast(`Loaded ${transactions.length} entries successfully!`, 'success');
+          }
+        );
+      } catch (err) {
+        showToast('Invalid backup JSON file.', 'error');
+      }
     }
 
     function restoreJSON(event) {
@@ -1013,33 +2511,18 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const records = Array.isArray(parsed) ? parsed : parsed.records;
-          if (!Array.isArray(records)) throw new Error('Invalid format');
-
-          openConfirmModal(
-            'Restore Backup Data?',
-            `Found ${records.length} records in backup file. This will replace your current register entries.`,
-            () => {
-              transactions = records;
-              saveTransactions();
-              renderTable();
-              showToast(`Restored ${records.length} entries successfully!`, 'success');
-            }
-          );
-        } catch (err) {
-          showToast('Invalid backup JSON file.', 'error');
-        }
+        applyLoadedBackupText(e.target.result);
         event.target.value = '';
       };
       reader.readAsText(file);
     }
 
-    // Initialize Application
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
     window.addEventListener('resize', resizeCanvas);
-    window.addEventListener('DOMContentLoaded', () => {
-      loadTransactions();
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadAllState();
       setCurrentDateTime();
       handleTxnTypeChange();
       resizeCanvas();
