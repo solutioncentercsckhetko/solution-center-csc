@@ -14,8 +14,9 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: #f0f2f5; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body { background: #f0f2f5; color: #333; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
 
         /* Full-Screen Gmail-Only Login Page */
         .login-overlay {
@@ -43,9 +44,10 @@
             border: 2px solid #1a73e8; padding: 13px 14px; font-size: 15px;
             font-weight: 800; border-radius: 10px; cursor: pointer;
             display: flex; align-items: center; justify-content: center; gap: 10px;
-            box-shadow: 0 4px 12px rgba(26,115,232,0.18); transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(26,115,232,0.18); transition: transform 0.15s ease, background 0.15s ease;
         }
         .btn-google-login:hover { background: #f0f7ff; transform: translateY(-1px); }
+        .btn-google-login:active { transform: scale(0.98); }
         .gmail-sync-hint {
             font-size: 11.5px; color: #15803d; background: #f0fdf4;
             border: 1px solid #bbf7d0; padding: 9px 11px; border-radius: 8px;
@@ -79,7 +81,7 @@
             background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #ffffff;
             padding: 5px 11px; text-decoration: none; font-size: 11.5px; font-weight: 600;
             border-radius: 15px; display: inline-flex; align-items: center; gap: 4px;
-            box-shadow: 0 1px 3px rgba(0, 123, 255, 0.2); white-space: nowrap; transition: 0.15s ease;
+            box-shadow: 0 1px 3px rgba(0, 123, 255, 0.2); white-space: nowrap; transition: transform 0.15s ease;
         }
         .nav-btn:hover { transform: translateY(-1px); }
         .highlight { font-weight: bold; color: #1a73e8; }
@@ -90,9 +92,10 @@
         .header p { font-size: 12px; opacity: 0.95; }
         .header .phone-tag { font-size: 12px; font-weight: bold; color: #fff8e1; margin-top: 3px; }
         .header .address-tag { font-size: 11px; opacity: 0.9; margin-top: 3px; }
-        
+
         .header-badges { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-        .header-badge-btn { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.4); color: white; background: rgba(255,255,255,0.25); text-decoration: none; }
+        .header-badge-btn { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.4); color: white; background: rgba(255,255,255,0.25); text-decoration: none; transition: transform 0.12s ease; }
+        .header-badge-btn:active { transform: scale(0.96); }
         .sync-badge { background: #28a745; border: none; }
         .sync-badge.syncing { background: #fd7e14; }
         .download-badge { background: #6f42c1; border: none; }
@@ -126,18 +129,18 @@
         /* Tabs */
         .tabs-wrapper { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; position: relative; }
         .tab-scroll-btn { background: #ffffff; border: 1px solid #ccd0d5; border-radius: 6px; width: 28px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: #555; font-weight: bold; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); user-select: none; }
-        .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; cursor: grab; user-select: none; flex-grow: 1; }
+        .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; cursor: grab; user-select: none; flex-grow: 1; }
         .tabs::-webkit-scrollbar { display: none; }
-        
-        .tab-btn { flex: 0 0 auto; padding: 9px 13px; background: #e4e6eb; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: #555; font-size: 12.5px; transition: 0.2s; position: relative; }
+
+        .tab-btn { flex: 0 0 auto; padding: 9px 13px; background: #e4e6eb; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: #555; font-size: 12.5px; transition: background 0.15s ease, color 0.15s ease; position: relative; }
         .tab-btn.active { background: #1a73e8; color: white; }
         .tab-badge { background: #dc3545; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 10px; margin-left: 4px; }
 
         .tab-content { display: none; }
         .tab-content.active { display: block; }
 
-        /* Boxes & Cards */
-        .cash-wallet-box { background: #ffffff; border: 2px solid #e3f2fd; border-radius: 10px; padding: 12px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        /* Boxes & Cards (CSS containment for 60fps smooth scroll) */
+        .cash-wallet-box { background: #ffffff; border: 2px solid #e3f2fd; border-radius: 10px; padding: 12px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); contain: layout style; }
         .cash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
         .cash-header h3 { font-size: 13px; color: #0d47a1; text-transform: uppercase; font-weight: bold; }
         .btn-set-cash { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
@@ -154,36 +157,41 @@
         .cash-sub { font-size: 10px; color: #777; display: block; margin-top: 2px; }
 
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
-        .card { background: white; padding: 12px 6px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; cursor: pointer; }
+        .card { background: white; padding: 12px 6px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; cursor: pointer; transition: transform 0.12s ease; }
+        .card:active { transform: scale(0.98); }
         .card-title { font-size: 11px; color: #666; font-weight: 600; }
         .card-value { font-size: 15px; font-weight: bold; margin-top: 4px; color: #2e7d32; }
         .card-value.locked { color: #d32f2f; font-size: 11px; font-weight: 700; }
 
-        .box-card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 14px; }
+        .box-card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 14px; contain: layout style; }
         .box-card h2 { font-size: 15px; margin-bottom: 12px; color: #1a73e8; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-        
+
         .input-group { margin-bottom: 12px; }
         .input-group label { display: block; font-size: 12px; color: #444; margin-bottom: 4px; font-weight: 600; }
-        input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; }
+        input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; background: #fff; }
         input:focus, select:focus, textarea:focus { border-color: #1a73e8; }
-        
+
         .tx-mode-box { background: #f1f8e9; border: 1px solid #c5e1a5; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
         .tx-mode-box label { font-size: 12px; font-weight: bold; color: #2e7d32; margin-bottom: 5px; display: block; }
         .tx-mode-box select { font-weight: 600; background: #fff; border: 1px solid #81c784; }
 
-        .btn-main { width: 100%; background: #1a73e8; color: white; border: none; padding: 11px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-main:hover { opacity: 0.9; }
-        
-        .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; align-items: center; }
+        .btn-main { width: 100%; background: #1a73e8; color: white; border: none; padding: 11px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: opacity 0.15s ease, transform 0.12s ease; }
+        .btn-main:hover { opacity: 0.92; }
+        .btn-main:active { transform: scale(0.99); }
+
+        .btn-load-more { width: 100%; margin-top: 10px; background: #eef2ff; color: #1e40af; border: 1px solid #c7d2fe; padding: 9px; border-radius: 6px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .btn-load-more:hover { background: #e0e7ff; }
+
+        .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; align-items: center; }
         .filter-bar::-webkit-scrollbar { display: none; }
         .filter-pill { background: #eef2f6; border: 1px solid #d0d7de; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; color: #444; }
         .filter-pill.active { background: #1a73e8; color: white; border-color: #1a73e8; }
-        
+
         .month-selector-box { background: #f0f7ff; border: 1px dashed #90caf9; padding: 10px; border-radius: 8px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .month-selector-box label { font-size: 12px; font-weight: bold; color: #0d47a1; }
         .month-selector-box input[type="month"] { width: auto; flex-grow: 1; padding: 6px; font-size: 13px; font-weight: bold; border: 1px solid #1a73e8; }
 
-        .table-responsive { overflow-x: auto; margin-top: 8px; }
+        .table-responsive { overflow-x: auto; margin-top: 8px; -webkit-overflow-scrolling: touch; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         th, td { padding: 9px 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: middle; }
         th { background: #f8f9fa; color: #555; }
@@ -192,13 +200,13 @@
         .mode-cash { background: #e8f5e9; color: #1b5e20; }
         .mode-upi { background: #ede9fe; color: #5b21b6; }
 
-        .service-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
-        .service-amt { font-weight: bold; color: #1b5e20; }
+        .service-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; gap: 8px; }
+        .service-amt { font-weight: bold; color: #1b5e20; white-space: nowrap; }
         .service-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #eee; gap: 8px; }
         .btn-del { background: #dc3545; color: white; padding: 5px 8px; border-radius: 4px; border: none; cursor: pointer; font-size: 11.5px; }
         .btn-edit { background: #f59e0b; color: white; padding: 5px 8px; border-radius: 4px; border: none; cursor: pointer; font-size: 11.5px; }
 
-        .khata-card { background: #fdfefe; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .khata-card { background: #fdfefe; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; contain: layout style; }
         .khata-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
         .khata-name { font-weight: bold; font-size: 14px; color: #111; }
         .badge-due { background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; white-space: nowrap; }
@@ -225,7 +233,7 @@
         .receipt-header .receipt-address { font-size: 12px; color: #333; line-height: 1.4; }
         .receipt-header .receipt-contact { font-size: 13px; font-weight: bold; color: #0d47a1; margin-top: 4px; }
         .receipt-header .receipt-ids { font-size: 12px; color: #000; margin-top: 6px; font-weight: bold; background: #f0f4f8; padding: 4px 8px; border-radius: 6px; display: inline-block; }
-        
+
         .receipt-meta { display: flex; justify-content: space-between; font-size: 13px; border-bottom: 1px solid #ccc; padding-bottom: 8px; margin-bottom: 12px; }
         .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
         .receipt-table th { background: #f1f3f4; font-size: 13px; padding: 8px; border-bottom: 2px solid #ccc; }
@@ -233,7 +241,7 @@
         .receipt-calc { border-top: 2px dashed #444; margin-top: 10px; padding-top: 10px; font-size: 14px; }
         .receipt-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
         .receipt-row.bold { font-weight: bold; font-size: 16px; border-top: 1px solid #ddd; padding-top: 6px; }
-        
+
         .receipt-qr-box { text-align: center; margin-top: 12px; padding: 10px; background: #fafafa; border: 1px dashed #ccc; border-radius: 8px; }
         .receipt-qr-box img { width: 120px; height: 120px; margin-bottom: 4px; }
         .receipt-footer { text-align: center; margin-top: 16px; border-top: 1px dashed #666; padding-top: 12px; font-size: 12px; color: #444; }
@@ -245,7 +253,7 @@
         .cust-stat b { font-size: 16px; color: #0f172a; }
 
         /* Modal Overlays */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 100000; justify-content: center; align-items: center; padding: 14px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.62); z-index: 100000; justify-content: center; align-items: center; padding: 14px; }
         .modal-box { background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 4px 25px rgba(0,0,0,0.25); max-height: 92vh; overflow-y: auto; }
         .modal-btns { display: flex; gap: 8px; margin-top: 12px; }
         .modal-btns button { flex: 1; padding: 10px; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; }
@@ -259,8 +267,8 @@
             position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
             background: #212121; color: #fff; padding: 10px 20px; border-radius: 25px;
             font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-            z-index: 100001; display: none; opacity: 0; transition: opacity 0.3s ease;
-            max-width: 90%; text-align: center;
+            z-index: 100001; display: none; opacity: 0; transition: opacity 0.25s ease;
+            max-width: 90%; text-align: center; pointer-events: none;
         }
 
         /* Footer & Visitor Counter */
@@ -278,6 +286,22 @@
         .visitor-count-num {
             background: #1a73e8; color: #ffffff; padding: 2px 10px;
             border-radius: 12px; font-weight: 800; letter-spacing: 0.5px;
+        }
+
+        /* Mobile Layout Fix */
+        @media (max-width: 600px) {
+            .header { padding: 12px 10px; }
+            .header-badges {
+                position: static;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-top: 10px;
+                gap: 6px;
+            }
+            .main-wrapper { gap: 5px; padding: 6px 8px; }
+            .nav-btn { font-size: 11px; padding: 4px 9px; }
+            .cash-item-val { font-size: 16px; }
         }
 
         @media print {
@@ -333,14 +357,14 @@
                 <span>|</span>
                 <span>CS ID: <span class="highlight">174364420018</span></span>
             </div>
-            <a href="https://cscloanbazar.in/index.php/Home/index" target="_blank" class="nav-btn">🔗 1. HDFC BC</a>
-            <a href="https://digitalseva.csc.gov.in/dashboard" target="_blank" class="nav-btn">🔗 2. CSC Portal</a>
-            <a href="https://jharsewa.jharkhand.gov.in/" target="_blank" class="nav-btn">🔗 3. Jharsewa</a>
-            <a href="https://digipayweb.csccloud.in/" target="_blank" class="nav-btn">🔗 4. DIGIPAY</a>
-            <a href="https://azure-elsbeth-61.tiiny.site/" target="_blank" class="nav-btn">🔗 5. Ration Card Print</a>
-            <a href="https://print-portal.netlify.app//" target="_blank" class="nav-btn">🔗 6. Print Portal</a>
-            <a href="https://currency-calcalator.netlify.app//" target="_blank" class="nav-btn">🔗 7. Currency Calc</a>
-            <a href="https://photo-maker-tools.netlify.app//" target="_blank" class="nav-btn">🔗 8. Photo Print</a>
+            <a href="https://cscloanbazar.in/index.php/Home/index" target="_blank" rel="noopener" class="nav-btn">🔗 1. HDFC BC</a>
+            <a href="https://digitalseva.csc.gov.in/dashboard" target="_blank" rel="noopener" class="nav-btn">🔗 2. CSC Portal</a>
+            <a href="https://jharsewa.jharkhand.gov.in/" target="_blank" rel="noopener" class="nav-btn">🔗 3. Jharsewa</a>
+            <a href="https://digipayweb.csccloud.in/" target="_blank" rel="noopener" class="nav-btn">🔗 4. DIGIPAY</a>
+            <a href="https://azure-elsbeth-61.tiiny.site/" target="_blank" rel="noopener" class="nav-btn">🔗 5. Ration Card Print</a>
+            <a href="https://print-portal.netlify.app//" target="_blank" rel="noopener" class="nav-btn">🔗 6. Print Portal</a>
+            <a href="https://currency-calcalator.netlify.app//" target="_blank" rel="noopener" class="nav-btn">🔗 7. Currency Calc</a>
+            <a href="https://photo-maker-tools.netlify.app//" target="_blank" rel="noopener" class="nav-btn">🔗 8. Photo Print</a>
         </div>
 
         <!-- Header -->
@@ -349,7 +373,7 @@
             <p>CSC ID: 174364420018 | GST: 20DOLPK3921L1ZX</p>
             <p class="phone-tag">📞 Helpline / Contact: 8757633135</p>
             <p class="address-tag">📍 293, Ground Floor, Khetko Nayak Tola, Peterwar, Bokaro, Jharkhand - 829113</p>
-            
+
             <div class="header-badges">
                 <button class="header-badge-btn" id="lockStatusBtn" onclick="toggleLockState()">🔓 Unlocked</button>
                 <button class="header-badge-btn sync-badge" id="syncStatusBadge" onclick="syncAllCloudNow(true)">🟢 Synced</button>
@@ -359,7 +383,7 @@
         </div>
 
         <div class="container">
-            
+
             <!-- Gmail Account Status Bar -->
             <div class="gmail-user-bar" id="gmailUserBar">
                 <div class="gmail-user-info">
@@ -557,6 +581,7 @@
                                 <tbody id="entriesTable"></tbody>
                             </table>
                         </div>
+                        <div id="entriesLoadMoreWrap"></div>
                     </div>
                 </div>
             </div>
@@ -602,9 +627,10 @@
                     </div>
                     <div class="month-selector-box" id="expCustomMonthBox" style="display:none; margin-bottom:10px;">
                         <label>🗓️ Mahina:</label>
-                        <input type="month" id="expSelectedMonthInput" onchange="renderExpensesList()">
+                        <input type="month" id="expSelectedMonthInput" onchange="resetLimitAndRender('expenses', renderExpensesList)">
                     </div>
                     <div id="expensesListContainer"></div>
+                    <div id="expensesLoadMoreWrap"></div>
                 </div>
             </div>
 
@@ -680,8 +706,8 @@
                         <button class="btn-set-cash no-print" onclick="printElement('printableBcArea')">🖨️ Print Register</button>
                     </h2>
                     <div class="no-print" style="display:grid; grid-template-columns: 1fr auto; gap:8px; margin-bottom:10px;">
-                        <input type="text" id="searchBcInput" placeholder="🔍 Name, Bank, Aadhaar 4-digit ya RRN..." oninput="renderBcRegister()">
-                        <input type="month" id="bcMonthFilter" onchange="renderBcRegister()" style="width:auto;">
+                        <input type="text" id="searchBcInput" placeholder="🔍 Name, Bank, Aadhaar 4-digit ya RRN..." oninput="debouncedSearch('bc', renderBcRegister)">
+                        <input type="month" id="bcMonthFilter" onchange="resetLimitAndRender('bc', renderBcRegister)" style="width:auto;">
                     </div>
                     <div class="table-responsive">
                         <table>
@@ -698,6 +724,7 @@
                             <tbody id="bcRegisterTable"></tbody>
                         </table>
                     </div>
+                    <div id="bcLoadMoreWrap" class="no-print"></div>
                 </div>
             </div>
 
@@ -740,11 +767,14 @@
                         <button class="btn-set-cash" onclick="syncAllCloudNow(true)">🔄 Refresh List</button>
                     </h2>
                     <div class="input-group">
-                        <input type="text" id="searchWorkInput" placeholder="🔍 Name, Mobile ya Ack No. se dhoondein..." oninput="renderDocWorkList()">
+                        <input type="text" id="searchWorkInput" placeholder="🔍 Name, Mobile ya Ack No. se dhoondein..." oninput="debouncedSearch('docs', renderDocWorkList)">
                     </div>
                     <div id="docWorkListContainer"></div>
+                    <div id="docsLoadMoreWrap"></div>
                 </div>
-            </div><!-- TAB 5: UDHAR KHATA -->
+            </div>
+
+            <!-- TAB 5: UDHAR KHATA -->
             <div id="khataTab" class="tab-content">
                 <div class="box-card" style="background: #fff5f5; border: 1px solid #fed7d7;">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -799,9 +829,10 @@
                 <div class="box-card">
                     <h2>📋 Grahak Udhar List</h2>
                     <div class="input-group">
-                        <input type="text" id="searchKhataInput" placeholder="🔍 Naam ya Mobile se dhoondein..." oninput="renderKhataList()">
+                        <input type="text" id="searchKhataInput" placeholder="🔍 Naam ya Mobile se dhoondein..." oninput="debouncedSearch('khata', renderKhataList)">
                     </div>
                     <div id="khataListContainer"></div>
+                    <div id="khataLoadMoreWrap"></div>
                 </div>
             </div>
 
@@ -853,9 +884,10 @@
                 <div class="box-card">
                     <h2>📅 Renewal Reminders List</h2>
                     <div class="input-group">
-                        <input type="text" id="searchRenewalInput" placeholder="🔍 Naam, Mobile ya Gaadi/Policy No. se dhoondein..." oninput="renderRenewalsList()">
+                        <input type="text" id="searchRenewalInput" placeholder="🔍 Naam, Mobile ya Gaadi/Policy No. se dhoondein..." oninput="debouncedSearch('renewals', renderRenewalsList)">
                     </div>
                     <div id="renewalsListContainer"></div>
+                    <div id="renewalsLoadMoreWrap"></div>
                 </div>
             </div>
 
@@ -865,7 +897,7 @@
                     <h2>🔍 Grahak Ka Poora Record Khojein (1-Click History)</h2>
                     <div class="input-group">
                         <label>Grahak Ka Naam ya Mobile Number Dalein:</label>
-                        <input type="text" id="globalCustSearchInput" placeholder="Jaise: 9876543210 ya Rahul..." oninput="renderGlobalCustomerSearch()">
+                        <input type="text" id="globalCustSearchInput" placeholder="Jaise: 9876543210 ya Rahul..." oninput="debouncedSearch('global', renderGlobalCustomerSearch)">
                     </div>
                     <div id="globalCustSearchResults">
                         <p style="color:#64748b; font-size:12.5px;">Upar kisi bhi grahak ka naam ya mobile number dalein — uske sabhi kaam, certificates, udhar, bills aur BC len-den ek sath dikh jayenge.</p>
@@ -915,7 +947,7 @@
 
                 <div class="box-card" id="printableReceiptArea" style="display:none;">
                     <h2>Receipt Preview</h2>
-                    
+
                     <div class="receipt-container" id="printableReceipt">
                         <div class="receipt-header">
                             <h2>Solution Center</h2>
@@ -969,9 +1001,10 @@
                 <div class="box-card">
                     <h2>📋 Purane Bill Ki History</h2>
                     <div class="input-group">
-                        <input type="text" id="searchBillInput" placeholder="🔍 Bill No, Name ya Mobile se dhoondein..." oninput="renderBillsHistory()">
+                        <input type="text" id="searchBillInput" placeholder="🔍 Bill No, Name ya Mobile se dhoondein..." oninput="debouncedSearch('bills', renderBillsHistory)">
                     </div>
                     <div id="billsHistoryList"></div>
+                    <div id="billsLoadMoreWrap"></div>
                 </div>
             </div>
 
@@ -1038,19 +1071,19 @@
                     <div class="setup-steps">
                         <b>📌 Agar "Origin Mismatch" ya "Access Blocked" aaye to check karein:</b>
                         <ol>
-                            <li><a href="https://console.cloud.google.com/" target="_blank" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable hona chahiye.</li>
+                            <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable hona chahiye.</li>
                             <li><b>Credentials ➔ OAuth Client ID</b> me <b>Authorized JavaScript origins</b> me apni website ka URL (<code id="currentOriginDisplay"></code>) add hona chahiye.</li>
                             <li><b>OAuth Consent Screen ➔ Audience / Test users</b> me apna Gmail ID add karein ya App ko Publish karein.</li>
                         </ol>
                     </div>
                 </div>
-                
+
                 <div class="box-card" style="border: 2px solid #6f42c1; background:#faf5ff;">
                     <h2 style="color: #6f42c1;">📥 Direct Software &amp; Excel Report Download</h2>
                     <p style="font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.4;">
                         Aap is poore software ko <b>.html</b> file ke roop me download karke pendrive ya kisi bhi computer me rakh sakte hain:
                     </p>
-                    
+
                     <button class="btn-main" style="background:#6f42c1; margin-bottom: 8px;" onclick="downloadHtmlSoftware()">
                         💻 Download Full Software File (.html)
                     </button>
@@ -1125,8 +1158,8 @@
     <div class="modal-overlay" id="pinModal">
         <div class="modal-box">
             <h3>🔒 Security PIN</h3>
-            <p>Kamai &amp; Reports dekhne ke liye PIN dalein:</p>
-            <input type="password" id="modalPinInput" placeholder="****" maxlength="6" style="text-align: center; font-size: 20px; letter-spacing: 5px;">
+            <p style="margin:6px 0 10px; font-size:13px; color:#555;">Kamai &amp; Reports dekhne ke liye PIN dalein:</p>
+            <input type="password" id="modalPinInput" placeholder="****" maxlength="6" style="text-align: center; font-size: 20px; letter-spacing: 5px;" onkeydown="if(event.key==='Enter') verifyPin()">
             <div class="modal-btns">
                 <button style="background:#ddd;" onclick="closePinModal()">Cancel</button>
                 <button class="btn-main" onclick="verifyPin()">Unlock</button>
@@ -1137,7 +1170,7 @@
     <div class="modal-overlay" id="balanceModal">
         <div class="modal-box">
             <h3>💼 Subah Ka Balance Set Karein</h3>
-            <div class="input-group" style="text-align: left;">
+            <div class="input-group" style="text-align: left; margin-top:10px;">
                 <label>💵 Subah Ka Cash (₹)</label>
                 <input type="number" id="inputOpeningCash">
             </div>
@@ -1227,7 +1260,7 @@
     <div class="modal-overlay" id="payModal">
         <div class="modal-box">
             <h3 style="color:#2e7d32;">💰 Baki Paisa Jama Karein</h3>
-            <p id="payModalCustInfo"></p>
+            <p id="payModalCustInfo" style="margin:8px 0;"></p>
             <input type="hidden" id="payEntryId">
             <div class="input-group" style="text-align:left;">
                 <label>Jama Rashi (₹):</label>
@@ -1236,6 +1269,18 @@
             <div class="modal-btns">
                 <button style="background:#ddd;" onclick="closePayModal()">Cancel</button>
                 <button class="btn-main" style="background:#2e7d32;" onclick="submitPaymentReceive()">Jama Karein</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Non-Blocking Confirm / Input Modal -->
+    <div class="modal-overlay" id="customConfirmModal">
+        <div class="modal-box">
+            <h3 id="confirmModalTitle" style="color:#0f172a; margin-bottom:8px;">Confirm</h3>
+            <p id="confirmModalMsg" style="font-size:13.5px; color:#475569; line-height:1.45;"></p>
+            <div class="modal-btns" style="margin-top:16px;">
+                <button style="background:#e2e8f0; color:#334155;" onclick="resolveCustomConfirm(false)">Nahi (Cancel)</button>
+                <button id="confirmModalOkBtn" style="background:#dc3545; color:#fff;" onclick="resolveCustomConfirm(true)">Haan (Confirm)</button>
             </div>
         </div>
     </div>
@@ -1250,7 +1295,7 @@
             </div>
             <div class="setup-steps">
                 <ol>
-                    <li><a href="https://console.cloud.google.com/" target="_blank" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable karein.</li>
+                    <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:#1a73e8; font-weight:bold;">Google Cloud Console</a> me <b>Google Drive API</b> Enable karein.</li>
                     <li>Authorized JavaScript Origins me <code id="modalOriginDisplay"></code> dalein.</li>
                 </ol>
             </div>
@@ -1279,8 +1324,8 @@
 
         const defaultServices = [
             "PhonePe ➔ Cash Liya", "Cash Diya ➔ PhonePe Kiya",
-            "AEPS / Cash Withdrawal", "Money Transfer", "Aadhaar Service", 
-            "PAN Card", "PM Kisan eKYC", "Jati / Niwas / Aay", 
+            "AEPS / Cash Withdrawal", "Money Transfer", "Aadhaar Service",
+            "PAN Card", "PM Kisan eKYC", "Jati / Niwas / Aay",
             "Job / Online Form", "Bijli Bill / Recharge", "Other",
             "Xerox", "Sim Jio Airtel New Conection", "Bike Insurance",
             "Car Insurance", "Voter Card Apply And Corression", "Typing And Print",
@@ -1329,6 +1374,109 @@
         if (!localStorage.getItem('csc_cash_config')) localStorage.setItem('csc_cash_config', JSON.stringify({ openingCash: 50382, openingPhonePe: 0, openingWallet: 0 }));
         if (!localStorage.getItem('csc_security_pin')) localStorage.setItem('csc_security_pin', '2180');
 
+        // ================= PERFORMANCE: IN-MEMORY CACHE, PAGINATION & DEBOUNCE =================
+        const _memCache = Object.create(null);
+        const PAGE_SIZE = 40;
+        const viewLimits = {
+            entries: PAGE_SIZE,
+            expenses: PAGE_SIZE,
+            bc: PAGE_SIZE,
+            docs: PAGE_SIZE,
+            khata: PAGE_SIZE,
+            renewals: PAGE_SIZE,
+            bills: PAGE_SIZE
+        };
+        const _debounceTimers = Object.create(null);
+
+        function readStore(key, fallback) {
+            if (Object.prototype.hasOwnProperty.call(_memCache, key)) return _memCache[key];
+            try {
+                const raw = localStorage.getItem(key);
+                const val = raw ? JSON.parse(raw) : fallback;
+                _memCache[key] = val;
+                return val;
+            } catch (e) {
+                _memCache[key] = fallback;
+                return fallback;
+            }
+        }
+
+        function writeStore(key, val, skipModifiedFlag = false) {
+            _memCache[key] = val;
+            localStorage.setItem(key, JSON.stringify(val));
+            if (!skipModifiedFlag) markLocalModified();
+        }
+
+        function clearStoreCache(key) {
+            if (key) delete _memCache[key];
+            else Object.keys(_memCache).forEach(k => delete _memCache[k]);
+        }
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function debouncedSearch(key, fn, delay = 180) {
+            clearTimeout(_debounceTimers[key]);
+            _debounceTimers[key] = setTimeout(() => {
+                if (Object.prototype.hasOwnProperty.call(viewLimits, key)) viewLimits[key] = PAGE_SIZE;
+                fn();
+            }, delay);
+        }
+
+        function resetLimitAndRender(key, fn) {
+            viewLimits[key] = PAGE_SIZE;
+            fn();
+        }
+
+        function loadMoreList(key) {
+            viewLimits[key] = (viewLimits[key] || PAGE_SIZE) + PAGE_SIZE;
+            const fnMap = {
+                entries: refreshApp,
+                expenses: renderExpensesList,
+                bc: renderBcRegister,
+                docs: renderDocWorkList,
+                khata: renderKhataList,
+                renewals: renderRenewalsList,
+                bills: renderBillsHistory
+            };
+            if (fnMap[key]) fnMap[key]();
+        }
+
+        function renderLoadMoreBtn(wrapId, key, totalCount) {
+            const wrap = document.getElementById(wrapId);
+            if (!wrap) return;
+            const lim = viewLimits[key] || PAGE_SIZE;
+            if (totalCount > lim) {
+                const rem = totalCount - lim;
+                wrap.innerHTML = `<button type="button" class="btn-load-more" onclick="loadMoreList('${key}')">⬇️ Aur Dekhein (${rem} aur baki hain)</button>`;
+            } else {
+                wrap.innerHTML = '';
+            }
+        }
+
+        // ================= LOCAL IST DATE HELPERS =================
+        function getFormattedDate(d) {
+            const yr = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            const da = String(d.getDate()).padStart(2, '0');
+            return `${yr}-${mo}-${da}`;
+        }
+        function getToday() { return getFormattedDate(new Date()); }
+        function getYesterday() {
+            const y = new Date();
+            y.setDate(y.getDate() - 1);
+            return getFormattedDate(y);
+        }
+        function getCurrentMonth() { return getToday().substring(0, 7); }
+
+        // ================= STATE VARIABLES =================
+        let activeTabId = 'hisabTab';
         let currentFilter = 'today';
         let currentExpFilter = 'today';
         let customSelectedMonth = '';
@@ -1336,27 +1484,21 @@
         let pendingAction = null;
         let isSyncing = false;
         let liveCalculatedCash = 0;
+        let lastFocusSyncAt = 0;
 
-        // Gmail Drive Sync State
+        // Gmail Drive Sync State (stored in localStorage for smooth auto-login across restarts)
         const GMAIL_DRIVE_FILENAME = 'solution_center_hisab_data.json';
         const GMAIL_SCOPES = 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/drive.appdata';
         let googleTokenClient = null;
-        let gmailAccessToken = sessionStorage.getItem('csc_gmail_token') || '';
-        let gmailTokenExpiry = Number(sessionStorage.getItem('csc_gmail_token_exp') || '0');
-        let gmailDriveFileId = sessionStorage.getItem('csc_gmail_drive_file_id') || '';
+        let gmailAccessToken = localStorage.getItem('csc_gmail_token') || sessionStorage.getItem('csc_gmail_token') || '';
+        let gmailTokenExpiry = Number(localStorage.getItem('csc_gmail_token_exp') || sessionStorage.getItem('csc_gmail_token_exp') || '0');
+        let gmailDriveFileId = localStorage.getItem('csc_gmail_drive_file_id') || '';
         let pendingLoginAfterGmail = false;
         let drivePushTimer = null;
         let isDrivePushing = false;
         let deferredPwaPrompt = null;
 
-        function getFormattedDate(d) { return d.toISOString().split('T')[0]; }
-        const todayDate = getFormattedDate(new Date());
-        const yesterdayObj = new Date();
-        yesterdayObj.setDate(yesterdayObj.getDate() - 1);
-        const yesterdayDate = getFormattedDate(yesterdayObj);
-        const currentMonth = todayDate.substring(0, 7);
-
-        // Register Service Worker (PWABuilder APK ke liye zaroori)
+        // Register Service Worker (PWA)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1371,7 +1513,10 @@
         });
 
         async function installPwaApp() {
-            if (!deferredPwaPrompt) return alert("Browser menu (⋮) se 'Install App' ya 'Add to Home Screen' chunein.");
+            if (!deferredPwaPrompt) {
+                showToast("ℹ️ Browser menu (⋮) se 'Install App' ya 'Add to Home Screen' chunein.");
+                return;
+            }
             deferredPwaPrompt.prompt();
             await deferredPwaPrompt.userChoice;
             deferredPwaPrompt = null;
@@ -1397,8 +1542,10 @@
         }
 
         function getGmailUser() {
-            try { return JSON.parse(sessionStorage.getItem('csc_gmail_user') || 'null'); }
-            catch(e) { return null; }
+            try {
+                const raw = localStorage.getItem('csc_gmail_user') || sessionStorage.getItem('csc_gmail_user');
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
         }
 
         function isGmailTokenValid() {
@@ -1406,7 +1553,7 @@
         }
 
         function isGmailConnected() {
-            return Boolean(getGmailUser() && gmailAccessToken);
+            return Boolean(getGmailUser() && (gmailAccessToken || localStorage.getItem('csc_web_logged_in') === 'true'));
         }
 
         function markLocalModified() {
@@ -1415,19 +1562,36 @@
         }
 
         function getDeletedIds() {
-            try { return JSON.parse(localStorage.getItem('csc_deleted_ids') || '[]'); }
-            catch(e) { return []; }
+            return readStore('csc_deleted_ids', []);
         }
 
         function recordDeletedId(id) {
             if (!id) return;
-            const list = getDeletedIds();
+            const list = [...getDeletedIds()];
             if (!list.includes(id)) {
                 list.push(id);
                 if (list.length > 500) list.splice(0, list.length - 500);
-                localStorage.setItem('csc_deleted_ids', JSON.stringify(list));
+                writeStore('csc_deleted_ids', list);
+            } else {
+                markLocalModified();
             }
-            markLocalModified();
+        }
+
+        // ================= NON-BLOCKING CUSTOM CONFIRM MODAL =================
+        let _confirmCallback = null;
+        function showConfirm(title, message, onConfirm, isDanger = true) {
+            _confirmCallback = onConfirm;
+            document.getElementById('confirmModalTitle').innerText = title;
+            document.getElementById('confirmModalMsg').innerText = message;
+            const okBtn = document.getElementById('confirmModalOkBtn');
+            okBtn.style.background = isDanger ? '#dc3545' : '#1a73e8';
+            document.getElementById('customConfirmModal').style.display = 'flex';
+        }
+        function resolveCustomConfirm(ok) {
+            document.getElementById('customConfirmModal').style.display = 'none';
+            const cb = _confirmCallback;
+            _confirmCallback = null;
+            if (ok && cb) cb();
         }
 
         // ================= PRINT HELPER =================
@@ -1457,8 +1621,8 @@
                         gmailAccessToken = tokenResponse.access_token;
                         const expiresInSec = Number(tokenResponse.expires_in || 3500);
                         gmailTokenExpiry = Date.now() + (expiresInSec * 1000);
-                        sessionStorage.setItem('csc_gmail_token', gmailAccessToken);
-                        sessionStorage.setItem('csc_gmail_token_exp', String(gmailTokenExpiry));
+                        localStorage.setItem('csc_gmail_token', gmailAccessToken);
+                        localStorage.setItem('csc_gmail_token_exp', String(gmailTokenExpiry));
                         await onGmailTokenReceived();
                     } else {
                         const errBox = document.getElementById('errorText');
@@ -1499,6 +1663,17 @@
             client.requestAccessToken({ prompt: currentGmail ? 'select_account' : 'consent' });
         }
 
+        function trySilentGmailRefresh() {
+            const cid = getGoogleClientId();
+            const user = getGmailUser();
+            if (!cid || !user || !user.email || isGmailTokenValid()) return;
+            if (!window.google || !google.accounts || !google.accounts.oauth2) return;
+            try {
+                const client = googleTokenClient || initGoogleTokenClient(cid);
+                if (client) client.requestAccessToken({ prompt: '', login_hint: user.email });
+            } catch (e) {}
+        }
+
         function openGmailSetupModal(existingCid = '') {
             document.getElementById('modalGoogleClientIdInput').value = existingCid || getGoogleClientId();
             document.getElementById('modalOriginDisplay').innerText = window.location.origin || 'https://your-site.netlify.app';
@@ -1509,7 +1684,10 @@
 
         function saveClientIdAndLogin() {
             const val = document.getElementById('modalGoogleClientIdInput').value.trim();
-            if (!val || !val.includes('.apps.googleusercontent.com')) return alert("Sahi Google OAuth Client ID dalein!");
+            if (!val || !val.includes('.apps.googleusercontent.com')) {
+                showToast("❌ Sahi Google OAuth Client ID dalein!", true);
+                return;
+            }
             setGoogleClientId(val);
             closeGmailSetupModal();
             startGmailLogin(pendingLoginAfterGmail);
@@ -1517,7 +1695,10 @@
 
         function saveGoogleClientIdFromSettings() {
             const val = document.getElementById('googleClientIdInput').value.trim();
-            if (!val || !val.includes('.apps.googleusercontent.com')) return alert("Sahi Google OAuth Client ID dalein!");
+            if (!val || !val.includes('.apps.googleusercontent.com')) {
+                showToast("❌ Sahi Google OAuth Client ID dalein!", true);
+                return;
+            }
             setGoogleClientId(val);
             showToast("✅ Google Client ID save ho gaya!");
         }
@@ -1533,23 +1714,25 @@
                 const prevGmail = localStorage.getItem('csc_active_gmail') || '';
                 const newGmail = (profile.email || '').toLowerCase();
 
-                sessionStorage.setItem('csc_gmail_user', JSON.stringify({
+                const userObj = {
                     email: newGmail,
                     name: profile.name || newGmail,
                     picture: profile.picture || ''
-                }));
+                };
+                localStorage.setItem('csc_gmail_user', JSON.stringify(userObj));
 
                 const switchedAccount = Boolean(prevGmail && prevGmail !== newGmail);
                 if (switchedAccount) {
                     gmailDriveFileId = '';
-                    sessionStorage.removeItem('csc_gmail_drive_file_id');
+                    localStorage.removeItem('csc_gmail_drive_file_id');
                     localStorage.removeItem('csc_user_modified');
                     localStorage.removeItem('csc_deleted_ids');
+                    clearStoreCache('csc_deleted_ids');
                 }
                 localStorage.setItem('csc_active_gmail', newGmail);
 
-                if (pendingLoginAfterGmail || sessionStorage.getItem('csc_web_logged_in') !== 'true') {
-                    sessionStorage.setItem('csc_web_logged_in', 'true');
+                if (pendingLoginAfterGmail || localStorage.getItem('csc_web_logged_in') !== 'true') {
+                    localStorage.setItem('csc_web_logged_in', 'true');
                     enterMainSoftware();
                 }
 
@@ -1570,10 +1753,10 @@
             const settingsCard = document.getElementById('gmailSettingsCardStatus');
 
             if (user && user.email) {
-                if (statusEl) statusEl.innerHTML = `🟢 Gmail Connected: <span style="color:#1a73e8;">${user.email}</span>`;
+                if (statusEl) statusEl.innerHTML = `🟢 Gmail Connected: <span style="color:#1a73e8;">${esc(user.email)}</span>`;
                 if (subEl) subEl.innerText = isGmailTokenValid()
                     ? `Har change aapke Google Drive me auto-save ho raha hai`
-                    : `Session purana ho gaya — dubara sync karne ke liye Reconnect karein`;
+                    : `Offline / Purana session — Drive sync karne ke liye Reconnect dabayein`;
                 if (avatarEl && user.picture) {
                     avatarEl.src = user.picture;
                     avatarEl.style.display = 'block';
@@ -1583,7 +1766,7 @@
                     btnEl.onclick = isGmailTokenValid() ? () => syncFromGmailDrive(true) : () => startGmailLogin(false);
                 }
                 if (settingsCard) {
-                    settingsCard.innerHTML = `🟢 Connected Gmail: <b>${user.email}</b> (${user.name || ''})<br><small style="color:#15803d;">Drive File: ${GMAIL_DRIVE_FILENAME}</small>`;
+                    settingsCard.innerHTML = `🟢 Connected Gmail: <b>${esc(user.email)}</b> (${esc(user.name || '')})<br><small style="color:#15803d;">Drive File: ${GMAIL_DRIVE_FILENAME}</small>`;
                 }
             } else {
                 if (statusEl) statusEl.innerText = '📧 Gmail Drive Sync: Not Connected';
@@ -1609,7 +1792,7 @@
             const data = await res.json();
             if (data.files && data.files.length > 0) {
                 gmailDriveFileId = data.files[0].id;
-                sessionStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
+                localStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
                 return data.files[0];
             }
             return null;
@@ -1641,49 +1824,43 @@
                 ...(replaceCompletely ? [] : getDeletedIds()),
                 ...(Array.isArray(cloudData.deletedIds) ? cloudData.deletedIds : [])
             ])).slice(-500);
-            localStorage.setItem('csc_deleted_ids', JSON.stringify(mergedDeleted));
+            writeStore('csc_deleted_ids', mergedDeleted, true);
             const deletedSet = new Set(mergedDeleted);
 
             if (replaceCompletely) {
-                if (Array.isArray(cloudData.entries)) localStorage.setItem('csc_entries', JSON.stringify(cloudData.entries.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(cloudData.docWorks.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(cloudData.khata.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.bills)) localStorage.setItem('csc_bills', JSON.stringify(cloudData.bills.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(cloudData.expenses.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.bcRegister)) localStorage.setItem('csc_bc_register', JSON.stringify(cloudData.bcRegister.filter(x => !deletedSet.has(x.id))));
-                if (Array.isArray(cloudData.renewals)) localStorage.setItem('csc_renewals', JSON.stringify(cloudData.renewals.filter(x => !deletedSet.has(x.id))));
+                if (Array.isArray(cloudData.entries)) writeStore('csc_entries', cloudData.entries.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.docWorks)) writeStore('csc_doc_works', cloudData.docWorks.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.khata)) writeStore('csc_khata_entries', cloudData.khata.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.bills)) writeStore('csc_bills', cloudData.bills.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.expenses)) writeStore('csc_expenses', cloudData.expenses.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.bcRegister)) writeStore('csc_bc_register', cloudData.bcRegister.filter(x => !deletedSet.has(x.id)), true);
+                if (Array.isArray(cloudData.renewals)) writeStore('csc_renewals', cloudData.renewals.filter(x => !deletedSet.has(x.id)), true);
             } else {
-                if (Array.isArray(cloudData.entries)) localStorage.setItem('csc_entries', JSON.stringify(mergeLists(getEntries(), cloudData.entries, deletedSet)));
-                if (Array.isArray(cloudData.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(mergeLists(getDocWorks(), cloudData.docWorks, deletedSet)));
-                if (Array.isArray(cloudData.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(mergeLists(getKhataEntries(), cloudData.khata, deletedSet)));
-                if (Array.isArray(cloudData.bills)) localStorage.setItem('csc_bills', JSON.stringify(mergeLists(getSavedBills(), cloudData.bills, deletedSet)));
-                if (Array.isArray(cloudData.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(mergeLists(getExpenses(), cloudData.expenses, deletedSet)));
-                if (Array.isArray(cloudData.bcRegister)) localStorage.setItem('csc_bc_register', JSON.stringify(mergeLists(getBcRegister(), cloudData.bcRegister, deletedSet)));
-                if (Array.isArray(cloudData.renewals)) localStorage.setItem('csc_renewals', JSON.stringify(mergeLists(getRenewals(), cloudData.renewals, deletedSet)));
+                if (Array.isArray(cloudData.entries)) writeStore('csc_entries', mergeLists(getEntries(), cloudData.entries, deletedSet), true);
+                if (Array.isArray(cloudData.docWorks)) writeStore('csc_doc_works', mergeLists(getDocWorks(), cloudData.docWorks, deletedSet), true);
+                if (Array.isArray(cloudData.khata)) writeStore('csc_khata_entries', mergeLists(getKhataEntries(), cloudData.khata, deletedSet), true);
+                if (Array.isArray(cloudData.bills)) writeStore('csc_bills', mergeLists(getSavedBills(), cloudData.bills, deletedSet), true);
+                if (Array.isArray(cloudData.expenses)) writeStore('csc_expenses', mergeLists(getExpenses(), cloudData.expenses, deletedSet), true);
+                if (Array.isArray(cloudData.bcRegister)) writeStore('csc_bc_register', mergeLists(getBcRegister(), cloudData.bcRegister, deletedSet), true);
+                if (Array.isArray(cloudData.renewals)) writeStore('csc_renewals', mergeLists(getRenewals(), cloudData.renewals, deletedSet), true);
             }
 
             if (cloudData.cashConfig && typeof cloudData.cashConfig === 'object') {
-                localStorage.setItem('csc_cash_config', JSON.stringify(cloudData.cashConfig));
+                writeStore('csc_cash_config', cloudData.cashConfig, true);
             }
             if (cloudData.serviceRates && typeof cloudData.serviceRates === 'object') {
-                localStorage.setItem('csc_service_rates', JSON.stringify(cloudData.serviceRates));
+                writeStore('csc_service_rates', cloudData.serviceRates, true);
             }
             if (Array.isArray(cloudData.services) && cloudData.services.length > 0) {
-                localStorage.setItem('csc_custom_services', JSON.stringify(cloudData.services));
-                loadServicesUI();
+                writeStore('csc_custom_services', cloudData.services, true);
             }
             if (cloudData.securityPin) localStorage.setItem('csc_security_pin', cloudData.securityPin);
             if (cloudData.upiId) localStorage.setItem('csc_upi_id', cloudData.upiId);
             if (cloudData.lastUpdated) localStorage.setItem('csc_local_updated_at', String(cloudData.lastUpdated));
 
             loadServicesUI();
-            refreshApp();
-            renderKhataList();
-            renderBillsHistory();
-            renderExpensesList();
-            renderDocWorkList();
-            renderBcRegister();
-            renderRenewalsList();
+            updateRenewalBadgeOnly();
+            renderActiveTabOnly();
         }
 
         async function saveToGmailDrive(showToastMsg = false) {
@@ -1719,18 +1896,18 @@
 
                 if (res.status === 401) {
                     gmailTokenExpiry = 0;
-                    sessionStorage.setItem('csc_gmail_token_exp', '0');
+                    localStorage.setItem('csc_gmail_token_exp', '0');
                     updateGmailUI();
-                    throw new Error("Gmail session expire ho gaya, dubara Connect karein.");
+                    throw new Error("Gmail session expire ho gaya, dubara Reconnect karein.");
                 }
                 if (!res.ok) throw new Error("Drive Save HTTP " + res.status);
                 const savedMeta = await res.json();
                 if (savedMeta && savedMeta.id) {
                     gmailDriveFileId = savedMeta.id;
-                    sessionStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
+                    localStorage.setItem('csc_gmail_drive_file_id', gmailDriveFileId);
                 }
 
-                onSyncSuccess("Gmail Drive");
+                onSyncSuccess();
                 if (showToastMsg) showToast("☁️ Saara data Gmail (Google Drive) me save ho gaya!");
                 return true;
             } catch (err) {
@@ -1751,7 +1928,7 @@
                 const fileMeta = await findGmailDriveFile();
                 if (!fileMeta) {
                     await saveToGmailDrive(false);
-                    onSyncSuccess("Gmail Drive");
+                    onSyncSuccess();
                     if (showPrompt) showToast("✅ Naya Gmail Drive backup ban gaya!");
                     return true;
                 }
@@ -1773,7 +1950,7 @@
                     localStorage.setItem('csc_user_modified', 'true');
                 }
 
-                onSyncSuccess("Gmail Drive");
+                onSyncSuccess();
                 if (showPrompt) showToast("✅ Gmail se saara data sync ho gaya!");
                 return true;
             } catch (err) {
@@ -1791,24 +1968,27 @@
         function forcePullGmailDrive() {
             if (!isGmailConnected() || !isGmailTokenValid()) return startGmailLogin(false);
             syncFromGmailDrive(true, true);
-        }// ================= GMAIL-ONLY LOGIN & LOGOUT =================
+        }
+
+        // ================= GMAIL LOGIN & LOGOUT =================
         function enterMainSoftware() {
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('mainSoftware').style.display = 'flex';
             isUnlocked = true;
             updateLockBadge();
             updateGmailUI();
-            refreshApp();
-            renderRenewalsList();
+            updateRenewalBadgeOnly();
+            renderActiveTabOnly();
         }
 
         function logoutWebsite() {
-            if (confirm("Kya aap Gmail account se Logout karna chahte hain?")) {
-                sessionStorage.removeItem('csc_web_logged_in');
-                sessionStorage.removeItem('csc_gmail_token');
-                sessionStorage.removeItem('csc_gmail_token_exp');
-                sessionStorage.removeItem('csc_gmail_user');
-                sessionStorage.removeItem('csc_gmail_drive_file_id');
+            showConfirm("🚪 Logout Karein?", "Kya aap Gmail account se Logout karna chahte hain?", () => {
+                localStorage.removeItem('csc_web_logged_in');
+                localStorage.removeItem('csc_gmail_token');
+                localStorage.removeItem('csc_gmail_token_exp');
+                localStorage.removeItem('csc_gmail_user');
+                localStorage.removeItem('csc_gmail_drive_file_id');
+                sessionStorage.clear();
                 gmailAccessToken = ''; gmailTokenExpiry = 0; gmailDriveFileId = '';
                 isUnlocked = false;
                 document.getElementById('mainSoftware').style.display = 'none';
@@ -1816,23 +1996,25 @@
                 const errBox = document.getElementById('errorText');
                 if (errBox) errBox.style.display = 'none';
                 showToast("🚪 Gmail se Logout ho gaya!");
-            }
+            }, true);
         }
 
         // TOAST
+        let _toastTimer = null;
         function showToast(msg, isError = false) {
             const toast = document.getElementById('toastBox');
             toast.innerText = msg;
             toast.style.background = isError ? "#c62828" : "#2e7d32";
             toast.style.display = "block";
-            setTimeout(() => toast.style.opacity = "1", 50);
-            setTimeout(() => {
+            clearTimeout(_toastTimer);
+            requestAnimationFrame(() => { toast.style.opacity = "1"; });
+            _toastTimer = setTimeout(() => {
                 toast.style.opacity = "0";
-                setTimeout(() => toast.style.display = "none", 300);
-            }, 3500);
+                setTimeout(() => { toast.style.display = "none"; }, 260);
+            }, 3200);
         }
 
-        // TABS NAVIGATION
+        // TABS NAVIGATION (Render on demand!)
         const tabsContainer = document.getElementById('tabsScrollContainer');
         function scrollTabs(amt) { tabsContainer.scrollBy({ left: amt, behavior: 'smooth' }); }
 
@@ -1842,19 +2024,35 @@
             if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
 
+        function renderActiveTabOnly() {
+            if (activeTabId === 'hisabTab') refreshApp();
+            else if (activeTabId === 'expenseTab') renderExpensesList();
+            else if (activeTabId === 'bcTab') renderBcRegister();
+            else if (activeTabId === 'docWorkTab') renderDocWorkList();
+            else if (activeTabId === 'khataTab') renderKhataList();
+            else if (activeTabId === 'renewalTab') renderRenewalsList();
+            else if (activeTabId === 'custSearchTab') renderGlobalCustomerSearch();
+            else if (activeTabId === 'billTab') renderBillsHistory();
+            else if (activeTabId === 'serviceTab') loadServicesUI();
+        }
+
         function switchTab(e, tabId) {
+            activeTabId = tabId;
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            if(e && e.currentTarget) e.currentTarget.classList.add('active');
-            if(tabId === 'khataTab') renderKhataList();
-            if(tabId === 'billTab') renderBillsHistory();
-            if(tabId === 'expenseTab') renderExpensesList();
-            if(tabId === 'bcTab') renderBcRegister();
-            if(tabId === 'renewalTab') renderRenewalsList();
-            if(tabId === 'custSearchTab') renderGlobalCustomerSearch();
-            if(tabId === 'docWorkTab') { renderDocWorkList(); syncAllCloudNow(false); }
-            if(tabId === 'backupTab') {
+            if (e && e.currentTarget) e.currentTarget.classList.add('active');
+
+            if (tabId === 'hisabTab') refreshApp();
+            else if (tabId === 'khataTab') renderKhataList();
+            else if (tabId === 'billTab') renderBillsHistory();
+            else if (tabId === 'expenseTab') renderExpensesList();
+            else if (tabId === 'bcTab') renderBcRegister();
+            else if (tabId === 'renewalTab') renderRenewalsList();
+            else if (tabId === 'custSearchTab') renderGlobalCustomerSearch();
+            else if (tabId === 'docWorkTab') { renderDocWorkList(); syncAllCloudNow(false); }
+            else if (tabId === 'serviceTab') loadServicesUI();
+            else if (tabId === 'backupTab') {
                 document.getElementById('sheetUrlInput').value = getCloudUrl();
                 document.getElementById('centerUpiId').value = getCenterUpi();
                 document.getElementById('googleClientIdInput').value = getGoogleClientId();
@@ -1882,90 +2080,99 @@
                     }
                 });
             }
-            return Array.from(map.values()).sort((a,b) => (b.id || 0) - (a.id || 0));
+            return Array.from(map.values()).sort((a, b) => (b.id || 0) - (a.id || 0));
         }
 
-        // ================= GETTERS / SETTERS =================
-        function getEntries() { return JSON.parse(localStorage.getItem('csc_entries') || '[]'); }
-        function saveEntries(e) { markLocalModified(); localStorage.setItem('csc_entries', JSON.stringify(e)); refreshApp(); pushAllToCloud(); }
+        // ================= CACHED GETTERS / SETTERS =================
+        function getEntries() { return readStore('csc_entries', []); }
+        function saveEntries(e) { writeStore('csc_entries', e); refreshApp(); pushAllToCloud(); }
 
-        function getKhataEntries() { return JSON.parse(localStorage.getItem('csc_khata_entries') || '[]'); }
-        function saveKhataEntries(k) { markLocalModified(); localStorage.setItem('csc_khata_entries', JSON.stringify(k)); renderKhataList(); pushAllToCloud(); }
+        function getKhataEntries() { return readStore('csc_khata_entries', []); }
+        function saveKhataEntries(k) { writeStore('csc_khata_entries', k); renderKhataList(); pushAllToCloud(); }
 
-        function getSavedBills() { return JSON.parse(localStorage.getItem('csc_bills') || '[]'); }
-        function saveBillRecord(b) { markLocalModified(); const bills = getSavedBills(); bills.unshift(b); localStorage.setItem('csc_bills', JSON.stringify(bills)); renderBillsHistory(); pushAllToCloud(); }
+        function getSavedBills() { return readStore('csc_bills', []); }
+        function saveBillRecord(b) { const bills = [b, ...getSavedBills()]; writeStore('csc_bills', bills); renderBillsHistory(); pushAllToCloud(); }
 
-        function getExpenses() { return JSON.parse(localStorage.getItem('csc_expenses') || '[]'); }
-        function saveExpenses(exp) { markLocalModified(); localStorage.setItem('csc_expenses', JSON.stringify(exp)); renderExpensesList(); refreshApp(); pushAllToCloud(); }
+        function getExpenses() { return readStore('csc_expenses', []); }
+        function saveExpenses(exp) { writeStore('csc_expenses', exp); if (activeTabId === 'expenseTab') renderExpensesList(); refreshApp(); pushAllToCloud(); }
 
-        function getDocWorks() { return JSON.parse(localStorage.getItem('csc_doc_works') || '[]'); }
-        function saveDocWorks(dw) { markLocalModified(); localStorage.setItem('csc_doc_works', JSON.stringify(dw)); renderDocWorkList(); pushAllToCloud(); }
+        function getDocWorks() { return readStore('csc_doc_works', []); }
+        function saveDocWorks(dw) { writeStore('csc_doc_works', dw); renderDocWorkList(); pushAllToCloud(); }
 
-        function getBcRegister() { return JSON.parse(localStorage.getItem('csc_bc_register') || '[]'); }
-        function saveBcRegister(bc) { markLocalModified(); localStorage.setItem('csc_bc_register', JSON.stringify(bc)); renderBcRegister(); pushAllToCloud(); }
+        function getBcRegister() { return readStore('csc_bc_register', []); }
+        function saveBcRegister(bc) { writeStore('csc_bc_register', bc); renderBcRegister(); pushAllToCloud(); }
 
-        function getRenewals() { return JSON.parse(localStorage.getItem('csc_renewals') || '[]'); }
-        function saveRenewals(rn) { markLocalModified(); localStorage.setItem('csc_renewals', JSON.stringify(rn)); renderRenewalsList(); pushAllToCloud(); }
+        function getRenewals() { return readStore('csc_renewals', []); }
+        function saveRenewals(rn) { writeStore('csc_renewals', rn); renderRenewalsList(); pushAllToCloud(); }
 
-        function getCashSettings() { return JSON.parse(localStorage.getItem('csc_cash_config') || '{"openingCash":50382,"openingPhonePe":0,"openingWallet":0}'); }
-        function saveCashSettings(cfg) { markLocalModified(); localStorage.setItem('csc_cash_config', JSON.stringify(cfg)); refreshApp(); pushAllToCloud(); }
+        function getCashSettings() { return readStore('csc_cash_config', { openingCash: 50382, openingPhonePe: 0, openingWallet: 0 }); }
+        function saveCashSettings(cfg) { writeStore('csc_cash_config', cfg); refreshApp(); pushAllToCloud(); }
 
-        function getServiceRates() { return JSON.parse(localStorage.getItem('csc_service_rates') || '{}'); }
-        function saveServiceRates(rates) { markLocalModified(); localStorage.setItem('csc_service_rates', JSON.stringify(rates)); loadServicesUI(); pushAllToCloud(); }
+        function getServiceRates() { return readStore('csc_service_rates', {}); }
+        function saveServiceRates(rates) { writeStore('csc_service_rates', rates); loadServicesUI(); pushAllToCloud(); }
 
         function getCenterUpi() { return localStorage.getItem('csc_upi_id') || centerDetails.defaultUpi; }
         async function saveCenterUpi() {
             const val = document.getElementById('centerUpiId').value.trim();
-            if(!val) return alert("UPI ID dalein!");
+            if (!val) { showToast("❌ UPI ID dalein!", true); return; }
             markLocalModified();
             localStorage.setItem('csc_upi_id', val);
             await pushAllToCloud();
             showToast("✅ UPI ID Save ho gayi!");
         }
 
-        // ================= SERVICES & AUTO RATE =================
-        function getServices() { return JSON.parse(localStorage.getItem('csc_custom_services') || JSON.stringify(defaultServices)); }
-        async function saveServices(s) { 
-            markLocalModified();
-            localStorage.setItem('csc_custom_services', JSON.stringify(s)); 
-            loadServicesUI(); 
+        // ================= SERVICES & AUTO RATE (Array-Join Optimized) =================
+        function getServices() { return readStore('csc_custom_services', defaultServices); }
+        async function saveServices(s) {
+            writeStore('csc_custom_services', s);
+            loadServicesUI();
             await pushAllToCloud();
         }
         function loadServicesUI() {
             const s = getServices();
             const rates = getServiceRates();
+
             const sel = document.getElementById('serviceSelect');
             if (sel) {
                 const curVal = sel.value;
-                sel.innerHTML = '<option value="">-- Service Chunein --</option>';
-                s.forEach(x => {
+                const opts = ['<option value="">-- Service Chunein --</option>'];
+                for (let i = 0; i < s.length; i++) {
+                    const x = s[i];
                     const r = Number(rates[x] || 0);
-                    sel.innerHTML += `<option value="${x}">${x}${r > 0 ? ' (₹' + r + ')' : ''}</option>`;
-                });
+                    opts.push(`<option value="${esc(x)}">${esc(x)}${r > 0 ? ' (₹' + r + ')' : ''}</option>`);
+                }
+                sel.innerHTML = opts.join('');
                 if (curVal) sel.value = curVal;
             }
+
             const editSel = document.getElementById('editEntryService');
             if (editSel) {
-                editSel.innerHTML = '';
-                s.forEach(x => editSel.innerHTML += `<option value="${x}">${x}</option>`);
+                const eOpts = [];
+                for (let i = 0; i < s.length; i++) {
+                    eOpts.push(`<option value="${esc(s[i])}">${esc(s[i])}</option>`);
+                }
+                editSel.innerHTML = eOpts.join('');
             }
+
             const cont = document.getElementById('servicesListContainer');
-            if (cont) {
-                cont.innerHTML = '';
-                s.forEach((x, i) => {
+            if (cont && activeTabId === 'serviceTab') {
+                const items = [];
+                for (let i = 0; i < s.length; i++) {
+                    const x = s[i];
                     const r = Number(rates[x] || 0);
-                    cont.innerHTML += `
+                    items.push(`
                         <div class="service-item">
                             <div style="flex:1;">
-                                <b>${x}</b><br>
+                                <b>${esc(x)}</b><br>
                                 <small style="color:${r > 0 ? '#15803d' : '#64748b'};">${r > 0 ? 'Fix Rate: ₹' + r : 'Variable Rate'}</small>
                             </div>
                             <div style="display:flex; gap:5px; align-items:center;">
                                 <button class="btn-edit" onclick="editServiceRate(${i})">₹ Rate</button>
                                 <button class="btn-del" onclick="deleteService(${i})">Delete</button>
                             </div>
-                        </div>`;
-                });
+                        </div>`);
+                }
+                cont.innerHTML = items.join('');
             }
         }
         function onServiceSelectedAutoFill() {
@@ -1980,14 +2187,13 @@
         async function addNewService() {
             const val = document.getElementById('newServiceName').value.trim();
             const rate = parseFloat(document.getElementById('newServiceRate').value) || 0;
-            if(!val) return alert("Service ka naam dalein!");
-            let s = getServices();
-            if(s.includes(val)) return alert("Yeh service pehle se list me hai!");
+            if (!val) { showToast("❌ Service ka naam dalein!", true); return; }
+            let s = [...getServices()];
+            if (s.includes(val)) { showToast("⚠️ Yeh service pehle se list me hai!", true); return; }
             s.push(val);
             if (rate > 0) {
-                const rates = getServiceRates();
-                rates[val] = rate;
-                localStorage.setItem('csc_service_rates', JSON.stringify(rates));
+                const rates = { ...getServiceRates(), [val]: rate };
+                writeStore('csc_service_rates', rates, true);
             }
             await saveServices(s);
             document.getElementById('newServiceName').value = '';
@@ -1997,7 +2203,7 @@
         function editServiceRate(i) {
             const s = getServices();
             const srvName = s[i];
-            const rates = getServiceRates();
+            const rates = { ...getServiceRates() };
             const curRate = rates[srvName] || 0;
             const input = prompt(`"${srvName}" ka Fix Rate (₹) dalein (0 = Auto-fill band):`, curRate);
             if (input === null) return;
@@ -2007,16 +2213,17 @@
             saveServiceRates(rates);
             showToast(`✅ "${srvName}" ka rate update ho gaya!`);
         }
-        async function deleteService(i) {
-            let s = getServices();
-            if(confirm(`"${s[i]}" ko delete karein?`)) { 
-                const rates = getServiceRates();
-                delete rates[s[i]];
-                localStorage.setItem('csc_service_rates', JSON.stringify(rates));
-                s.splice(i, 1); 
-                await saveServices(s); 
+        function deleteService(i) {
+            let s = [...getServices()];
+            const name = s[i];
+            showConfirm("🗑️ Service Delete Karein?", `"${name}" ko list se hatayein?`, async () => {
+                const rates = { ...getServiceRates() };
+                delete rates[name];
+                writeStore('csc_service_rates', rates, true);
+                s.splice(i, 1);
+                await saveServices(s);
                 showToast("🗑️ Service delete ho gayi!");
-            }
+            }, true);
         }
 
         // ================= CLOUD SYNC ENGINE =================
@@ -2039,7 +2246,7 @@
                     cleanup();
                     const q = new URLSearchParams(params).toString();
                     fetch(url + (url.includes('?') ? '&' : '?') + q, { method: 'GET', redirect: 'follow' })
-                        .then(r => r.json()).then(d => resolve(d)).catch(err => reject(new Error("Apps Script URL galat hai ya 'Anyone' permission nahi hai.")));
+                        .then(r => r.json()).then(d => resolve(d)).catch(() => reject(new Error("Apps Script URL galat hai ya 'Anyone' permission nahi hai.")));
                 };
                 document.body.appendChild(script);
             });
@@ -2060,20 +2267,20 @@
                     resTxt.innerHTML = "✅ <b>Google Sheet Successfully Connect Ho Gayi!</b>";
                     fetchLiveCloudData(false);
                 } else throw new Error(data ? data.message : "Response Error");
-            } catch(err) {
+            } catch (err) {
                 resTxt.style.background = "#ffebee"; resTxt.style.color = "#c62828";
-                resTxt.innerHTML = `❌ <b>Connect Nahi Ho Paya!</b><br>Karan: ${err.message}`;
+                resTxt.innerHTML = `❌ <b>Connect Nahi Ho Paya!</b><br>Karan: ${esc(err.message)}`;
             }
         }
 
         async function pushAllToCloud() {
-            if (isGmailConnected()) {
+            if (isGmailConnected() && isGmailTokenValid()) {
                 clearTimeout(drivePushTimer);
-                drivePushTimer = setTimeout(() => { saveToGmailDrive(false); }, 350);
+                drivePushTimer = setTimeout(() => { saveToGmailDrive(false); }, 500);
             }
             const url = getCloudUrl();
             if (!url) return { success: isGmailConnected(), message: "No Sheet URL" };
-            
+
             const badge = document.getElementById('syncStatusBadge');
             badge.innerText = "⏳ Saving..."; badge.classList.add('syncing');
             const payload = {
@@ -2088,11 +2295,11 @@
                 const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=saveAll', {
                     method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payloadStr
                 });
-                if (res.ok) { onSyncSuccess("Cloud"); return { success: true }; }
+                if (res.ok) { onSyncSuccess(); return { success: true }; }
                 throw new Error("POST failed");
-            } catch(err) {
-                try { await postViaHiddenForm(url, payloadStr); onSyncSuccess("Cloud"); return { success: true }; }
-                catch(e) { badge.innerText = "⚠️ Offline"; badge.classList.remove('syncing'); badge.style.background = "#dc3545"; return { success: false, message: err.message }; }
+            } catch (err) {
+                try { await postViaHiddenForm(url, payloadStr); onSyncSuccess(); return { success: true }; }
+                catch (e) { badge.innerText = "⚠️ Offline"; badge.classList.remove('syncing'); badge.style.background = "#dc3545"; return { success: false, message: err.message }; }
             }
         }
 
@@ -2113,7 +2320,7 @@
         function onSyncSuccess() {
             const badge = document.getElementById('syncStatusBadge');
             badge.innerText = "🟢 Synced"; badge.classList.remove('syncing'); badge.style.background = "#28a745";
-            document.getElementById('lastSyncedTime').innerText = "Live: " + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            document.getElementById('lastSyncedTime').innerText = "Live: " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             document.getElementById('cloudStatusBar').classList.remove('offline');
             const gUser = getGmailUser();
             if (gUser && gUser.email) {
@@ -2146,19 +2353,22 @@
                 const data = await requestCloud(url);
                 if (data && data.status === "success") {
                     const deletedSet = new Set(getDeletedIds());
-                    if (Array.isArray(data.entries)) localStorage.setItem('csc_entries', JSON.stringify(mergeLists(getEntries(), data.entries, deletedSet)));
-                    if (Array.isArray(data.docWorks)) localStorage.setItem('csc_doc_works', JSON.stringify(mergeLists(getDocWorks(), data.docWorks, deletedSet)));
-                    if (Array.isArray(data.khata)) localStorage.setItem('csc_khata_entries', JSON.stringify(mergeLists(getKhataEntries(), data.khata, deletedSet)));
-                    if (Array.isArray(data.bills)) localStorage.setItem('csc_bills', JSON.stringify(mergeLists(getSavedBills(), data.bills, deletedSet)));
-                    if (Array.isArray(data.expenses)) localStorage.setItem('csc_expenses', JSON.stringify(mergeLists(getExpenses(), data.expenses, deletedSet)));
-                    if (data.cashConfig && typeof data.cashConfig === 'object') localStorage.setItem('csc_cash_config', JSON.stringify(data.cashConfig));
-                    if (Array.isArray(data.services) && data.services.length > 0) { localStorage.setItem('csc_custom_services', JSON.stringify(data.services)); loadServicesUI(); }
+                    if (Array.isArray(data.entries)) writeStore('csc_entries', mergeLists(getEntries(), data.entries, deletedSet), true);
+                    if (Array.isArray(data.docWorks)) writeStore('csc_doc_works', mergeLists(getDocWorks(), data.docWorks, deletedSet), true);
+                    if (Array.isArray(data.khata)) writeStore('csc_khata_entries', mergeLists(getKhataEntries(), data.khata, deletedSet), true);
+                    if (Array.isArray(data.bills)) writeStore('csc_bills', mergeLists(getSavedBills(), data.bills, deletedSet), true);
+                    if (Array.isArray(data.expenses)) writeStore('csc_expenses', mergeLists(getExpenses(), data.expenses, deletedSet), true);
+                    if (data.cashConfig && typeof data.cashConfig === 'object') writeStore('csc_cash_config', data.cashConfig, true);
+                    if (Array.isArray(data.services) && data.services.length > 0) writeStore('csc_custom_services', data.services, true);
                     if (data.securityPin) localStorage.setItem('csc_security_pin', data.securityPin);
                     if (data.upiId) localStorage.setItem('csc_upi_id', data.upiId);
-                    onSyncSuccess(); refreshApp(); renderKhataList(); renderBillsHistory(); renderExpensesList(); renderDocWorkList();
+                    onSyncSuccess();
+                    loadServicesUI();
+                    updateRenewalBadgeOnly();
+                    renderActiveTabOnly();
                     if (showPrompt) showToast("✅ Sabhi data live sync ho gaye!");
                 } else throw new Error(data ? data.message : "Sync error");
-            } catch(e) {
+            } catch (e) {
                 if (!isGmailConnected()) {
                     statusText.innerText = "⚠️ Local data active / Cloud offline";
                     statusBar.classList.add('offline');
@@ -2169,30 +2379,62 @@
         }
 
         async function syncAllCloudNow(showPrompt = false) {
-            if (isGmailConnected()) await syncFromGmailDrive(showPrompt);
+            if (isGmailConnected()) {
+                if (isGmailTokenValid()) await syncFromGmailDrive(showPrompt);
+                else if (showPrompt) startGmailLogin(false);
+            }
             if (getCloudUrl()) await fetchLiveCloudData(showPrompt && !isGmailConnected());
             else if (!isGmailConnected() && showPrompt) startGmailLogin(false);
         }
 
+        // Smart Background Sync (Skipped when browser/tab is hidden + 20s focus cooldown)
         setInterval(() => {
+            if (document.hidden) return;
             if (isGmailConnected() && isGmailTokenValid()) syncFromGmailDrive(false);
             if (getCloudUrl()) fetchLiveCloudData(false);
         }, 30000);
+
         window.addEventListener('focus', () => {
+            const now = Date.now();
+            if (now - lastFocusSyncAt < 20000) return;
+            lastFocusSyncAt = now;
             if (isGmailConnected() && isGmailTokenValid()) syncFromGmailDrive(false);
             if (getCloudUrl()) fetchLiveCloudData(false);
         });
 
-        // ================= DOWNLOAD HTML / CSV / JSON =================
+        // ================= CLEAN DOWNLOAD HTML / CSV / JSON =================
         function downloadHtmlSoftware() {
             const cid = getGoogleClientId();
             const metaEl = document.getElementById('metaGoogleClientId');
             if (metaEl && cid) metaEl.setAttribute('content', cid);
-            const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+            // Clone DOM and strip runtime-generated list rows so file stays clean & light
+            const clone = document.documentElement.cloneNode(true);
+            const clearIds = [
+                'entriesTable', 'serviceWiseList', 'entriesLoadMoreWrap',
+                'expensesListContainer', 'expensesLoadMoreWrap',
+                'bcRegisterTable', 'bcLoadMoreWrap',
+                'docWorkListContainer', 'docsLoadMoreWrap',
+                'khataListContainer', 'khataLoadMoreWrap',
+                'renewalsListContainer', 'renewalsLoadMoreWrap',
+                'billsHistoryList', 'billsLoadMoreWrap',
+                'servicesListContainer', 'globalCustSearchResults'
+            ];
+            clearIds.forEach(id => {
+                const el = clone.querySelector('#' + id);
+                if (el) el.innerHTML = '';
+            });
+            const loginEl = clone.querySelector('#loginScreen');
+            const mainEl = clone.querySelector('#mainSoftware');
+            if (loginEl) loginEl.style.display = 'flex';
+            if (mainEl) mainEl.style.display = 'none';
+            clone.querySelectorAll('.modal-overlay').forEach(m => { m.style.display = 'none'; });
+
+            const fullHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
             const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = `SolutionCenter_App_${todayDate}.html`;
+            a.href = url; a.download = `SolutionCenter_App_${getToday()}.html`;
             document.body.appendChild(a); a.click();
             setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
             showToast("💻 SolutionCenter_App.html download ho gaya!");
@@ -2201,20 +2443,19 @@
         function downloadCsvReport() {
             requestAccess(() => {
                 const entries = getEntries();
-                if (entries.length === 0) return alert("Download karne ke liye koi hisab data nahi hai!");
-                let csv = "Date,Len-Den Type,Pay Mode,Service,Customer,Main Amount,Profit\n";
+                if (entries.length === 0) { showToast("⚠️ Download karne ke liye koi hisab data nahi hai!", true); return; }
+                const rows = ["Date,Len-Den Type,Pay Mode,Service,Customer,Main Amount,Profit"];
                 entries.forEach(e => {
-                    const row = [
+                    rows.push([
                         `"${e.date || ''}"`, `"${e.txType || 'NORMAL'}"`, `"${e.payMode || 'Cash'}"`,
                         `"${(e.service || '').replace(/"/g, '""')}"`, `"${(e.cust || '').replace(/"/g, '""')}"`,
                         `"${e.txMainAmount || 0}"`, `"${e.amount || 0}"`
-                    ];
-                    csv += row.join(",") + "\n";
+                    ].join(","));
                 });
-                const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+                const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
-                a.href = url; a.download = `Hisab_Report_${todayDate}.csv`;
+                a.href = url; a.download = `Hisab_Report_${getToday()}.csv`;
                 document.body.appendChild(a); a.click();
                 setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
                 showToast("📊 Excel (.csv) Report download ho gayi!");
@@ -2222,18 +2463,18 @@
         }
 
         function downloadBackup() {
-            const backupData = { center: centerDetails, backupDate: new Date().toISOString(), formattedDate: todayDate, ...buildAllAppPayload() };
+            const backupData = { center: centerDetails, backupDate: new Date().toISOString(), formattedDate: getToday(), ...buildAllAppPayload() };
             const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = `SolutionCenter_Backup_${todayDate}.json`;
+            a.href = url; a.download = `SolutionCenter_Backup_${getToday()}.json`;
             document.body.appendChild(a); a.click();
             setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
         }
 
         function restoreBackup() {
             const fileInput = document.getElementById('restoreFileInput');
-            if (!fileInput.files || fileInput.files.length === 0) return alert("Pehle .json backup file chunein!");
+            if (!fileInput.files || fileInput.files.length === 0) { showToast("❌ Pehle .json backup file chunein!", true); return; }
             const reader = new FileReader();
             reader.onload = async function(e) {
                 try {
@@ -2242,7 +2483,7 @@
                     markLocalModified();
                     await pushAllToCloud();
                     showToast("🎉 Data Safalta se Restore Ho Gaya!");
-                } catch(err) { alert("File format sahi nahi hai!"); }
+                } catch (err) { showToast("❌ File format sahi nahi hai!", true); }
             };
             reader.readAsText(fileInput.files[0]);
         }
@@ -2255,23 +2496,23 @@
             const srv = document.getElementById('serviceSelect');
             const pLbl = document.getElementById('profitLabel');
 
-            if(val === 'NORMAL') {
+            if (val === 'NORMAL') {
                 grp.style.display = 'none';
                 payGrp.style.display = 'block';
                 pLbl.innerText = "Aapki Kamai (Profit ₹)";
-            } else if(val === 'PHONEPE_TO_CASH') {
+            } else if (val === 'PHONEPE_TO_CASH') {
                 grp.style.display = 'block';
                 payGrp.style.display = 'none';
                 lbl.innerText = "PhonePe Amount (Cash Diya ₹):";
                 pLbl.innerText = "Commission (₹):";
                 srv.value = "PhonePe ➔ Cash Liya";
-            } else if(val === 'CASH_TO_PHONEPE') {
+            } else if (val === 'CASH_TO_PHONEPE') {
                 grp.style.display = 'block';
                 payGrp.style.display = 'none';
                 lbl.innerText = "Cash Amount (PhonePe Bheja ₹):";
                 pLbl.innerText = "Commission (₹):";
                 srv.value = "Cash Diya ➔ PhonePe Kiya";
-            } else if(val === 'AEPS_WITHDRAWAL') {
+            } else if (val === 'AEPS_WITHDRAWAL') {
                 grp.style.display = 'block';
                 payGrp.style.display = 'none';
                 lbl.innerText = "AEPS Nikasi Amount (₹):";
@@ -2282,7 +2523,7 @@
 
         document.getElementById('entryForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const date = document.getElementById('entryDate').value || todayDate;
+            const date = document.getElementById('entryDate').value || getToday();
             const txType = document.getElementById('txTypeSelect').value;
             const payMode = txType === 'NORMAL' ? (document.getElementById('entryPayMode').value || 'Cash') : 'Cash';
             const service = document.getElementById('serviceSelect').value;
@@ -2290,8 +2531,7 @@
             const txMainAmount = parseFloat(document.getElementById('txMainAmount').value) || 0;
             const amount = parseFloat(document.getElementById('entryAmount').value) || 0;
 
-            let entries = getEntries();
-            entries.unshift({ id: Date.now(), date, txType, payMode, service, cust, amount, txMainAmount, updatedAt: Date.now() });
+            const entries = [{ id: Date.now(), date, txType, payMode, service, cust, amount, txMainAmount, updatedAt: Date.now() }, ...getEntries()];
             saveEntries(entries);
 
             document.getElementById('custName').value = '';
@@ -2305,7 +2545,7 @@
             if (!item) return;
             loadServicesUI();
             document.getElementById('editEntryId').value = item.id;
-            document.getElementById('editEntryDate').value = item.date || todayDate;
+            document.getElementById('editEntryDate').value = item.date || getToday();
             document.getElementById('editEntryService').value = item.service || 'Other';
             document.getElementById('editEntryCust').value = item.cust || '';
             document.getElementById('editEntryMainAmt').value = item.txMainAmount || 0;
@@ -2321,12 +2561,12 @@
 
         function saveEditedEntry() {
             const id = Number(document.getElementById('editEntryId').value);
-            let entries = getEntries().map(item => {
+            const entries = getEntries().map(item => {
                 if (item.id === id) {
                     const isNormal = (item.txType || 'NORMAL') === 'NORMAL';
                     return {
                         ...item,
-                        date: document.getElementById('editEntryDate').value || todayDate,
+                        date: document.getElementById('editEntryDate').value || getToday(),
                         service: document.getElementById('editEntryService').value,
                         cust: document.getElementById('editEntryCust').value.trim() || 'General',
                         txMainAmount: isNormal ? 0 : (parseFloat(document.getElementById('editEntryMainAmt').value) || 0),
@@ -2344,11 +2584,11 @@
 
         function deleteEntry(id) {
             requestAccess(() => {
-                if(confirm("Yeh entry delete karein?")) {
+                showConfirm("🗑️ Entry Delete Karein?", "Kya aap is hisab entry ko delete karna chahte hain?", () => {
                     recordDeletedId(id);
                     saveEntries(getEntries().filter(x => x.id !== id));
                     showToast("🗑️ Entry delete ho gayi!");
-                }
+                }, true);
             });
         }
 
@@ -2359,17 +2599,17 @@
         }
         function closeNoteCalcModal() { document.getElementById('noteCalcModal').style.display = 'none'; }
         function resetNoteCalc() {
-            ['500','200','100','50','20','10','Coins'].forEach(k => document.getElementById('note'+k).value = '');
+            ['500', '200', '100', '50', '20', '10', 'Coins'].forEach(k => document.getElementById('note' + k).value = '');
             calcNotesTotal();
         }
         function calcNotesTotal() {
             const denoms = [500, 200, 100, 50, 20, 10];
             let total = 0;
             denoms.forEach(d => {
-                const cnt = parseInt(document.getElementById('note'+d).value || '0', 10) || 0;
+                const cnt = parseInt(document.getElementById('note' + d).value || '0', 10) || 0;
                 const sub = cnt * d;
                 total += sub;
-                document.getElementById('sub'+d).innerText = '₹' + sub.toLocaleString('en-IN');
+                document.getElementById('sub' + d).innerText = '₹' + sub.toLocaleString('en-IN');
             });
             const coins = parseFloat(document.getElementById('noteCoins').value || '0') || 0;
             total += coins;
@@ -2391,61 +2631,69 @@
         }
 
         function refreshApp() {
+            const tDate = getToday();
+            const yDate = getYesterday();
+            const cMonth = getCurrentMonth();
+
             const entries = getEntries();
             const expenses = getExpenses();
             const cfg = getCashSettings();
 
             let todayProfit = 0, todayAEPS = 0, cashChg = 0, phonePeChg = 0, walletChg = 0;
             let yestSum = 0;
+            let periodProfit = 0, periodExpense = 0;
 
-            expenses.forEach(ex => {
-                if(ex.date === todayDate) {
-                    if(ex.mode === 'Cash') cashChg -= Number(ex.amount || 0);
+            const filtered = [];
+            const sMap = Object.create(null);
+
+            for (let i = 0; i < expenses.length; i++) {
+                const ex = expenses[i];
+                if (ex.date === tDate) {
+                    if (ex.mode === 'Cash') cashChg -= Number(ex.amount || 0);
                     else phonePeChg -= Number(ex.amount || 0);
                 }
-            });
+                let matchExp = false;
+                if (currentFilter === 'today' && ex.date === tDate) matchExp = true;
+                else if (currentFilter === 'yesterday' && ex.date === yDate) matchExp = true;
+                else if (currentFilter === 'cur_month' && ex.date && ex.date.startsWith(cMonth)) matchExp = true;
+                else if (currentFilter === 'custom_month' && ex.date && ex.date.startsWith(customSelectedMonth)) matchExp = true;
+                else if (currentFilter === 'all') matchExp = true;
+                if (matchExp) periodExpense += Number(ex.amount || 0);
+            }
 
-            entries.forEach(e => {
+            for (let i = 0; i < entries.length; i++) {
+                const e = entries[i];
                 const profit = Number(e.amount || 0);
                 const mainAmt = Number(e.txMainAmount || 0);
                 const type = e.txType || 'NORMAL';
                 const pMode = e.payMode || 'Cash';
 
-                if(e.date === todayDate) {
+                if (e.date === tDate) {
                     todayProfit += profit;
-                    if(type === 'NORMAL') {
+                    if (type === 'NORMAL') {
                         if (pMode === 'PhonePe') phonePeChg += profit;
                         else cashChg += profit;
-                    }
-                    else if(type === 'PHONEPE_TO_CASH') { cashChg -= mainAmt; cashChg += profit; phonePeChg += mainAmt; }
-                    else if(type === 'CASH_TO_PHONEPE') { cashChg += mainAmt; cashChg += profit; phonePeChg -= mainAmt; }
-                    else if(type === 'AEPS_WITHDRAWAL') { cashChg -= mainAmt; cashChg += profit; walletChg += mainAmt; todayAEPS += mainAmt; }
+                    } else if (type === 'PHONEPE_TO_CASH') { cashChg -= mainAmt; cashChg += profit; phonePeChg += mainAmt; }
+                    else if (type === 'CASH_TO_PHONEPE') { cashChg += mainAmt; cashChg += profit; phonePeChg -= mainAmt; }
+                    else if (type === 'AEPS_WITHDRAWAL') { cashChg -= mainAmt; cashChg += profit; walletChg += mainAmt; todayAEPS += mainAmt; }
                 }
-                if(e.date === yesterdayDate) yestSum += profit;
-            });
+                if (e.date === yDate) yestSum += profit;
+
+                let matchEnt = false;
+                if (currentFilter === 'today') matchEnt = (e.date === tDate);
+                else if (currentFilter === 'yesterday') matchEnt = (e.date === yDate);
+                else if (currentFilter === 'cur_month') matchEnt = Boolean(e.date && e.date.startsWith(cMonth));
+                else if (currentFilter === 'custom_month') matchEnt = Boolean(e.date && e.date.startsWith(customSelectedMonth));
+                else matchEnt = true;
+
+                if (matchEnt) {
+                    filtered.push(e);
+                    periodProfit += profit;
+                    sMap[e.service] = (sMap[e.service] || 0) + profit;
+                }
+            }
 
             liveCalculatedCash = (cfg.openingCash || 0) + cashChg;
-
-            let periodProfit = 0, periodExpense = 0;
-            let filtered = entries.filter(e => {
-                if (currentFilter === 'today') return e.date === todayDate;
-                if (currentFilter === 'yesterday') return e.date === yesterdayDate;
-                if (currentFilter === 'cur_month') return (e.date && e.date.startsWith(currentMonth));
-                if (currentFilter === 'custom_month') return (e.date && e.date.startsWith(customSelectedMonth));
-                return true;
-            });
-
-            filtered.forEach(e => periodProfit += Number(e.amount || 0));
-            expenses.forEach(ex => {
-                let match = false;
-                if (currentFilter === 'today' && ex.date === todayDate) match = true;
-                else if (currentFilter === 'yesterday' && ex.date === yesterdayDate) match = true;
-                else if (currentFilter === 'cur_month' && ex.date && ex.date.startsWith(currentMonth)) match = true;
-                else if (currentFilter === 'custom_month' && ex.date && ex.date.startsWith(customSelectedMonth)) match = true;
-                else if (currentFilter === 'all') match = true;
-                if(match) periodExpense += Number(ex.amount || 0);
-            });
-
             const netProfit = periodProfit - periodExpense;
             const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             const setCls = (id, cls) => { const el = document.getElementById(id); if (el) el.className = cls; };
@@ -2454,12 +2702,12 @@
             setTxt('statPhonePeBalance', '₹' + ((cfg.openingPhonePe || 0) + phonePeChg).toLocaleString('en-IN'));
             setTxt('statTodayWithdrawal', '₹' + todayAEPS.toLocaleString('en-IN'));
             setTxt('statWalletBalance', '₹' + ((cfg.openingWallet || 0) + walletChg).toLocaleString('en-IN'));
-            
+
             let periodName = "Aaj";
-            if(currentFilter === 'yesterday') periodName = "Kal";
-            else if(currentFilter === 'cur_month') periodName = "Is Mahine";
-            else if(currentFilter === 'custom_month') periodName = `Mahina (${customSelectedMonth})`;
-            else if(currentFilter === 'all') periodName = "Kul (All)";
+            if (currentFilter === 'yesterday') periodName = "Kal";
+            else if (currentFilter === 'cur_month') periodName = "Is Mahine";
+            else if (currentFilter === 'custom_month') periodName = `Mahina (${customSelectedMonth})`;
+            else if (currentFilter === 'all') periodName = "Kul (All)";
 
             setTxt('lblMonthStatTitle', `🗓️ ${currentFilter === 'custom_month' ? customSelectedMonth : 'Is Mahine'}`);
             setTxt('lblExpenseStatTitle', `💸 Kharcha (${periodName})`);
@@ -2477,76 +2725,91 @@
             setTxt('breakdownHeading', `📈 Service-wise Kamai (${periodName})`);
             setTxt('tableHeading', `📝 Kaam Ki List (${periodName}) - Kul: ${filtered.length}`);
 
-            let sMap = {};
-            filtered.forEach(e => { sMap[e.service] = (sMap[e.service] || 0) + Number(e.amount); });
             const bDiv = document.getElementById('serviceWiseList');
             if (bDiv) {
-                bDiv.innerHTML = '';
                 const keys = Object.keys(sMap);
-                if(keys.length === 0) bDiv.innerHTML = '<p style="color:#888; font-size:12px;">Koi kaam nahi mila.</p>';
-                else keys.forEach(k => {
-                    bDiv.innerHTML += `<div class="service-row"><span>${k}</span><span class="service-amt">${isUnlocked ? '₹'+sMap[k].toLocaleString('en-IN') : '🔒•••'}</span></div>`;
-                });
+                if (keys.length === 0) {
+                    bDiv.innerHTML = '<p style="color:#888; font-size:12px;">Koi kaam nahi mila.</p>';
+                } else {
+                    const sRows = [];
+                    for (let i = 0; i < keys.length; i++) {
+                        const k = keys[i];
+                        sRows.push(`<div class="service-row"><span>${esc(k)}</span><span class="service-amt">${isUnlocked ? '₹' + sMap[k].toLocaleString('en-IN') : '🔒•••'}</span></div>`);
+                    }
+                    bDiv.innerHTML = sRows.join('');
+                }
             }
 
             const tbody = document.getElementById('entriesTable');
             if (tbody) {
-                tbody.innerHTML = '';
-                if(filtered.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Koi entry nahi hai.</td></tr>';
-                else filtered.forEach(item => {
-                    const pMode = item.payMode || 'Cash';
-                    const modeTag = (item.txType || 'NORMAL') === 'NORMAL'
-                        ? `<span class="mode-pill ${pMode === 'PhonePe' ? 'mode-upi' : 'mode-cash'}">${pMode === 'PhonePe' ? 'UPI' : 'Cash'}</span>`
-                        : '';
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>${item.date ? item.date.split('-').reverse().slice(0,2).join('/') : ''}</td>
-                            <td><b>${item.service}</b>${modeTag}<br><small style="color:#777;">${item.cust}</small></td>
-                            <td>${isUnlocked ? '<b style="color:#1b5e20;">₹'+item.amount+'</b>' : '🔒•••'}</td>
-                            <td class="no-print">
-                                <div style="display:flex; gap:4px;">
-                                    <button class="btn-edit" onclick="openEditEntryModal(${item.id})">✏️</button>
-                                    <button class="btn-del" onclick="deleteEntry(${item.id})">🗑️</button>
-                                </div>
-                            </td>
-                        </tr>`;
-                });
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Koi entry nahi hai.</td></tr>';
+                } else {
+                    const slice = filtered.slice(0, viewLimits.entries);
+                    const rows = [];
+                    for (let i = 0; i < slice.length; i++) {
+                        const item = slice[i];
+                        const pMode = item.payMode || 'Cash';
+                        const modeTag = (item.txType || 'NORMAL') === 'NORMAL'
+                            ? `<span class="mode-pill ${pMode === 'PhonePe' ? 'mode-upi' : 'mode-cash'}">${pMode === 'PhonePe' ? 'UPI' : 'Cash'}</span>`
+                            : '';
+                        const shortDate = item.date ? item.date.split('-').reverse().slice(0, 2).join('/') : '';
+                        rows.push(`
+                            <tr>
+                                <td>${esc(shortDate)}</td>
+                                <td><b>${esc(item.service)}</b>${modeTag}<br><small style="color:#777;">${esc(item.cust)}</small></td>
+                                <td>${isUnlocked ? '<b style="color:#1b5e20;">₹' + item.amount + '</b>' : '🔒•••'}</td>
+                                <td class="no-print">
+                                    <div style="display:flex; gap:4px;">
+                                        <button class="btn-edit" onclick="openEditEntryModal(${item.id})">✏️</button>
+                                        <button class="btn-del" onclick="deleteEntry(${item.id})">🗑️</button>
+                                    </div>
+                                </td>
+                            </tr>`);
+                    }
+                    tbody.innerHTML = rows.join('');
+                }
+                renderLoadMoreBtn('entriesLoadMoreWrap', 'entries', filtered.length);
             }
         }
 
         function printMonthlySummaryReport() {
+            const prevLimit = viewLimits.entries;
+            viewLimits.entries = 99999;
+            refreshApp();
             printElement('printableReportArea');
+            setTimeout(() => { viewLimits.entries = prevLimit; refreshApp(); }, 300);
         }
 
         function applyFilter(type, btn) {
             currentFilter = type;
+            viewLimits.entries = PAGE_SIZE;
             document.querySelectorAll('#hisabTab .filter-pill').forEach(b => b.classList.remove('active'));
-            if(btn) btn.classList.add('active');
+            if (btn) btn.classList.add('active');
             const customBox = document.getElementById('customMonthBox');
-            if(type === 'custom_month') {
+            if (type === 'custom_month') {
                 customBox.style.display = 'flex';
-                if(!customSelectedMonth) { customSelectedMonth = currentMonth; document.getElementById('selectedMonthInput').value = currentMonth; }
+                if (!customSelectedMonth) { customSelectedMonth = getCurrentMonth(); document.getElementById('selectedMonthInput').value = customSelectedMonth; }
             } else customBox.style.display = 'none';
             refreshApp();
         }
 
         function onCustomMonthChange() {
             const val = document.getElementById('selectedMonthInput').value;
-            if(!val) return;
-            customSelectedMonth = val; currentFilter = 'custom_month'; refreshApp();
+            if (!val) return;
+            customSelectedMonth = val; currentFilter = 'custom_month'; viewLimits.entries = PAGE_SIZE; refreshApp();
         }
 
         // ================= EXPENSES =================
         document.getElementById('expenseForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const date = document.getElementById('expDate').value || todayDate;
+            const date = document.getElementById('expDate').value || getToday();
             const desc = document.getElementById('expDesc').value.trim();
             const amount = parseFloat(document.getElementById('expAmount').value) || 0;
             const mode = document.getElementById('expMode').value;
-            if(amount <= 0) return alert("Kharcha amount dalein!");
+            if (amount <= 0) { showToast("❌ Kharcha amount dalein!", true); return; }
 
-            const expenses = getExpenses();
-            expenses.unshift({ id: Date.now(), date, desc, amount, mode, updatedAt: Date.now() });
+            const expenses = [{ id: Date.now(), date, desc, amount, mode, updatedAt: Date.now() }, ...getExpenses()];
             saveExpenses(expenses);
             document.getElementById('expDesc').value = '';
             document.getElementById('expAmount').value = '';
@@ -2555,59 +2818,74 @@
 
         function setExpenseFilter(type, btn) {
             currentExpFilter = type;
+            viewLimits.expenses = PAGE_SIZE;
             document.querySelectorAll('#expenseTab .filter-pill').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
             const mBox = document.getElementById('expCustomMonthBox');
             if (type === 'custom_month') {
                 mBox.style.display = 'flex';
-                if (!document.getElementById('expSelectedMonthInput').value) document.getElementById('expSelectedMonthInput').value = currentMonth;
+                if (!document.getElementById('expSelectedMonthInput').value) document.getElementById('expSelectedMonthInput').value = getCurrentMonth();
             } else mBox.style.display = 'none';
             renderExpensesList();
         }
 
         function renderExpensesList() {
+            const tDate = getToday();
+            const cMonth = getCurrentMonth();
             const expenses = getExpenses();
             const cont = document.getElementById('expensesListContainer');
             if (!cont) return;
-            const customM = (document.getElementById('expSelectedMonthInput') || {}).value || currentMonth;
+            const customM = (document.getElementById('expSelectedMonthInput') || {}).value || cMonth;
 
             const filtered = expenses.filter(x => {
-                if (currentExpFilter === 'today') return x.date === todayDate;
-                if (currentExpFilter === 'cur_month') return x.date && x.date.startsWith(currentMonth);
+                if (currentExpFilter === 'today') return x.date === tDate;
+                if (currentExpFilter === 'cur_month') return x.date && x.date.startsWith(cMonth);
                 if (currentExpFilter === 'custom_month') return x.date && x.date.startsWith(customM);
                 return true;
             });
 
-            const total = filtered.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+            let total = 0;
+            for (let i = 0; i < filtered.length; i++) total += Number(filtered[i].amount || 0);
             const labels = { today: 'Aaj', cur_month: 'Is Mahine', custom_month: customM, all: 'Sabhi' };
             document.getElementById('expListHeading').innerText = `📋 Kharcha List (${labels[currentExpFilter] || 'Aaj'})`;
             document.getElementById('expFilteredTotalBadge').innerText = `Kul: ₹${total.toLocaleString('en-IN')}`;
 
-            if (filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi kharcha record nahi mila.</p>'; return; }
-            cont.innerHTML = '';
-            filtered.forEach(ex => {
-                cont.innerHTML += `
+            if (filtered.length === 0) {
+                cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi kharcha record nahi mila.</p>';
+                renderLoadMoreBtn('expensesLoadMoreWrap', 'expenses', 0);
+                return;
+            }
+            const slice = filtered.slice(0, viewLimits.expenses);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const ex = slice[i];
+                rows.push(`
                     <div class="service-item">
-                        <div><b>${ex.desc}</b> <small style="color:#777;">(${ex.mode})</small><br><small style="color:#999;">${ex.date}</small></div>
+                        <div><b>${esc(ex.desc)}</b> <small style="color:#777;">(${esc(ex.mode)})</small><br><small style="color:#999;">${esc(ex.date)}</small></div>
                         <div style="display:flex; align-items:center; gap:8px;">
                             <b style="color:#d32f2f;">₹${ex.amount}</b>
                             <button class="btn-del" onclick="deleteExpense(${ex.id})">🗑️</button>
                         </div>
-                    </div>`;
-            });
+                    </div>`);
+            }
+            cont.innerHTML = rows.join('');
+            renderLoadMoreBtn('expensesLoadMoreWrap', 'expenses', filtered.length);
         }
 
         function deleteExpense(id) {
-            if(confirm("Kharcha delete karein?")) { recordDeletedId(id); saveExpenses(getExpenses().filter(x => x.id !== id)); }
+            showConfirm("🗑️ Kharcha Delete Karein?", "Kya aap yeh kharcha record delete karna chahte hain?", () => {
+                recordDeletedId(id);
+                saveExpenses(getExpenses().filter(x => x.id !== id));
+                showToast("🗑️ Kharcha delete ho gaya!");
+            }, true);
         }
 
         // ================= BC / AEPS REGISTER =================
         document.getElementById('bcRegisterForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const list = getBcRegister();
-            list.unshift({
+            const list = [{
                 id: Date.now(),
-                date: document.getElementById('bcDate').value || todayDate,
+                date: document.getElementById('bcDate').value || getToday(),
                 bcType: document.getElementById('bcType').value,
                 cust: document.getElementById('bcCustName').value.trim(),
                 mobile: document.getElementById('bcMobile').value.trim(),
@@ -2618,7 +2896,7 @@
                 status: document.getElementById('bcStatus').value,
                 rrn: document.getElementById('bcRrn').value.trim() || '-',
                 updatedAt: Date.now()
-            });
+            }, ...getBcRegister()];
             saveBcRegister(list);
             document.getElementById('bcCustName').value = '';
             document.getElementById('bcMobile').value = '';
@@ -2639,49 +2917,59 @@
 
             const filtered = list.filter(x => {
                 const matchMonth = !m || (x.date && x.date.startsWith(m));
-                const matchQ = !q || (x.cust||'').toLowerCase().includes(q) || (x.bank||'').toLowerCase().includes(q) || (x.mobile||'').includes(q) || (x.last4||'').includes(q) || (x.rrn||'').toLowerCase().includes(q);
+                const matchQ = !q || (x.cust || '').toLowerCase().includes(q) || (x.bank || '').toLowerCase().includes(q) || (x.mobile || '').includes(q) || (x.last4 || '').includes(q) || (x.rrn || '').toLowerCase().includes(q);
                 return matchMonth && matchQ;
             });
 
-            const totalVol = filtered.reduce((s, x) => s + Number(x.amount || 0), 0);
+            let totalVol = 0;
+            for (let i = 0; i < filtered.length; i++) totalVol += Number(filtered[i].amount || 0);
             document.getElementById('bcTotalSummary').innerText = '₹' + totalVol.toLocaleString('en-IN');
 
-            tbody.innerHTML = '';
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Koi BC record nahi mila.</td></tr>';
+                renderLoadMoreBtn('bcLoadMoreWrap', 'bc', 0);
                 return;
             }
-            filtered.forEach(x => {
+            const slice = filtered.slice(0, viewLimits.bc);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const x = slice[i];
                 const stColor = x.status === 'Success' ? '#15803d' : x.status === 'Failed' ? '#dc2626' : '#d97706';
-                tbody.innerHTML += `
+                const shortDate = x.date ? x.date.split('-').reverse().slice(0, 2).join('/') : '';
+                rows.push(`
                     <tr>
-                        <td>${x.date ? x.date.split('-').reverse().slice(0,2).join('/') : ''}</td>
-                        <td><b>${x.cust}</b><br><small style="color:#64748b;">${x.bank} ${x.mobile ? '• '+x.mobile : ''}</small></td>
-                        <td>${x.bcType}<br><small>****${x.last4}${x.rrn !== '-' ? ' | '+x.rrn : ''}</small></td>
-                        <td><b>₹${Number(x.amount).toLocaleString('en-IN')}</b>${x.comm > 0 ? '<br><small style="color:#15803d;">+₹'+x.comm+'</small>' : ''}</td>
-                        <td style="color:${stColor}; font-weight:700;">${x.status}</td>
+                        <td>${esc(shortDate)}</td>
+                        <td><b>${esc(x.cust)}</b><br><small style="color:#64748b;">${esc(x.bank)} ${x.mobile ? '• ' + esc(x.mobile) : ''}</small></td>
+                        <td>${esc(x.bcType)}<br><small>****${esc(x.last4)}${x.rrn !== '-' ? ' | ' + esc(x.rrn) : ''}</small></td>
+                        <td><b>₹${Number(x.amount).toLocaleString('en-IN')}</b>${x.comm > 0 ? '<br><small style="color:#15803d;">+₹' + x.comm + '</small>' : ''}</td>
+                        <td style="color:${stColor}; font-weight:700;">${esc(x.status)}</td>
                         <td class="no-print"><button class="btn-del" onclick="deleteBcRecord(${x.id})">🗑️</button></td>
-                    </tr>`;
-            });
+                    </tr>`);
+            }
+            tbody.innerHTML = rows.join('');
+            renderLoadMoreBtn('bcLoadMoreWrap', 'bc', filtered.length);
         }
         function deleteBcRecord(id) {
-            if (confirm("BC Register se delete karein?")) { recordDeletedId(id); saveBcRegister(getBcRegister().filter(x => x.id !== id)); }
+            showConfirm("🗑️ Record Delete Karein?", "BC Register se yeh transaction hatayein?", () => {
+                recordDeletedId(id);
+                saveBcRegister(getBcRegister().filter(x => x.id !== id));
+                showToast("🗑️ BC record delete ho gaya!");
+            }, true);
         }
 
         // ================= RENEWAL ALERTS =================
         document.getElementById('renewalForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const list = getRenewals();
-            list.unshift({
+            const list = [{
                 id: Date.now(),
                 cust: document.getElementById('renCustName').value.trim(),
                 mobile: document.getElementById('renMobile').value.trim(),
                 service: document.getElementById('renService').value,
                 refNo: document.getElementById('renRefNo').value.trim(),
-                doneDate: document.getElementById('renDoneDate').value || todayDate,
+                doneDate: document.getElementById('renDoneDate').value || getToday(),
                 expiryDate: document.getElementById('renExpiryDate').value,
                 updatedAt: Date.now()
-            });
+            }, ...getRenewals()];
             saveRenewals(list);
             document.getElementById('renCustName').value = '';
             document.getElementById('renMobile').value = '';
@@ -2691,15 +2979,17 @@
 
         function getDaysUntil(dateStr) {
             if (!dateStr) return 9999;
-            const t = new Date(todayDate + 'T00:00:00');
+            const t = new Date(getToday() + 'T00:00:00');
             const e = new Date(dateStr + 'T00:00:00');
             return Math.round((e - t) / (1000 * 60 * 60 * 24));
         }
 
-        function renderRenewalsList() {
-            const list = [...getRenewals()].sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
-            const dueSoonCount = list.filter(x => getDaysUntil(x.expiryDate) <= 15).length;
-
+        function updateRenewalBadgeOnly() {
+            const list = getRenewals();
+            let dueSoonCount = 0;
+            for (let i = 0; i < list.length; i++) {
+                if (getDaysUntil(list[i].expiryDate) <= 15) dueSoonCount++;
+            }
             const banner = document.getElementById('renewalAlertBanner');
             const tabBadge = document.getElementById('renewalTabBadge');
             if (dueSoonCount > 0) {
@@ -2712,43 +3002,55 @@
                 if (banner) banner.style.display = 'none';
                 if (tabBadge) tabBadge.style.display = 'none';
             }
+        }
 
+        function renderRenewalsList() {
+            updateRenewalBadgeOnly();
+            const list = [...getRenewals()].sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
             const cont = document.getElementById('renewalsListContainer');
             if (!cont) return;
             const q = ((document.getElementById('searchRenewalInput') || {}).value || '').toLowerCase();
-            const filtered = list.filter(x => (x.cust||'').toLowerCase().includes(q) || (x.mobile||'').includes(q) || (x.refNo||'').toLowerCase().includes(q) || (x.service||'').toLowerCase().includes(q));
+            const filtered = list.filter(x => (x.cust || '').toLowerCase().includes(q) || (x.mobile || '').includes(q) || (x.refNo || '').toLowerCase().includes(q) || (x.service || '').toLowerCase().includes(q));
 
-            if (filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi renewal reminder nahi hai.</p>'; return; }
-            cont.innerHTML = '';
-            filtered.forEach(item => {
+            if (filtered.length === 0) {
+                cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi renewal reminder nahi hai.</p>';
+                renderLoadMoreBtn('renewalsLoadMoreWrap', 'renewals', 0);
+                return;
+            }
+            const slice = filtered.slice(0, viewLimits.renewals);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const item = slice[i];
                 const days = getDaysUntil(item.expiryDate);
                 let badge = `<span class="badge-paid">🟢 ${days} din baki</span>`;
                 if (days < 0) badge = `<span class="badge-due">🔴 ${Math.abs(days)} din pehle Expire!</span>`;
                 else if (days === 0) badge = `<span class="badge-due">🔴 Aaj Last Date Hai!</span>`;
                 else if (days <= 15) badge = `<span class="badge-warn">🟠 ${days} din me Expire!</span>`;
 
-                cont.innerHTML += `
+                rows.push(`
                     <div class="khata-card">
                         <div class="khata-header">
-                            <div><b>${item.cust}</b> (${item.mobile})<br><small><b>${item.service}</b> | No: ${item.refNo}</small></div>
+                            <div><b>${esc(item.cust)}</b> (${esc(item.mobile)})<br><small><b>${esc(item.service)}</b> | No: ${esc(item.refNo)}</small></div>
                             <div>${badge}</div>
                         </div>
-                        <div style="font-size:12px; margin-top:5px; color:#475569;">📅 Renewal Date: <b>${item.expiryDate}</b></div>
+                        <div style="font-size:12px; margin-top:5px; color:#475569;">📅 Renewal Date: <b>${esc(item.expiryDate)}</b></div>
                         <div class="khata-actions">
                             <button class="khata-btn btn-wa" onclick="sendRenewalWhatsApp(${item.id})">📲 WhatsApp Reminder</button>
                             <button class="khata-btn btn-pay" onclick="markRenewedPlusOneYear(${item.id})">✅ Renewed (+1 Yr)</button>
                             <button class="btn-del" onclick="deleteRenewal(${item.id})">🗑️</button>
                         </div>
-                    </div>`;
-            });
+                    </div>`);
+            }
+            cont.innerHTML = rows.join('');
+            renderLoadMoreBtn('renewalsLoadMoreWrap', 'renewals', filtered.length);
         }
 
         function markRenewedPlusOneYear(id) {
             const list = getRenewals().map(x => {
                 if (x.id === id) {
-                    const d = new Date((x.expiryDate || todayDate) + 'T00:00:00');
+                    const d = new Date((x.expiryDate || getToday()) + 'T00:00:00');
                     d.setFullYear(d.getFullYear() + 1);
-                    return { ...x, doneDate: todayDate, expiryDate: getFormattedDate(d), updatedAt: Date.now() };
+                    return { ...x, doneDate: getToday(), expiryDate: getFormattedDate(d), updatedAt: Date.now() };
                 }
                 return x;
             });
@@ -2756,7 +3058,11 @@
             showToast("✅ Renewal 1 saal aage badha diya gaya!");
         }
         function deleteRenewal(id) {
-            if (confirm("Renewal delete karein?")) { recordDeletedId(id); saveRenewals(getRenewals().filter(x => x.id !== id)); }
+            showConfirm("🗑️ Reminder Delete Karein?", "Kya aap is renewal alert ko hatana chahte hain?", () => {
+                recordDeletedId(id);
+                saveRenewals(getRenewals().filter(x => x.id !== id));
+                showToast("🗑️ Renewal delete ho gaya!");
+            }, true);
         }
         function sendRenewalWhatsApp(id) {
             const item = getRenewals().find(x => x.id === id);
@@ -2791,42 +3097,42 @@
                 return;
             }
 
-            let html = `
+            const parts = [`
                 <div class="cust-summary-grid">
                     <div class="cust-stat"><small>Kul Records Mile</small><b>${totalWorks + mKhata.length + mRen.length}</b></div>
                     <div class="cust-stat"><small>Baki Udhar (Due)</small><b style="color:${totalDue > 0 ? '#dc2626' : '#15803d'};">₹${totalDue.toLocaleString('en-IN')}</b></div>
-                </div>`;
+                </div>`];
 
             if (mKhata.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#c62828; font-size:13px;">👥 Udhar Khata (${mKhata.length})</h4>`;
-                mKhata.forEach(k => { html += `<div class="service-row"><span><b>${k.cust}</b> (${k.service})</span><span style="color:#c62828; font-weight:bold;">Due: ₹${k.due}</span></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#c62828; font-size:13px;">👥 Udhar Khata (${mKhata.length})</h4>`);
+                mKhata.forEach(k => parts.push(`<div class="service-row"><span><b>${esc(k.cust)}</b> (${esc(k.service)})</span><span style="color:#c62828; font-weight:bold;">Due: ₹${k.due}</span></div>`));
             }
             if (mDocs.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#0d47a1; font-size:13px;">📁 Applications (${mDocs.length})</h4>`;
-                mDocs.forEach(d => { html += `<div class="service-row"><span><b>${d.cust}</b> - ${d.service} (${d.ackNo})</span><b>${d.status}</b></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#0d47a1; font-size:13px;">📁 Applications (${mDocs.length})</h4>`);
+                mDocs.forEach(d => parts.push(`<div class="service-row"><span><b>${esc(d.cust)}</b> - ${esc(d.service)} (${esc(d.ackNo)})</span><b>${esc(d.status)}</b></div>`));
             }
             if (mRen.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#b45309; font-size:13px;">🔔 Renewals (${mRen.length})</h4>`;
-                mRen.forEach(r => { html += `<div class="service-row"><span><b>${r.cust}</b> - ${r.service} (${r.refNo})</span><b>Exp: ${r.expiryDate}</b></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#b45309; font-size:13px;">🔔 Renewals (${mRen.length})</h4>`);
+                mRen.forEach(r => parts.push(`<div class="service-row"><span><b>${esc(r.cust)}</b> - ${esc(r.service)} (${esc(r.refNo)})</span><b>Exp: ${esc(r.expiryDate)}</b></div>`));
             }
             if (mEntries.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#1b5e20; font-size:13px;">📝 Daily Hisab (${mEntries.length})</h4>`;
-                mEntries.slice(0, 15).forEach(e => { html += `<div class="service-row"><span>${e.date} - <b>${e.service}</b> (${e.cust})</span><span>${isUnlocked ? '₹'+e.amount : '🔒'}</span></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#1b5e20; font-size:13px;">📝 Daily Hisab (${mEntries.length})</h4>`);
+                mEntries.slice(0, 15).forEach(e => parts.push(`<div class="service-row"><span>${esc(e.date)} - <b>${esc(e.service)}</b> (${esc(e.cust)})</span><span>${isUnlocked ? '₹' + e.amount : '🔒'}</span></div>`));
             }
             if (mBc.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#0f766e; font-size:13px;">🏧 BC / AEPS (${mBc.length})</h4>`;
-                mBc.slice(0, 15).forEach(b => { html += `<div class="service-row"><span>${b.date} - <b>${b.cust}</b> (${b.bank})</span><span>₹${b.amount} (${b.status})</span></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#0f766e; font-size:13px;">🏧 BC / AEPS (${mBc.length})</h4>`);
+                mBc.slice(0, 15).forEach(b => parts.push(`<div class="service-row"><span>${esc(b.date)} - <b>${esc(b.cust)}</b> (${esc(b.bank)})</span><span>₹${b.amount} (${esc(b.status)})</span></div>`));
             }
             if (mBills.length) {
-                html += `<h4 style="margin:10px 0 6px; color:#0277bd; font-size:13px;">🧾 Bills (${mBills.length})</h4>`;
-                mBills.slice(0, 10).forEach(b => { html += `<div class="service-row"><span>${b.billNo} - <b>${b.cust}</b> (${b.service})</span><span>₹${b.total}</span></div>`; });
+                parts.push(`<h4 style="margin:10px 0 6px; color:#0277bd; font-size:13px;">🧾 Bills (${mBills.length})</h4>`);
+                mBills.slice(0, 10).forEach(b => parts.push(`<div class="service-row"><span>${esc(b.billNo)} - <b>${esc(b.cust)}</b> (${esc(b.service)})</span><span>₹${b.total}</span></div>`));
             }
 
-            resBox.innerHTML = html;
+            resBox.innerHTML = parts.join('');
         }
 
         // ================= DOC WORKS (APPLICATION STATUS) =================
-        document.getElementById('docWorkForm').addEventListener('submit', async function(e) {
+        document.getElementById('docWorkForm').addEventListener('submit', function(e) {
             e.preventDefault();
             const cust = document.getElementById('workCustName').value.trim();
             const mobile = document.getElementById('workCustMobile').value.trim();
@@ -2834,8 +3140,7 @@
             const ackNo = document.getElementById('workAckNo').value.trim() || 'N/A';
             const status = document.getElementById('workStatus').value;
 
-            const list = getDocWorks();
-            list.unshift({ id: Date.now(), date: todayDate, cust, mobile, service, ackNo, status, updatedAt: Date.now() });
+            const list = [{ id: Date.now(), date: getToday(), cust, mobile, service, ackNo, status, updatedAt: Date.now() }, ...getDocWorks()];
             saveDocWorks(list);
             document.getElementById('workCustName').value = '';
             document.getElementById('workCustMobile').value = '';
@@ -2849,16 +3154,23 @@
             const input = document.getElementById('searchWorkInput');
             const q = (input ? input.value : '').toLowerCase();
             const cont = document.getElementById('docWorkListContainer');
-            if(!cont) return;
-            const filtered = list.filter(w => (w.cust||'').toLowerCase().includes(q) || (w.mobile||'').includes(q) || (w.service||'').toLowerCase().includes(q) || (w.ackNo||'').toLowerCase().includes(q));
-            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi application record nahi mila.</p>'; return; }
-            cont.innerHTML = '';
-            filtered.forEach(item => {
+            if (!cont) return;
+
+            const filtered = list.filter(w => (w.cust || '').toLowerCase().includes(q) || (w.mobile || '').includes(q) || (w.service || '').toLowerCase().includes(q) || (w.ackNo || '').toLowerCase().includes(q));
+            if (filtered.length === 0) {
+                cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi application record nahi mila.</p>';
+                renderLoadMoreBtn('docsLoadMoreWrap', 'docs', 0);
+                return;
+            }
+            const slice = filtered.slice(0, viewLimits.docs);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const item = slice[i];
                 const badge = item.status === 'Ready' ? '<span style="color:#2e7d32; font-weight:bold;">🟢 Ready</span>' : item.status === 'Delivered' ? '<span style="color:#0277bd; font-weight:bold;">🔵 Delivered</span>' : '<span style="color:#f57f17; font-weight:bold;">🟡 Pending</span>';
-                cont.innerHTML += `
+                rows.push(`
                     <div class="khata-card">
                         <div class="khata-header">
-                            <div><b>${item.cust}</b> (${item.mobile})<br><small><b>${item.service}</b> | Ack: ${item.ackNo}</small></div>
+                            <div><b>${esc(item.cust)}</b> (${esc(item.mobile)})<br><small><b>${esc(item.service)}</b> | Ack: ${esc(item.ackNo)}</small></div>
                             <div>${badge}</div>
                         </div>
                         <div class="khata-actions" style="margin-top:8px;">
@@ -2867,19 +3179,25 @@
                             <button class="khata-btn btn-wa" onclick="sendDocWorkWhatsApp(${item.id})">📲 WA</button>
                             <button class="btn-del" onclick="deleteDocWork(${item.id})">🗑️</button>
                         </div>
-                    </div>`;
-            });
+                    </div>`);
+            }
+            cont.innerHTML = rows.join('');
+            renderLoadMoreBtn('docsLoadMoreWrap', 'docs', filtered.length);
         }
-        async function changeDocStatus(id, newStatus) {
+        function changeDocStatus(id, newStatus) {
             saveDocWorks(getDocWorks().map(x => x.id === id ? { ...x, status: newStatus, updatedAt: Date.now() } : x));
             showToast("✅ Status update ho gaya!");
         }
-        async function deleteDocWork(id) {
-            if(confirm("Delete karein?")) { recordDeletedId(id); saveDocWorks(getDocWorks().filter(x => x.id !== id)); showToast("🗑️ Application delete ho gayi!"); }
+        function deleteDocWork(id) {
+            showConfirm("🗑️ Application Delete Karein?", "Kya aap is application record ko delete karna chahte hain?", () => {
+                recordDeletedId(id);
+                saveDocWorks(getDocWorks().filter(x => x.id !== id));
+                showToast("🗑️ Application delete ho gayi!");
+            }, true);
         }
         function sendDocWorkWhatsApp(id) {
             const item = getDocWorks().find(x => x.id === id);
-            if(!item || !item.mobile) return;
+            if (!item || !item.mobile) return;
             const msg = `*Namaste ${item.cust} ji,*%0A%0AAapka kaam: *${item.service}* (Ack: *${item.ackNo}*) bankar *taiyar* hai.%0AKripya *${centerDetails.name}* aakar le jayein.%0AMobile: *${centerDetails.phone}*`;
             window.open(`https://wa.me/91${item.mobile.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
         }
@@ -2893,7 +3211,7 @@
 
         document.getElementById('khataForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const date = document.getElementById('khataDate').value || todayDate;
+            const date = document.getElementById('khataDate').value || getToday();
             const cust = document.getElementById('khataCustName').value.trim();
             const mobile = document.getElementById('khataCustMobile').value.trim();
             const service = document.getElementById('khataService').value.trim();
@@ -2901,8 +3219,7 @@
             const paid = parseFloat(document.getElementById('khataPaid').value) || 0;
             const due = Math.max(0, total - paid);
 
-            let khata = getKhataEntries();
-            khata.unshift({ id: Date.now(), date, cust, mobile, service, total, paid, due, updatedAt: Date.now() });
+            const khata = [{ id: Date.now(), date, cust, mobile, service, total, paid, due, updatedAt: Date.now() }, ...getKhataEntries()];
             saveKhataEntries(khata);
             document.getElementById('khataCustName').value = '';
             document.getElementById('khataCustMobile').value = '';
@@ -2918,44 +3235,56 @@
             const input = document.getElementById('searchKhataInput');
             const q = (input ? input.value : '').toLowerCase();
             const cont = document.getElementById('khataListContainer');
-            if(!cont) return;
+            if (!cont) return;
             let totDue = 0, pCount = 0;
 
-            const filtered = khata.filter(k => {
+            const filtered = [];
+            for (let i = 0; i < khata.length; i++) {
+                const k = khata[i];
                 totDue += Number(k.due || 0);
-                if(k.due > 0) pCount++;
-                return (k.cust||'').toLowerCase().includes(q) || (k.mobile && k.mobile.includes(q)) || (k.service||'').toLowerCase().includes(q);
-            });
+                if (k.due > 0) pCount++;
+                if ((k.cust || '').toLowerCase().includes(q) || (k.mobile && k.mobile.includes(q)) || (k.service || '').toLowerCase().includes(q)) {
+                    filtered.push(k);
+                }
+            }
             const mDue = document.getElementById('totalMarketDue');
             const pCust = document.getElementById('totalPendingCust');
             if (mDue) mDue.innerText = '₹' + totDue.toLocaleString('en-IN');
             if (pCust) pCust.innerText = pCount;
 
-            cont.innerHTML = '';
-            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi khata record nahi mila.</p>'; return; }
-            filtered.forEach(k => {
-                cont.innerHTML += `
+            if (filtered.length === 0) {
+                cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi khata record nahi mila.</p>';
+                renderLoadMoreBtn('khataLoadMoreWrap', 'khata', 0);
+                return;
+            }
+            const slice = filtered.slice(0, viewLimits.khata);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const k = slice[i];
+                rows.push(`
                     <div class="khata-card">
                         <div class="khata-header">
-                            <div><div class="khata-name">${k.cust}</div>${k.mobile ? `<a href="tel:${k.mobile}" style="font-size:12px; color:#0277bd;">📞 ${k.mobile}</a>` : ''}</div>
+                            <div><div class="khata-name">${esc(k.cust)}</div>${k.mobile ? `<a href="tel:${esc(k.mobile)}" style="font-size:12px; color:#0277bd;">📞 ${esc(k.mobile)}</a>` : ''}</div>
                             <div>${k.due > 0 ? '<span class="badge-due">Baki Hai</span>' : '<span class="badge-paid">Chukte</span>'}</div>
                         </div>
-                        <div style="font-size:12px; margin:4px 0;"><b>Kaam:</b> ${k.service} &nbsp;|&nbsp; 📅 <b>${k.date}</b></div>
+                        <div style="font-size:12px; margin:4px 0;"><b>Kaam:</b> ${esc(k.service)} &nbsp;|&nbsp; 📅 <b>${esc(k.date)}</b></div>
                         <div class="khata-info-grid"><div>Kul: <b>₹${k.total}</b></div><div>Jama: <b>₹${k.paid}</b></div><div style="color:#d32f2f;">Baki: <b>₹${k.due}</b></div></div>
                         <div class="khata-actions">
                             ${k.due > 0 ? `<button class="khata-btn btn-pay" onclick="openPayModal(${k.id})">💰 Paisa Jama</button>` : ''}
                             ${k.mobile ? `<button class="khata-btn btn-wa" onclick="sendKhataWhatsApp(${k.id})">📲 WhatsApp</button>` : ''}
                             <button class="btn-del" onclick="deleteKhata(${k.id})">🗑️</button>
                         </div>
-                    </div>`;
-            });
+                    </div>`);
+            }
+            cont.innerHTML = rows.join('');
+            renderLoadMoreBtn('khataLoadMoreWrap', 'khata', filtered.length);
         }
 
         function openPayModal(id) {
             const item = getKhataEntries().find(x => x.id === id);
-            if(!item) return;
+            if (!item) return;
             document.getElementById('payEntryId').value = item.id;
-            document.getElementById('payModalCustInfo').innerHTML = `<b>${item.cust}</b><br>Baki: ₹${item.due}`;
+            document.getElementById('payModalCustInfo').innerHTML = `<b>${esc(item.cust)}</b><br>Baki: ₹${item.due}`;
             document.getElementById('payReceivedInput').value = item.due;
             document.getElementById('payModal').style.display = 'flex';
         }
@@ -2963,9 +3292,9 @@
         function submitPaymentReceive() {
             const id = Number(document.getElementById('payEntryId').value);
             const amt = parseFloat(document.getElementById('payReceivedInput').value) || 0;
-            if(amt <= 0) return alert("Sahi amount dalein!");
+            if (amt <= 0) { showToast("❌ Sahi amount dalein!", true); return; }
             saveKhataEntries(getKhataEntries().map(k => {
-                if(k.id === id) {
+                if (k.id === id) {
                     const np = Number(k.paid) + amt;
                     return { ...k, paid: np, due: Math.max(0, Number(k.total) - np), updatedAt: Date.now() };
                 }
@@ -2973,17 +3302,23 @@
             }));
             closePayModal(); showToast("✅ Payment jama kar li gayi!");
         }
-        function deleteKhata(id) { if(confirm("Delete karein?")) { recordDeletedId(id); saveKhataEntries(getKhataEntries().filter(x => x.id !== id)); } }
+        function deleteKhata(id) {
+            showConfirm("🗑️ Udhar Entry Delete Karein?", "Kya aap is udhar khata record ko hatana chahte hain?", () => {
+                recordDeletedId(id);
+                saveKhataEntries(getKhataEntries().filter(x => x.id !== id));
+                showToast("🗑️ Khata delete ho gaya!");
+            }, true);
+        }
         function sendKhataWhatsApp(id) {
             const item = getKhataEntries().find(x => x.id === id);
-            if(!item || !item.mobile) return;
+            if (!item || !item.mobile) return;
             const msg = `*Namaste ${item.cust} ji,*%0A%0A*Solution Center* par aapke kaam *${item.service}* ka hisab:%0A*Kul Rashi:* ₹${item.total}%0A*Baki Due:* ₹${item.due}%0AKripya jald jama karein.%0AContact: *${centerDetails.phone}*`;
             window.open(`https://wa.me/91${item.mobile.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
         }
 
         // ================= BILL & RECEIPT =================
         function generateAndSaveBill() {
-            const bDate = document.getElementById('billDate').value || todayDate;
+            const bDate = document.getElementById('billDate').value || getToday();
             const cust = document.getElementById('billCustName').value.trim() || 'General Customer';
             const mobile = document.getElementById('billCustMobile').value.trim() || '-';
             const service = document.getElementById('billServiceDesc').value.trim() || 'CSC Online Service';
@@ -2992,7 +3327,7 @@
             const due = Math.max(0, total - paid);
             const mode = document.getElementById('billPayMode').value;
 
-            if(total <= 0) return alert("Total Amount dalein!");
+            if (total <= 0) { showToast("❌ Total Amount dalein!", true); return; }
             const billNo = "SC-" + Date.now().toString().slice(-6);
             const newBill = { id: Date.now(), billNo, date: bDate, cust, mobile, service, total, paid, due, mode, updatedAt: Date.now() };
             saveBillRecord(newBill); showReceiptInUI(newBill); showToast("✅ Bill Save ho gaya!");
@@ -3000,7 +3335,7 @@
 
         function showReceiptInUI(b) {
             document.getElementById('recBillNo').innerText = b.billNo;
-            document.getElementById('recDate').innerText = (b.date || todayDate).split('-').reverse().join('/');
+            document.getElementById('recDate').innerText = (b.date || getToday()).split('-').reverse().join('/');
             document.getElementById('recCustName').innerText = b.cust;
             document.getElementById('recCustMobile').innerText = b.mobile;
             document.getElementById('recItemDesc').innerText = b.service;
@@ -3017,33 +3352,42 @@
             document.getElementById('printableReceiptArea').style.display = 'block';
             document.getElementById('printableReceiptArea').scrollIntoView({ behavior: 'smooth' });
         }
-        function reprintBill(id) { const b = getSavedBills().find(x => x.id === id); if(b) showReceiptInUI(b); }
+        function reprintBill(id) { const b = getSavedBills().find(x => x.id === id); if (b) showReceiptInUI(b); }
         function deleteBill(id) {
-            if(confirm("Bill delete karein?")) {
+            showConfirm("🗑️ Bill Delete Karein?", "Kya aap is purane bill ko delete karna chahte hain?", () => {
                 recordDeletedId(id);
-                localStorage.setItem('csc_bills', JSON.stringify(getSavedBills().filter(x => x.id !== id)));
+                writeStore('csc_bills', getSavedBills().filter(x => x.id !== id));
                 renderBillsHistory(); pushAllToCloud();
-            }
+                showToast("🗑️ Bill delete ho gaya!");
+            }, true);
         }
         function renderBillsHistory() {
             const bills = getSavedBills();
             const input = document.getElementById('searchBillInput');
             const q = (input ? input.value : '').toLowerCase();
             const cont = document.getElementById('billsHistoryList');
-            if(!cont) return;
+            if (!cont) return;
             const filtered = bills.filter(b => (b.billNo && b.billNo.toLowerCase().includes(q)) || (b.cust && b.cust.toLowerCase().includes(q)) || (b.mobile && b.mobile.includes(q)));
-            cont.innerHTML = '';
-            if(filtered.length === 0) { cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi bill nahi mila.</p>'; return; }
-            filtered.forEach(b => {
-                cont.innerHTML += `
+            if (filtered.length === 0) {
+                cont.innerHTML = '<p style="color:#888; font-size:12px;">Koi bill nahi mila.</p>';
+                renderLoadMoreBtn('billsLoadMoreWrap', 'bills', 0);
+                return;
+            }
+            const slice = filtered.slice(0, viewLimits.bills);
+            const rows = [];
+            for (let i = 0; i < slice.length; i++) {
+                const b = slice[i];
+                rows.push(`
                     <div class="service-item">
-                        <div><b>${b.billNo}</b> - ${b.cust} (${b.mobile})<br><small>${b.service} | ₹${b.total}</small></div>
+                        <div><b>${esc(b.billNo)}</b> - ${esc(b.cust)} (${esc(b.mobile)})<br><small>${esc(b.service)} | ₹${b.total}</small></div>
                         <div style="display:flex; gap:4px;">
                             <button class="khata-btn btn-bill" onclick="reprintBill(${b.id})">👁️ Reprint</button>
                             <button class="btn-del" onclick="deleteBill(${b.id})">🗑️</button>
                         </div>
-                    </div>`;
-            });
+                    </div>`);
+            }
+            cont.innerHTML = rows.join('');
+            renderLoadMoreBtn('billsLoadMoreWrap', 'bills', filtered.length);
         }
         function shareCurrentBillWhatsApp() {
             const cust = document.getElementById('recCustName').innerText;
@@ -3054,8 +3398,8 @@
             const paid = document.getElementById('recPaidAmt').innerText;
             const due = document.getElementById('recDueAmt').innerText;
             let mob = mobile;
-            if(!mob || mob === '-' || mob.length < 10) mob = prompt("10-digit mobile number dalein:");
-            if(!mob || mob.length < 10) return;
+            if (!mob || mob === '-' || mob.length < 10) mob = prompt("10-digit mobile number dalein:");
+            if (!mob || mob.length < 10) return;
             const msg = `*RECEIPT: ${centerDetails.name}*%0ANo: ${billNo}%0AContact: *${centerDetails.phone}*%0AGrahak: ${cust}%0AKaam: ${service}%0ATotal: ${total}%0APaid: ${paid}%0ADue: ${due}%0ADhanyawad!`;
             window.open(`https://wa.me/91${mob.replace(/[^0-9]/g, '')}?text=${msg}`, '_blank');
         }
@@ -3067,8 +3411,10 @@
             const kamai = isUnlocked ? document.getElementById('statToday').innerText : '(PIN Locked)';
             const kharcha = document.getElementById('statPeriodExpense').innerText;
             const netProfit = isUnlocked ? document.getElementById('statNetProfit').innerText : '(PIN Locked)';
-            const marketDue = document.getElementById('totalMarketDue').innerText;
-            const msg = `*📊 DAY-END REPORT: ${centerDetails.name}*%0A*Tarikh:* ${todayDate}%0A*Helpline:* ${centerDetails.phone}%0A----------------------------%0A💵 *Galla Cash:* ${cash}%0A📱 *PhonePe/Bank:* ${bank}%0A💳 *Portal Wallet:* ${wallet}%0A🏧 *AEPS Nikasi:* ${aeps}%0A----------------------------%0A📈 *Kul Kamai:* ${kamai}%0A💸 *Kharcha:* ${kharcha}%0A🌟 *Net Profit:* ${netProfit}%0A🔴 *Market Udhar:* ${marketDue}%0A----------------------------%0ASolution Center Hisab Book dwara bheja gaya.`;
+            let totDue = 0;
+            getKhataEntries().forEach(k => { totDue += Number(k.due || 0); });
+            const marketDue = '₹' + totDue.toLocaleString('en-IN');
+            const msg = `*📊 DAY-END REPORT: ${centerDetails.name}*%0A*Tarikh:* ${getToday()}%0A*Helpline:* ${centerDetails.phone}%0A----------------------------%0A💵 *Galla Cash:* ${cash}%0A📱 *PhonePe/Bank:* ${bank}%0A💳 *Portal Wallet:* ${wallet}%0A🏧 *AEPS Nikasi:* ${aeps}%0A----------------------------%0A📈 *Kul Kamai:* ${kamai}%0A💸 *Kharcha:* ${kharcha}%0A🌟 *Net Profit:* ${netProfit}%0A🔴 *Market Udhar:* ${marketDue}%0A----------------------------%0ASolution Center Hisab Book dwara bheja gaya.`;
             window.open(`https://wa.me/?text=${msg}`, '_blank');
         }
 
@@ -3101,7 +3447,7 @@
             if (document.getElementById('modalPinInput').value === getAppPin()) {
                 isUnlocked = true; closePinModal(); updateLockBadge(); refreshApp();
                 if (pendingAction) { pendingAction(); pendingAction = null; }
-            } else { alert("❌ Galat PIN!"); }
+            } else { showToast("❌ Galat PIN!", true); }
         }
         function toggleLockState() { if (isUnlocked) { lockApp(); showToast("🔒 Kamai lock!"); } else { requestAccess(() => {}); } }
         function updateLockBadge() {
@@ -3112,9 +3458,13 @@
         async function changeUserPin() {
             const oldP = document.getElementById('oldPinInput').value;
             const newP = document.getElementById('newPinInput').value.trim();
-            if (oldP !== getAppPin()) return alert("Purana PIN galat hai!");
-            if (newP.length < 4) return alert("Naya PIN kam se kam 4 digit ka ho!");
-            setAppPin(newP); await pushAllToCloud(); showToast("✅ PIN update ho gaya!");
+            if (oldP !== getAppPin()) { showToast("❌ Purana PIN galat hai!", true); return; }
+            if (newP.length < 4) { showToast("❌ Naya PIN kam se kam 4 digit ka ho!", true); return; }
+            setAppPin(newP);
+            document.getElementById('oldPinInput').value = '';
+            document.getElementById('newPinInput').value = '';
+            await pushAllToCloud();
+            showToast("✅ PIN update ho gaya!");
         }
 
         // ================= WEBSITE VISITOR COUNTER =================
@@ -3142,36 +3492,37 @@
         }
 
         // ================= INITIALIZATION =================
-        document.getElementById('entryDate').value = todayDate;
-        document.getElementById('khataDate').value = todayDate;
-        document.getElementById('billDate').value = todayDate;
-        document.getElementById('expDate').value = todayDate;
-        document.getElementById('bcDate').value = todayDate;
-        document.getElementById('renDoneDate').value = todayDate;
+        const initToday = getToday();
+        const initMonth = getCurrentMonth();
+        document.getElementById('entryDate').value = initToday;
+        document.getElementById('khataDate').value = initToday;
+        document.getElementById('billDate').value = initToday;
+        document.getElementById('expDate').value = initToday;
+        document.getElementById('bcDate').value = initToday;
+        document.getElementById('renDoneDate').value = initToday;
         const nextYr = new Date(); nextYr.setFullYear(nextYr.getFullYear() + 1);
         document.getElementById('renExpiryDate').value = getFormattedDate(nextYr);
-        document.getElementById('selectedMonthInput').value = currentMonth;
-        document.getElementById('expSelectedMonthInput').value = currentMonth;
+        document.getElementById('selectedMonthInput').value = initMonth;
+        document.getElementById('expSelectedMonthInput').value = initMonth;
         document.getElementById('centerUpiId').value = getCenterUpi();
 
-        if (sessionStorage.getItem('csc_web_logged_in') === 'true' && isGmailConnected()) {
+        // Smooth Persistent Login (localStorage backed)
+        if ((localStorage.getItem('csc_web_logged_in') === 'true' || sessionStorage.getItem('csc_web_logged_in') === 'true') && getGmailUser()) {
+            localStorage.setItem('csc_web_logged_in', 'true');
             enterMainSoftware();
         }
 
         loadServicesUI();
         updateLockBadge();
         updateGmailUI();
+        updateRenewalBadgeOnly();
         refreshApp();
-        renderKhataList();
-        renderBillsHistory();
-        renderExpensesList();
-        renderDocWorkList();
-        renderBcRegister();
-        renderRenewalsList();
         updateVisitorCounter();
 
-        if (isGmailConnected() && isGmailTokenValid()) {
-            syncFromGmailDrive(false);
+        // Background Sync on Startup
+        if (isGmailConnected()) {
+            if (isGmailTokenValid()) syncFromGmailDrive(false);
+            else window.addEventListener('load', () => setTimeout(trySilentGmailRefresh, 1200));
         }
         if (getCloudUrl()) fetchLiveCloudData(false);
     </script>
