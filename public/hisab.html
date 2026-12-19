@@ -28,7 +28,7 @@ csc_doc_works:[{id:1794031345455,date:"2026-11-07",cust:"Md Kamal",mobile:"62044
 csc_bills:[{id:1793354150497,billNo:"SC-150497",date:"2026-10-30",cust:"JANATI JANHA",mobile:"7208447905",service:"Phonpe Cash Withdrawal",total:8000,paid:8000,due:0,mode:"Cash"},{id:1793276283964,billNo:"SC-283964",date:"2026-10-29",cust:"Mantu Kumar",mobile:"8757633135",service:"Lamination",total:180,paid:180,due:0,mode:"Cash"},{id:1793154917946,billNo:"SC-917946",date:"2026-10-27",cust:"Fulmani Devi",mobile:"-",service:"Pan Card",total:150,paid:150,due:0,mode:"Cash"}]
 };
 Object.entries(SEEDS).forEach(([k,v])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(v))});
-if(!localStorage.getItem('csc_cash_config'))localStorage.setItem('csc_cash_config',JSON.stringify({openingCash:50382,openingPhonePe:0,openingWallet:0}));
+if(!localStorage.getItem('csc_cash_config'))localStorage.setItem('csc_cash_config',JSON.stringify({setDate:'',openingCash:0,openingPhonePe:0,openingWallet:0}));
 if(!localStorage.getItem('csc_security_pin'))localStorage.setItem('csc_security_pin','2180');
 const STORE_SIG={
 csc_entries:e=>`E|${normDate(e.date)}|${e.txType||'NORMAL'}|${e.payMode||'Cash'}|${ns(e.service)}|${ns(e.cust)}|${Number(e.amount||0)}|${Number(e.txMainAmount||0)}`,
@@ -208,7 +208,7 @@ const mDel=Array.from(new Set([...(replace?[]:getDeletedIds()),...cDel])).slice(
 writeStore('csc_deleted_ids',mDel,true);const delSet=new Set(mDel);
 const map={csc_entries:[cd.entries,getEntries()],csc_doc_works:[cd.docWorks,getDocWorks()],csc_khata_entries:[cd.khata,getKhataEntries()],csc_bills:[cd.bills,getSavedBills()],csc_expenses:[cd.expenses,getExpenses()],csc_bc_register:[cd.bcRegister,getBcRegister()],csc_renewals:[cd.renewals,getRenewals()]};
 Object.entries(map).forEach(([k,[cArr,lArr]])=>{if(Array.isArray(cArr))writeStore(k,replace?dedupeList(k,cArr.filter(x=>!delSet.has(normId(x?.id)))).cleaned:mergeLists(k,lArr,cArr,delSet),true)});
-if(cd.cashConfig&&typeof cd.cashConfig==='object')writeStore('csc_cash_config',cd.cashConfig,true);
+if(cd.cashConfig&&typeof cd.cashConfig==='object'){const curCfg=readStore('csc_cash_config',{setDate:'',openingCash:0,openingPhonePe:0,openingWallet:0});const cloudIsToday=cd.cashConfig.setDate===getToday();const localIsToday=curCfg.setDate===getToday();if(cloudIsToday||!localIsToday)writeStore('csc_cash_config',cd.cashConfig,true);}
 if(cd.serviceRates&&typeof cd.serviceRates==='object')writeStore('csc_service_rates',cd.serviceRates,true);
 if(Array.isArray(cd.services)&&cd.services.length)writeStore('csc_custom_services',cd.services,true);
 if(cd.securityPin)localStorage.setItem('csc_security_pin',cd.securityPin);
@@ -300,8 +300,8 @@ const getBcRegister=()=>readStore('csc_bc_register',[]);
 const saveBcRegister=(b,imm=false)=>{writeStore('csc_bc_register',b);renderBcRegister();pushAllToCloud(imm)};
 const getRenewals=()=>readStore('csc_renewals',[]);
 const saveRenewals=(r,imm=false)=>{writeStore('csc_renewals',r);renderRenewalsList();pushAllToCloud(imm)};
-const getCashSettings=()=>readStore('csc_cash_config',{openingCash:50382,openingPhonePe:0,openingWallet:0});
-const saveCashSettings=c=>{writeStore('csc_cash_config',c);refreshApp();pushAllToCloud(true)};
+const getCashSettings=()=>{const raw=readStore('csc_cash_config',{setDate:'',openingCash:0,openingPhonePe:0,openingWallet:0});const isToday=raw?.setDate===getToday();return{setDate:raw?.setDate||'',isToday,openingCash:isToday?(Number(raw.openingCash)||0):0,openingPhonePe:isToday?(Number(raw.openingPhonePe)||0):0,openingWallet:isToday?(Number(raw.openingWallet)||0):0}};
+const saveCashSettings=c=>{writeStore('csc_cash_config',{...c,setDate:getToday()});refreshApp();pushAllToCloud(true)};
 const getServiceRates=()=>readStore('csc_service_rates',{});
 const saveServiceRates=r=>{writeStore('csc_service_rates',r);loadServicesUI();pushAllToCloud(true)};
 const DEFAULT_WA_TPL={
@@ -460,10 +460,13 @@ if(e.date===yDate)yestS+=p;
 if(e.date?.startsWith(activeMonth))monthP+=p;
 if(matchF(e.date,currentFilter,customSelectedMonth)){filtered.push(e);perP+=p;sMap[e.service]=(sMap[e.service]||0)+p}
 }
-liveCalculatedCash=(cfg.openingCash||0)+cashC;
+const hasDailySet=Boolean(cfg.isToday);
+liveCalculatedCash=hasDailySet?((cfg.openingCash||0)+cashC):0;
+const ppVal=hasDailySet?((cfg.openingPhonePe||0)+ppC):0;
+const walVal=hasDailySet?((cfg.openingWallet||0)+walC):0;
 const set=(id,v,cls)=>{const el=$(id);if(el){el.innerText=v;if(cls)el.className=cls}};
-set('statCashInHand','₹'+liveCalculatedCash.toLocaleString('en-IN'));set('statPhonePeBalance','₹'+((cfg.openingPhonePe||0)+ppC).toLocaleString('en-IN'));
-set('statTodayWithdrawal','₹'+todayAEPS.toLocaleString('en-IN'));set('statWalletBalance','₹'+((cfg.openingWallet||0)+walC).toLocaleString('en-IN'));
+set('statCashInHand','₹'+liveCalculatedCash.toLocaleString('en-IN'));set('statPhonePeBalance','₹'+ppVal.toLocaleString('en-IN'));
+set('statTodayWithdrawal','₹'+todayAEPS.toLocaleString('en-IN'));set('statWalletBalance','₹'+walVal.toLocaleString('en-IN'));
 const pName=currentFilter==='yesterday'?'Kal':currentFilter==='cur_month'?'Is Mahine':currentFilter==='custom_month'?`Mahina (${customSelectedMonth})`:currentFilter==='all'?'Kul (All)':'Aaj';
 const mLabel=activeMonth===cMonth?'Is Mahine':`Mahina (${activeMonth})`;
 set('lblMonthStatTitle',`🗓️ ${mLabel}`);
@@ -639,9 +642,9 @@ const t=id=>$(id).innerText,due=getKhataEntries().reduce((s,k)=>s+Number(k.due||
 const msg=`*📊 DAY-END REPORT: ${centerDetails.name}*\n*Tarikh:* ${getToday()}\n*Helpline:* ${centerDetails.phone}\n----------------------------\n💵 *Galla Cash:* ${t('statCashInHand')}\n📱 *PhonePe/Bank:* ${t('statPhonePeBalance')}\n💳 *Portal Wallet:* ${t('statWalletBalance')}\n🏧 *AEPS Nikasi:* ${t('statTodayWithdrawal')}\n----------------------------\n📈 *Kul Kamai:* ${isUnlocked?t('statToday'):'(PIN Locked)'}\n💸 *Kharcha:* ${t('statPeriodExpense')}\n🌟 *Net Profit:* ${isUnlocked?t('statNetProfit'):'(PIN Locked)'}\n🔴 *Market Udhar:* ₹${due.toLocaleString('en-IN')}\n----------------------------\nSolution Center Hisab Book dwara bheja gaya.`;
 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
 }
-function openCashModal(){const c=getCashSettings();$('inputOpeningCash').value=c.openingCash||'';$('inputOpeningPhonePe').value=c.openingPhonePe||'';$('inputOpeningWallet').value=c.openingWallet||'';$('balanceModal').style.display='flex'}
+function openCashModal(){const c=getCashSettings();$('inputOpeningCash').value=c.isToday?(c.openingCash||''):'';$('inputOpeningPhonePe').value=c.isToday?(c.openingPhonePe||''):'';$('inputOpeningWallet').value=c.isToday?(c.openingWallet||''):'';$('balanceModal').style.display='flex'}
 const closeCashModal=()=>{$('balanceModal').style.display='none'};
-function saveOpeningBalances(){saveCashSettings({openingCash:parseFloat($('inputOpeningCash').value)||0,openingPhonePe:parseFloat($('inputOpeningPhonePe').value)||0,openingWallet:parseFloat($('inputOpeningWallet').value)||0});closeCashModal();showToast("✅ Subah ka balance update ho gaya!")}
+function saveOpeningBalances(){saveCashSettings({openingCash:parseFloat($('inputOpeningCash').value)||0,openingPhonePe:parseFloat($('inputOpeningPhonePe').value)||0,openingWallet:parseFloat($('inputOpeningWallet').value)||0});closeCashModal();showToast("✅ Aaj ka balance set ho gaya!")}
 const getAppPin=()=>localStorage.getItem('csc_security_pin')||'2180';
 const setAppPin=p=>{markLocalModified();localStorage.setItem('csc_security_pin',p)};
 function lockApp(){isUnlocked=false;updateLockBadge();refreshApp()}
