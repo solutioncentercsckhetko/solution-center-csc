@@ -254,7 +254,7 @@ const forcePullGmailDrive=()=>(!isGmailConnected()||!isGmailTokenValid())?startG
 function enterMainSoftware(){$('loginScreen').style.display='none';$('mainSoftware').style.display='flex';isUnlocked=true;updateLockBadge();updateGmailUI();updateRenewalBadgeOnly();renderActiveTabOnly()}
 function logoutWebsite(){
 showConfirm("🚪 Logout Karein?","Kya aap Gmail account se Logout karna chahte hain?",()=>{
-['csc_web_logged_in','csc_gmail_token','csc_gmail_token_exp','csc_gmail_user','csc_gmail_drive_file_id'].forEach(k=>localStorage.removeItem(k));
+['csc_web_logged_in','csc_gmail_token','csc_gmail_token_exp','csc_gmail_drive_file_id'].forEach(k=>localStorage.removeItem(k));
 sessionStorage.clear();gmailAccessToken='';gmailTokenExpiry=0;gmailDriveFileId='';isUnlocked=false;
 $('mainSoftware').style.display='none';$('loginScreen').style.display='flex';
 if($('errorText'))$('errorText').style.display='none';showToast("🚪 Gmail se Logout ho gaya!");
@@ -449,14 +449,15 @@ el.style.color=diff===0?'#15803d':diff>0?'#0284c7':'#dc2626';
 el.innerText=diff===0?'✅ Bilkul Sahi! (₹0)':diff>0?`🟢 +₹${diff.toLocaleString('en-IN')} Zyada`:`🔴 -₹${Math.abs(diff).toLocaleString('en-IN')} Kam`;
 }
 function refreshApp(){
-const tDate=getToday(),yDate=getYesterday(),cMonth=getCurrentMonth(),entries=getEntries(),expenses=getExpenses(),cfg=getCashSettings();
-let todayP=0,todayAEPS=0,cashC=0,ppC=0,walC=0,yestS=0,perP=0,perE=0;const filtered=[],sMap=Object.create(null);
+const tDate=getToday(),yDate=getYesterday(),cMonth=getCurrentMonth(),activeMonth=(currentFilter==='custom_month'&&customSelectedMonth)?customSelectedMonth:cMonth,entries=getEntries(),expenses=getExpenses(),cfg=getCashSettings();
+let todayP=0,todayCount=0,todayAEPS=0,cashC=0,ppC=0,walC=0,yestS=0,perP=0,perE=0,monthP=0,monthE=0,todayE=0;const filtered=[],sMap=Object.create(null);
 const matchF=(dt,f,cm)=>f==='today'?dt===tDate:f==='yesterday'?dt===yDate:f==='cur_month'?dt?.startsWith(cMonth):f==='custom_month'?dt?.startsWith(cm):true;
-for(const ex of expenses){if(ex.date===tDate){if(ex.mode==='Cash')cashC-=Number(ex.amount||0);else ppC-=Number(ex.amount||0)}if(matchF(ex.date,currentFilter,customSelectedMonth))perE+=Number(ex.amount||0)}
+for(const ex of expenses){const amt=Number(ex.amount||0);if(ex.date===tDate){todayE+=amt;if(ex.mode==='Cash')cashC-=amt;else ppC-=amt}if(ex.date?.startsWith(activeMonth))monthE+=amt;if(matchF(ex.date,currentFilter,customSelectedMonth))perE+=amt}
 for(const e of entries){
 const p=Number(e.amount||0),m=Number(e.txMainAmount||0),tp=e.txType||'NORMAL',pm=e.payMode||'Cash';
-if(e.date===tDate){todayP+=p;if(tp==='NORMAL'){if(pm==='PhonePe')ppC+=p;else cashC+=p}else if(tp==='PHONEPE_TO_CASH'){cashC+=p-m;ppC+=m}else if(tp==='CASH_TO_PHONEPE'){cashC+=m+p;ppC-=m}else if(tp==='AEPS_WITHDRAWAL'){cashC+=p-m;walC+=m;todayAEPS+=m}}
+if(e.date===tDate){todayP+=p;todayCount++;if(tp==='NORMAL'){if(pm==='PhonePe')ppC+=p;else cashC+=p}else if(tp==='PHONEPE_TO_CASH'){cashC+=p-m;ppC+=m}else if(tp==='CASH_TO_PHONEPE'){cashC+=m+p;ppC-=m}else if(tp==='AEPS_WITHDRAWAL'){cashC+=p-m;walC+=m;todayAEPS+=m}}
 if(e.date===yDate)yestS+=p;
+if(e.date?.startsWith(activeMonth))monthP+=p;
 if(matchF(e.date,currentFilter,customSelectedMonth)){filtered.push(e);perP+=p;sMap[e.service]=(sMap[e.service]||0)+p}
 }
 liveCalculatedCash=(cfg.openingCash||0)+cashC;
@@ -464,12 +465,14 @@ const set=(id,v,cls)=>{const el=$(id);if(el){el.innerText=v;if(cls)el.className=
 set('statCashInHand','₹'+liveCalculatedCash.toLocaleString('en-IN'));set('statPhonePeBalance','₹'+((cfg.openingPhonePe||0)+ppC).toLocaleString('en-IN'));
 set('statTodayWithdrawal','₹'+todayAEPS.toLocaleString('en-IN'));set('statWalletBalance','₹'+((cfg.openingWallet||0)+walC).toLocaleString('en-IN'));
 const pName=currentFilter==='yesterday'?'Kal':currentFilter==='cur_month'?'Is Mahine':currentFilter==='custom_month'?`Mahina (${customSelectedMonth})`:currentFilter==='all'?'Kul (All)':'Aaj';
-set('lblMonthStatTitle',`🗓️ ${currentFilter==='custom_month'?customSelectedMonth:'Is Mahine'}`);set('lblExpenseStatTitle',`💸 Kharcha (${pName})`);
+const mLabel=activeMonth===cMonth?'Is Mahine':`Mahina (${activeMonth})`;
+set('lblMonthStatTitle',`🗓️ ${mLabel}`);
+set('lblExpenseStatTitle',currentFilter==='today'?'💸 Kharcha (Aaj)':`💸 Kharcha (${pName})`);
 set('statToday',isUnlocked?'₹'+todayP.toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
 set('statYesterday',isUnlocked?'₹'+yestS.toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
-set('statMonth',isUnlocked?'₹'+perP.toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
-set('statPeriodExpense','₹'+perE.toLocaleString('en-IN'));
-set('statNetProfit',isUnlocked?'₹'+(perP-perE).toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
+set('statMonth',isUnlocked?'₹'+monthP.toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
+set('statPeriodExpense','₹'+(currentFilter==='today'?todayE:perE).toLocaleString('en-IN'));
+set('statNetProfit',isUnlocked?'₹'+(monthP-monthE).toLocaleString('en-IN'):'🔒 Lock',isUnlocked?'card-value':'card-value locked');
 set('breakdownHeading',`📈 Service-wise Kamai (${pName})`);set('tableHeading',`📝 Kaam Ki List (${pName}) - Kul: ${filtered.length}`);
 if($('serviceWiseList')){const ks=Object.keys(sMap).sort((a,b)=>sMap[b]-sMap[a]);const ch=$('serviceProfitChart');if(ch){if(!ks.length||!isUnlocked){ch.innerHTML=''}else{const mx=Math.max(1,...ks.map(k=>sMap[k])),tot=ks.reduce((s,k)=>s+sMap[k],0)||1;ch.innerHTML=ks.slice(0,6).map(k=>{const v=sMap[k],pct=Math.round((v/mx)*100),sh=Math.round((v/tot)*100);return`<div class="p-bar-row"><div class="p-bar-head"><span>${esc(k)}</span><span style="color:#15803d">₹${v.toLocaleString('en-IN')} (${sh}%)</span></div><div class="p-bar-track"><div class="p-bar-fill" style="width:${pct}%"></div></div></div>`}).join('')}}$('serviceWiseList').innerHTML=ks.length?ks.map(k=>`<div class="service-row"><span>${esc(k)}</span><span class="service-amt">${isUnlocked?'₹'+sMap[k].toLocaleString('en-IN'):'🔒•••'}</span></div>`).join(''):'<p style="color:#888;font-size:12px">Koi kaam nahi mila.</p>'}
 if($('entriesTable')){
@@ -485,7 +488,7 @@ function applyFilter(type,btn){
 currentFilter=type;viewLimits.entries=PAGE_SIZE;document.querySelectorAll('#hisabTab .filter-pill').forEach(b=>b.classList.remove('active'));btn?.classList.add('active');
 const cb=$('customMonthBox');if(type==='custom_month'){cb.style.display='flex';if(!customSelectedMonth){customSelectedMonth=getCurrentMonth();$('selectedMonthInput').value=customSelectedMonth}}else cb.style.display='none';refreshApp();
 }
-function onCustomMonthChange(){const v=$('selectedMonthInput').value;if(!v)return;customSelectedMonth=v;currentFilter='custom_month';viewLimits.entries=PAGE_SIZE;refreshApp()}
+function onCustomMonthChange(){const v=$('selectedMonthInput').value;if(!v)return;customSelectedMonth=v;currentFilter='custom_month';viewLimits.entries=PAGE_SIZE;document.querySelectorAll('#hisabTab .filter-pill').forEach(b=>b.classList.remove('active'));const pills=document.querySelectorAll('#hisabTab .filter-pill');if(pills[3])pills[3].classList.add('active');refreshApp()}
 $('expenseForm').addEventListener('submit',e=>{
 e.preventDefault();const item={id:genId(),date:$('expDate').value||getToday(),desc:$('expDesc').value.trim(),amount:parseFloat($('expAmount').value)||0,mode:$('expMode').value,updatedAt:Date.now()};
 if(item.amount<=0)return showToast("❌ Kharcha amount dalein!",true);
@@ -652,20 +655,6 @@ async function updateVisitorCounter(){
 let lv=parseInt(localStorage.getItem('csc_visit_count')||'0',10)+1;localStorage.setItem('csc_visit_count',String(lv));
 const show=n=>{const fm=Number(n).toLocaleString('en-IN');if($('visitorCountDisplay'))$('visitorCountDisplay').innerText=fm;if($('pinVisitorCount'))$('pinVisitorCount').innerText=fm};show(lv);
 try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000),r=await fetch('https://abacus.jasoncameron.dev/hit/solution-center-csc-174364420018/website-visits',{signal:c.signal});clearTimeout(t);if(r.ok){const d=await r.json();if(typeof d?.value==='number'){localStorage.setItem('csc_visit_count',String(d.value));show(d.value)}}}catch(e){}
-}
-function toggleDarkMode(){const on=document.body.classList.toggle('dark');localStorage.setItem('csc_dark',on?'1':'0');const b=$('darkModeBtn');if(b)b.innerText=on?'☀️ Light':'🌙 Dark'}
-function applySavedTheme(){if(localStorage.getItem('csc_dark')==='1'){document.body.classList.add('dark');const b=$('darkModeBtn');if(b)b.innerText='☀️ Light'}}
-function renderQuickChips(){
-const w=$('quickServiceChips');if(!w)return;
-const freq=Object.create(null);getEntries().forEach(e=>{if(e.service)freq[e.service]=(freq[e.service]||0)+1});
-const top=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,5);
-const list=top.length?top:['Aadhaar Service','PAN Card','Xerox','Print Colour And Black And White','Bijli Bill / Recharge'];
-w.innerHTML=list.map(s=>`<button type="button" class="q-chip" onclick="quickPickService('${esc(s).replace(/'/g,"\'")}')">⚡ ${esc(s)}</button>`).join('');
-}
-function quickPickService(name){
-$('txTypeSelect').value='NORMAL';handleTxTypeChange('NORMAL');
-$('serviceSelect').value=name;onServiceSelectedAutoFill();
-$('custName').focus();showToast('⚡ '+name+' select ho gaya!');
 }
 const initToday=getToday(),initMonth=getCurrentMonth();
 ['entryDate','khataDate','billDate','expDate','bcDate','renDoneDate'].forEach(id=>$(id).value=initToday);
