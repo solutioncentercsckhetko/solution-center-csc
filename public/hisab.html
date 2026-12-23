@@ -56,25 +56,25 @@ body.csc-staff .download-badge,body.csc-staff .logout-badge,body.csc-staff #lock
 body.csc-staff #cscV5StaffBtn{background:#dc2626!important;color:#fff!important}
 body.csc-staff #serviceWiseList,body.csc-staff #breakdownHeading,body.csc-staff button[onclick*="sendDayClosingSummaryWhatsApp"]{display:none!important}
 @media(max-width:640px){.v5vcard{flex-wrap:wrap;justify-content:center;text-align:center}.v5bar-val{width:70px}}
-#cscRateBoard{position:fixed;inset:0;z-index:100005;display:none;overflow:hidden;font-family:Arial,sans-serif;color:#fff;background:radial-gradient(circle at 92% 0%,rgba(249,115,22,.55),transparent 36%),radial-gradient(circle at 0% 100%,rgba(20,184,166,.45),transparent 40%),linear-gradient(135deg,#071a3a,#0d47a1 58%,#0284c7);padding:3vh 3vw}
-#cscRateBoard .rb-head{display:flex;align-items:center;gap:18px}
-#cscRateBoard .rb-logo{width:86px;height:86px;border-radius:50%;background:#fff;border:4px solid #f97316;object-fit:cover}
-#cscRateBoard .rb-name{font-size:clamp(30px,4.5vw,64px);font-weight:900;line-height:1.05}
-#cscRateBoard .rb-sub{font-size:clamp(12px,1.4vw,20px);font-weight:800;letter-spacing:2px;color:#bae6fd;margin-top:6px}
-#cscRateBoard .rb-clock{margin-left:auto;text-align:right;font-weight:900;font-size:clamp(24px,3vw,44px)}
-#cscRateBoard .rb-clock small{display:block;color:#bae6fd;font-size:clamp(12px,1.3vw,19px);margin-top:4px}
-#cscRateBoard .rb-title{margin:2.4vh 0 2vh;background:#f97316;border-radius:999px;text-align:center;font-weight:900;letter-spacing:3px;padding:12px;font-size:clamp(18px,2.2vw,34px)}
-#cscRateBoard .rb-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#cscRateBoard .rb-item{background:rgba(255,255,255,.96);color:#0f2f5f;border-radius:18px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:86px}
-#cscRateBoard .rb-item b{font-size:clamp(19px,2.2vw,34px);line-height:1.2}
-#cscRateBoard .rb-item span{background:#eff6ff;color:#0d47a1;border:2px solid #bfdbfe;font-weight:900;border-radius:999px;padding:8px 14px;white-space:nowrap;font-size:clamp(17px,2vw,30px)}
-#cscRateBoard .rb-foot{margin-top:2.2vh;background:rgba(7,26,58,.55);border:2px solid rgba(255,255,255,.35);border-radius:18px;padding:14px;font-weight:900;text-align:center;font-size:clamp(17px,2vw,30px)}
-#cscRateBoard .rb-dots{text-align:center;margin-top:12px}
-#cscRateBoard .rb-dots i{display:inline-block;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);margin:0 5px}
+#cscRateBoard{position:fixed;inset:0;z-index:100005;display:none;flex-direction:column;height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:hidden;font-family:Arial,sans-serif;color:#fff;background:radial-gradient(circle at 92% 0%,rgba(249,115,22,.55),transparent 36%),radial-gradient(circle at 0% 100%,rgba(20,184,166,.45),transparent 40%),linear-gradient(135deg,#071a3a,#0d47a1 58%,#0284c7);padding:2vh 2.5vw}
+#cscRateBoard .rb-head{display:flex;align-items:center;gap:16px;flex:0 0 auto;min-height:0}
+#cscRateBoard .rb-logo{width:min(11vh,86px);height:min(11vh,86px);border-radius:50%;background:#fff;border:4px solid #f97316;object-fit:cover;flex:0 0 auto}
+#cscRateBoard .rb-name{font-size:min(6.5vh,4.2vw,60px);font-weight:900;line-height:1.02;white-space:nowrap}
+#cscRateBoard .rb-sub{font-size:min(2.4vh,1.4vw,19px);font-weight:800;letter-spacing:2px;color:#bae6fd;margin-top:4px;white-space:nowrap}
+#cscRateBoard .rb-clock{margin-left:auto;text-align:right;font-weight:900;font-size:min(5.5vh,3vw,42px);white-space:nowrap}
+#cscRateBoard .rb-clock small{display:block;color:#bae6fd;font-size:min(2.4vh,1.3vw,18px);margin-top:3px}
+#cscRateBoard .rb-title{flex:0 0 auto;margin:1.8vh 0;background:#f97316;border-radius:999px;text-align:center;font-weight:900;letter-spacing:3px;padding:1.2vh;font-size:min(3.6vh,2.2vw,32px)}
+#cscRateBoard .rb-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:1.4vh 14px}
+#cscRateBoard .rb-item{background:rgba(255,255,255,.96);color:#0f2f5f;border-radius:16px;padding:1vh 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:0;overflow:hidden}
+#cscRateBoard .rb-item b{font-size:min(3.8vh,2vw,32px);line-height:1.15}
+#cscRateBoard .rb-item span{background:#eff6ff;color:#0d47a1;border:2px solid #bfdbfe;font-weight:900;border-radius:999px;padding:.7vh 14px;white-space:nowrap;font-size:min(3.4vh,1.9vw,29px)}
+#cscRateBoard .rb-foot{flex:0 0 auto;margin-top:1.8vh;background:rgba(7,26,58,.55);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:1.2vh;font-weight:900;text-align:center;font-size:min(3.4vh,2vw,29px);white-space:nowrap;overflow:hidden}
+#cscRateBoard .rb-dots{flex:0 0 auto;text-align:center;margin-top:1vh;line-height:1}
+#cscRateBoard .rb-dots i{display:inline-block;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35);margin:0 5px}
 #cscRateBoard .rb-dots i.on{background:#f97316}
-#cscRateBoard .rb-close{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer;opacity:.35}
+#cscRateBoard .rb-close{position:absolute;top:10px;right:12px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 12px;font-weight:900;cursor:pointer;opacity:.35;z-index:2}
 #cscRateBoard .rb-close:hover{opacity:1}
-@media(max-width:700px){#cscRateBoard .rb-grid{grid-template-columns:1fr}#cscRateBoard .rb-clock{display:none}#cscRateBoard .rb-logo{width:62px;height:62px}}
+@media(max-width:700px){#cscRateBoard .rb-grid{grid-template-columns:1fr;grid-template-rows:repeat(8,minmax(0,1fr))}#cscRateBoard .rb-clock{display:none}#cscRateBoard .rb-name{font-size:6vw}#cscRateBoard .rb-sub{font-size:2.8vw}#cscRateBoard .rb-item b{font-size:min(2.6vh,4.6vw)}#cscRateBoard .rb-item span{font-size:min(2.4vh,4.2vw)}#cscRateBoard .rb-foot{font-size:3.8vw}}
 #cscPrintSheet{display:none}
 @media print{
  #cscV5Tick{display:none!important}
@@ -1726,7 +1726,8 @@ window.cscOpenRateBoard=function(){
  var items=rateBoardItems();rbPages=[];
  for(var i=0;i<items.length;i+=8)rbPages.push(items.slice(i,i+8));
  rbPage=0;renderRateBoardPage();tickRateBoardClock();
- board.style.display='block';
+ try{var lg=document.querySelector('.sc-logo-header');var bl=board.querySelector('.rb-logo');if(lg&&bl&&lg.getAttribute('src'))bl.src=lg.getAttribute('src')}catch(e){}
+ board.style.display='flex';
  clearInterval(rbTimer);clearInterval(rbClockTimer);
  rbClockTimer=setInterval(tickRateBoardClock,1000);
  if(rbPages.length>1)rbTimer=setInterval(function(){rbPage=(rbPage+1)%rbPages.length;renderRateBoardPage()},5000);
