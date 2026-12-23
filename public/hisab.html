@@ -123,6 +123,8 @@ body.csc-staff #serviceWiseList,body.csc-staff #breakdownHeading,body.csc-staff 
 #cscRateBoard .rb-stars{flex:0 0 auto;font-size:min(3.6vh,2.6vw,36px)}
 #cscRateBoard .rb-ticker-inner{animation-duration:var(--rb-ticker-dur,22s)}
 @media(max-width:700px){#cscRateBoard .rb-ready-grid{grid-template-rows:repeat(8,minmax(0,1fr))}#cscRateBoard .rb-qr-card img{width:min(20vh,200px);height:min(20vh,200px)}}
+#cscRateBoard .rb-foot{white-space:normal;overflow:visible;line-height:1.3;font-size:min(3vh,1.65vw,26px);padding:1.1vh 2vw}
+@media(max-width:700px){#cscRateBoard .rb-foot{font-size:3.4vw}}
 #cscPrintSheet{display:none}
 @media print{
  #cscV5Tick{display:none!important}
@@ -164,7 +166,7 @@ body.csc-staff #serviceWiseList,body.csc-staff #breakdownHeading,body.csc-staff 
 <summary style="font-weight:900;cursor:pointer">⚙️ Board Settings (ticker, offer, tyohar, service chunein)</summary>
 <div class="input-group" style="margin-top:10px"><label>Chalti Patti (Ticker) me kya chale</label><input type="text" id="cscRbSetTicker" maxlength="300" placeholder="Jaise: PM Kisan eKYC chalu hai"></div>
 <div class="input-group"><label>Chalti Patti Ki Speed (1 = dheere, 10 = tez)</label><input type="range" id="cscRbSetSpeed" min="1" max="10" step="1" value="6" style="width:100%"></div><div class="input-group"><label>Offer Page par kya dikhe (khali chhoda to offer page nahi aayega)</label><input type="text" id="cscRbSetOffer" maxlength="200" placeholder="Jaise: Aaj Lamination sirf ₹40"></div>
-<div class="input-group"><label>Dukaan Band Hone Ka Samay</label><input type="time" id="cscRbSetClose"></div>
+<div class="input-group"><label>Dukaan Khulne Ka Samay</label><div style="display:flex;gap:8px"><select id="cscRbOpenH" style="flex:1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><select id="cscRbOpenM" style="flex:1"><option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select><select id="cscRbOpenAP" style="flex:1"><option value="AM">AM (Subah)</option><option value="PM">PM (Shaam)</option></select></div></div><div class="input-group"><label>Dukaan Band Hone Ka Samay</label><div style="display:flex;gap:8px"><select id="cscRbCloseH" style="flex:1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><select id="cscRbCloseM" style="flex:1"><option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select><select id="cscRbCloseAP" style="flex:1"><option value="AM">AM (Subah)</option><option value="PM">PM (Shaam)</option></select></div></div>
 <div class="input-group"><label>Board Ka Rang / Tyohar Theme</label><select id="cscRbSetTheme"><option value="auto">Auto (tyohar par apne aap)</option><option value="normal">Normal Neela</option><option value="diwali">🪔 Diwali</option><option value="holi">🎨 Holi</option><option value="eid">🌙 Eid</option><option value="rakhi">🎀 Rakhi</option><option value="navratri">🙏 Navratri</option><option value="chhath">🌅 Chhath</option><option value="christmas">🎄 Christmas</option><option value="newyear">🎉 Naya Saal</option><option value="tiranga">🇮🇳 Tiranga (15 Aug / 26 Jan)</option></select></div>
 <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" id="cscRbSetReady" checked> Kaam ready wale naam board par dikhao</label>
 <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" id="cscRbSetQr" checked> QR wala page dikhao (WhatsApp + Google Review)</label>
@@ -410,7 +412,7 @@ const d=await res.json();if(d.files?.length){gmailDriveFileId=d.files[0].id;loca
 
 /* ---- V6: add ki hui settings/data har browser me save rahe ---- */
 const CSC_EXTRA_FIELDS=['reviewLink','staffPin','tickVibrate','staffList','sideNotes','darkMode','cloudUrl','googleClientId','securityPin','upiId','waTemplates','serviceRates','services','cashConfig','boardSettings'];
-function cscCleanBoardSettings(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const themes=['auto','normal','diwali','holi','eid','rakhi','navratri','chhath','christmas','newyear','tiranga'];return{ticker:String(v.ticker||'').slice(0,300),offer:String(v.offer||'').slice(0,200),closeTime:/^\d{2}:\d{2}$/.test(String(v.closeTime||''))?String(v.closeTime):'',theme:themes.indexOf(v.theme)>=0?v.theme:'auto',showReady:v.showReady!==false,showQr:v.showQr!==false,services:cscCleanStringList(v.services).slice(0,200)}}
+function cscCleanBoardSettings(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const themes=['auto','normal','diwali','holi','eid','rakhi','navratri','chhath','christmas','newyear','tiranga'];return{ticker:String(v.ticker||'').slice(0,300),offer:String(v.offer||'').slice(0,200),closeTime:/^\d{2}:\d{2}$/.test(String(v.closeTime||''))?String(v.closeTime):'',openTime:/^\d{2}:\d{2}$/.test(String(v.openTime||''))?String(v.openTime):'',tickerSpeed:(Number(v.tickerSpeed)>=1&&Number(v.tickerSpeed)<=10)?Math.round(Number(v.tickerSpeed)):6,theme:themes.indexOf(v.theme)>=0?v.theme:'auto',showReady:v.showReady!==false,showQr:v.showQr!==false,services:cscCleanStringList(v.services).slice(0,200)}}
 let cscExtraPushTimer=null,cscExtraDirty=false;
 function cscParseJson(raw,fb){try{const v=JSON.parse(raw||'');return v===null||v===undefined?fb:v}catch(e){return fb}}
 function cscExtraMeta(){const v=cscParseJson(localStorage.getItem('csc_extra_sync_meta'),{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
@@ -1747,14 +1749,15 @@ var CSC_BOARD_LOGO='data:image/webp;base64,UklGRh4OAABXRUJQVlA4IBIOAACQSgCdASpAA
 var RB_DEFAULTS={
  ticker:'🙏 Solution Center me aapka swagat hai • Aadhaar, PAN Card, Money Transfer, AEPS Cash Nikasi, Online Form, PM Kisan eKYC — sabhi online kaam ek hi jagah • Sampark: 8757633135',
  offer:'🎉 Aaj ka khaas offer — dukaan par poochhein!',
- closeTime:'',theme:'auto',showReady:true,showQr:true,services:[]
+ closeTime:'',openTime:'',theme:'auto',showReady:true,showQr:true,services:[]
 };
 function rbCleanSettings(v){
- var out={ticker:RB_DEFAULTS.ticker,offer:RB_DEFAULTS.offer,closeTime:'',theme:'auto',showReady:true,showQr:true,services:[],tickerSpeed:6};
+ var out={ticker:RB_DEFAULTS.ticker,offer:RB_DEFAULTS.offer,closeTime:'',openTime:'',theme:'auto',showReady:true,showQr:true,services:[],tickerSpeed:6};
  if(!v||typeof v!=='object'||Array.isArray(v))return out;
  if(typeof v.ticker==='string')out.ticker=v.ticker.slice(0,300);
  if(typeof v.offer==='string')out.offer=v.offer.slice(0,200);
  if(/^\d{2}:\d{2}$/.test(String(v.closeTime||'')))out.closeTime=String(v.closeTime);
+ if(/^\d{2}:\d{2}$/.test(String(v.openTime||'')))out.openTime=String(v.openTime);
  if(['auto','normal','diwali','holi','eid','rakhi','navratri','chhath','christmas','newyear','tiranga'].indexOf(v.theme)>=0)out.theme=v.theme;
  out.showReady=v.showReady!==false;out.showQr=v.showQr!==false;
  var sp=Number(v.tickerSpeed);if(sp>=1&&sp<=10)out.tickerSpeed=Math.round(sp);
@@ -1920,12 +1923,11 @@ function tickRateBoardClock(){
  if(gr)gr.textContent=festival?festival.greet:rbGreeting(d);
  if(foot){
   var cd=cardDetails();
+  var fmtT=function(t){if(!t)return '';var p=t.split(':'),hh=Number(p[0]);return (hh%12||12)+':'+p[1]+' '+(hh>=12?'PM':'AM')};
   var close='';
-  if(settings.closeTime){
-   var p=settings.closeTime.split(':'),hh=Number(p[0]),mm=p[1];
-   var ap=hh>=12?'PM':'AM';var h12=hh%12||12;
-   close=' &nbsp;•&nbsp; 🕘 Dukaan band: '+h12+':'+mm+' '+ap;
-  }
+  if(settings.openTime&&settings.closeTime)close=' &nbsp;•&nbsp; 🕘 Dukaan: '+fmtT(settings.openTime)+' – '+fmtT(settings.closeTime);
+  else if(settings.closeTime)close=' &nbsp;•&nbsp; 🕘 Dukaan band: '+fmtT(settings.closeTime);
+  else if(settings.openTime)close=' &nbsp;•&nbsp; 🕘 Dukaan khulti hai: '+fmtT(settings.openTime);
   foot.innerHTML=esc(rbGreeting(d))+' 🙏 &nbsp;•&nbsp; Sabhi online kaam ek hi jagah &nbsp;•&nbsp; 📞 '+esc(cd.phone)+close;
  }
 }
@@ -1987,7 +1989,13 @@ window.cscRenderBoardSettings=function(){
  setVal('cscRbSetTicker',settings.ticker);
  setVal('cscRbSetSpeed',settings.tickerSpeed);
  setVal('cscRbSetOffer',settings.offer);
- setVal('cscRbSetClose',settings.closeTime);
+ var fillTime=function(prefix,t,defH,defAp){
+  var hh=defH,mm='00',ap=defAp;
+  if(t){var p=t.split(':');var H=Number(p[0]);ap=H>=12?'PM':'AM';hh=H%12||12;mm=p[1]}
+  setVal('cscRb'+prefix+'H',String(hh));setVal('cscRb'+prefix+'M',mm);setVal('cscRb'+prefix+'AP',ap);
+ };
+ fillTime('Open',settings.openTime,9,'AM');
+ fillTime('Close',settings.closeTime,8,'PM');
  setVal('cscRbSetTheme',settings.theme);
  var r=$('cscRbSetReady');if(r)r.checked=settings.showReady;
  var q=$('cscRbSetQr');if(q)q.checked=settings.showQr;
@@ -2001,6 +2009,14 @@ window.cscRenderBoardSettings=function(){
   return '<label style="display:flex;gap:8px;align-items:center;padding:5px 2px;font-weight:600"><input type="checkbox" class="cscRbSvcTick" value="'+esc(sv)+'"'+checked+'> '+esc(sv)+'</label>';
  }).join(''):'<p style="font-size:12px;color:#64748b">Service list khali hai.</p>';
 };
+function rbReadTime(prefix){
+ var h=Number(($('cscRb'+prefix+'H')||{}).value||0);
+ var m=($('cscRb'+prefix+'M')||{}).value||'00';
+ var ap=($('cscRb'+prefix+'AP')||{}).value||'AM';
+ if(!h)return '';
+ var H=h%12;if(ap==='PM')H+=12;
+ return (H<10?'0':'')+H+':'+m;
+}
 window.cscSaveBoardSettings=function(){
  var ticks=document.querySelectorAll('.cscRbSvcTick'),chosen=[];
  ticks.forEach(function(t){if(t.checked)chosen.push(t.value)});
@@ -2008,7 +2024,8 @@ window.cscSaveBoardSettings=function(){
   ticker:($('cscRbSetTicker')||{}).value||'',
   tickerSpeed:Number(($('cscRbSetSpeed')||{}).value||6),
   offer:($('cscRbSetOffer')||{}).value||'',
-  closeTime:($('cscRbSetClose')||{}).value||'',
+  closeTime:rbReadTime('Close'),
+  openTime:rbReadTime('Open'),
   theme:($('cscRbSetTheme')||{}).value||'auto',
   showReady:!!($('cscRbSetReady')||{}).checked,
   showQr:!!($('cscRbSetQr')||{}).checked,
