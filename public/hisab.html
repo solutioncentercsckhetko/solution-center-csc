@@ -110,6 +110,19 @@ body.csc-staff #serviceWiseList,body.csc-staff #breakdownHeading,body.csc-staff 
 #cscRateBoard .rb-ticker-inner{display:inline-block;padding-left:100%;font-weight:900;font-size:min(3.2vh,2vw,29px);color:#fde68a;animation:rbTicker 22s linear infinite}
 @keyframes rbTicker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @media(max-width:700px){#cscRateBoard .rb-csc img{height:6vh}#cscRateBoard .rb-greet{display:none}#cscRateBoard .rb-qr-row{flex-direction:column;align-items:center}#cscRateBoard .rb-qr-card{max-width:92%;width:92%}#cscRateBoard .rb-qr-card img{width:min(24vh,220px);height:min(24vh,220px)}#cscRateBoard .rb-ready-grid{grid-template-columns:1fr}}
+#cscRateBoard .rb-stage{min-height:0}
+#cscRateBoard .rb-ready-grid{height:100%;grid-template-rows:repeat(4,minmax(0,1fr))}
+#cscRateBoard .rb-ready-grid .rb-item{min-width:0}
+#cscRateBoard .rb-ready-grid .rb-item b{flex:0 0 24%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(3.4vh,1.9vw,30px)}
+#cscRateBoard .rb-ready-grid .rb-item span{flex:1 1 auto;min-width:0;white-space:normal;text-align:center;line-height:1.2;font-size:min(3vh,1.7vw,27px);border-radius:14px}
+#cscRateBoard .rb-qr-row{height:100%;align-items:stretch}
+#cscRateBoard .rb-qr-card{overflow:hidden;justify-content:center;gap:.9vh;padding:1.6vh 1.5vw;min-height:0}
+#cscRateBoard .rb-qr-card b{flex:0 0 auto;font-size:min(3.4vh,2.2vw,32px);line-height:1.15;text-align:center}
+#cscRateBoard .rb-qr-card img{flex:0 1 auto;width:min(30vh,280px);height:min(30vh,280px);object-fit:contain}
+#cscRateBoard .rb-qr-card small{flex:0 0 auto;text-align:center;line-height:1.25}
+#cscRateBoard .rb-stars{flex:0 0 auto;font-size:min(3.6vh,2.6vw,36px)}
+#cscRateBoard .rb-ticker-inner{animation-duration:var(--rb-ticker-dur,22s)}
+@media(max-width:700px){#cscRateBoard .rb-ready-grid{grid-template-rows:repeat(8,minmax(0,1fr))}#cscRateBoard .rb-qr-card img{width:min(20vh,200px);height:min(20vh,200px)}}
 #cscPrintSheet{display:none}
 @media print{
  #cscV5Tick{display:none!important}
@@ -150,7 +163,7 @@ body.csc-staff #serviceWiseList,body.csc-staff #breakdownHeading,body.csc-staff 
 <details id="cscRbSettingsBox" ontoggle="if(this.open)cscRenderBoardSettings()" style="margin-top:12px;background:rgba(255,255,255,.96);color:#0f2f5f;border-radius:12px;padding:10px 12px">
 <summary style="font-weight:900;cursor:pointer">⚙️ Board Settings (ticker, offer, tyohar, service chunein)</summary>
 <div class="input-group" style="margin-top:10px"><label>Chalti Patti (Ticker) me kya chale</label><input type="text" id="cscRbSetTicker" maxlength="300" placeholder="Jaise: PM Kisan eKYC chalu hai"></div>
-<div class="input-group"><label>Offer Page par kya dikhe (khali chhoda to offer page nahi aayega)</label><input type="text" id="cscRbSetOffer" maxlength="200" placeholder="Jaise: Aaj Lamination sirf ₹40"></div>
+<div class="input-group"><label>Chalti Patti Ki Speed (1 = dheere, 10 = tez)</label><input type="range" id="cscRbSetSpeed" min="1" max="10" step="1" value="6" style="width:100%"></div><div class="input-group"><label>Offer Page par kya dikhe (khali chhoda to offer page nahi aayega)</label><input type="text" id="cscRbSetOffer" maxlength="200" placeholder="Jaise: Aaj Lamination sirf ₹40"></div>
 <div class="input-group"><label>Dukaan Band Hone Ka Samay</label><input type="time" id="cscRbSetClose"></div>
 <div class="input-group"><label>Board Ka Rang / Tyohar Theme</label><select id="cscRbSetTheme"><option value="auto">Auto (tyohar par apne aap)</option><option value="normal">Normal Neela</option><option value="diwali">🪔 Diwali</option><option value="holi">🎨 Holi</option><option value="eid">🌙 Eid</option><option value="rakhi">🎀 Rakhi</option><option value="navratri">🙏 Navratri</option><option value="chhath">🌅 Chhath</option><option value="christmas">🎄 Christmas</option><option value="newyear">🎉 Naya Saal</option><option value="tiranga">🇮🇳 Tiranga (15 Aug / 26 Jan)</option></select></div>
 <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" id="cscRbSetReady" checked> Kaam ready wale naam board par dikhao</label>
@@ -1737,13 +1750,14 @@ var RB_DEFAULTS={
  closeTime:'',theme:'auto',showReady:true,showQr:true,services:[]
 };
 function rbCleanSettings(v){
- var out={ticker:RB_DEFAULTS.ticker,offer:RB_DEFAULTS.offer,closeTime:'',theme:'auto',showReady:true,showQr:true,services:[]};
+ var out={ticker:RB_DEFAULTS.ticker,offer:RB_DEFAULTS.offer,closeTime:'',theme:'auto',showReady:true,showQr:true,services:[],tickerSpeed:6};
  if(!v||typeof v!=='object'||Array.isArray(v))return out;
  if(typeof v.ticker==='string')out.ticker=v.ticker.slice(0,300);
  if(typeof v.offer==='string')out.offer=v.offer.slice(0,200);
  if(/^\d{2}:\d{2}$/.test(String(v.closeTime||'')))out.closeTime=String(v.closeTime);
  if(['auto','normal','diwali','holi','eid','rakhi','navratri','chhath','christmas','newyear','tiranga'].indexOf(v.theme)>=0)out.theme=v.theme;
  out.showReady=v.showReady!==false;out.showQr=v.showQr!==false;
+ var sp=Number(v.tickerSpeed);if(sp>=1&&sp<=10)out.tickerSpeed=Math.round(sp);
  if(Array.isArray(v.services))out.services=v.services.map(function(x){return String(x||'').trim()}).filter(Boolean).slice(0,200);
  return out;
 }
@@ -1830,7 +1844,13 @@ function rbReadyItems(){
   .slice(0,8)
   .map(function(w){
    var first=String(w.cust||'').trim().split(/\s+/)[0]||'Grahak';
-   return{name:first+' ji',rate:String(w.service||'Kaam')+' taiyaar ✅'};
+   var svc=String(w.service||'Kaam')
+    .replace(/Caste Certificate[^,]*/i,'Jati Praman Patra')
+    .replace(/Issue of Income Certificate/i,'Aay Praman Patra')
+    .replace(/Income Certificate/i,'Aay Praman Patra')
+    .replace(/Local Resident Certificate[^,]*/i,'Niwas Praman Patra')
+    .replace(/Residence Certificate[^,]*/i,'Niwas Praman Patra');
+    return{name:first+' ji',rate:svc+' taiyaar ✅'};
   });
 }
 function rbQrUrl(data){return 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=10&data='+encodeURIComponent(data)}
@@ -1935,6 +1955,7 @@ window.cscOpenRateBoard=function(){
   if(settings.ticker&&settings.ticker.trim()){
    ticker.style.display='block';
    tickerText.textContent=settings.ticker+'    •    '+settings.ticker;
+   tickerText.style.animationDuration=(42-(settings.tickerSpeed||6)*3.4)+'s';
   }else ticker.style.display='none';
  }
  syncLogo();
@@ -1964,6 +1985,7 @@ window.cscRenderBoardSettings=function(){
  var settings=boardSettings();
  var setVal=function(id,v){var el=$(id);if(el&&document.activeElement!==el)el.value=v};
  setVal('cscRbSetTicker',settings.ticker);
+ setVal('cscRbSetSpeed',settings.tickerSpeed);
  setVal('cscRbSetOffer',settings.offer);
  setVal('cscRbSetClose',settings.closeTime);
  setVal('cscRbSetTheme',settings.theme);
@@ -1984,6 +2006,7 @@ window.cscSaveBoardSettings=function(){
  ticks.forEach(function(t){if(t.checked)chosen.push(t.value)});
  var settings=rbCleanSettings({
   ticker:($('cscRbSetTicker')||{}).value||'',
+  tickerSpeed:Number(($('cscRbSetSpeed')||{}).value||6),
   offer:($('cscRbSetOffer')||{}).value||'',
   closeTime:($('cscRbSetClose')||{}).value||'',
   theme:($('cscRbSetTheme')||{}).value||'auto',
